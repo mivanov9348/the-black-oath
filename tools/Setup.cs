@@ -9,7 +9,7 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("The Black Oath")]
 [assembly: AssemblyProduct("The Black Oath")]
-[assembly: AssemblyVersion("3.0.0.0")]
+[assembly: AssemblyVersion("3.5.0.0")]
 
 // One file that holds the whole game. The first start unpacks it for the current user,
 // later starts only launch it. No browser and no installation needed.
@@ -55,7 +55,9 @@ static class Setup
                 Application.Run(f);
                 if (error != null && !File.Exists(exe)) throw error;
             }
-            Process.Start(new ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = target });
+            var start = new ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = target };
+            start.EnvironmentVariables["BLACKOATH_EXE"] = Assembly.GetExecutingAssembly().Location; // the file that an update replaces
+            Process.Start(start);
         }
         catch (Exception e)
         {

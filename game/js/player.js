@@ -5,10 +5,10 @@ function hurtPlayer(p,pit){
   if(p.dead||p.out||(p.inv>0&&!pit)||clearT&&!pit)return;
   // with a single life a fall costs two hearts, not the whole run
   if(pit&&(clearT||G.camp==='run'&&p.hearts>2)){if(!clearT){p.hearts-=2;addStat('taken')}sfx.hurt();shake=6;Object.assign(p,{x:safeX(),y:40,vx:0,vy:0,on:false,atk:null,inv:110});return}
-  shake=Math.max(shake,6);addStat('taken');
+  shake=Math.max(shake,6);addStat('taken');if(L.arena){arenaHit(p);p.inv=Math.max(p.inv,1)}
   if(!pit&&p.arm>0){p.arm--;sfx.clang();burst(p.x,p.y-20,14,['#cdd6e0','#7f8b9b','#fff'],3);text(p.x,p.y-46,p.arm?'Armour hit':'Armour broken!','#cdd6e0')}
   else{p.hearts=pit?0:p.hearts-1;sfx.hurt();bleed(p.x,p.y-20,-p.face,16)}
-  if(rel(p,'thorn')&&!pit)for(const e of ens.slice())if(!e.gone&&!e.hidden&&Math.abs(e.x-p.x)<70&&Math.abs(e.y-p.y)<60){damage(e,bladeDmg(p)*2,'fire',Math.sign(e.x-p.x)||1,0);burst(e.x,e.y-18,6,['#7fd069','#fff'],3)}
+  if(rel(p,'thorn')&&!pit&&!(L.arena&&A.duel&&Math.random()<.65)){const was=actor;actor=p;for(const e of ens.slice())if(!e.gone&&!e.hidden&&!own(e)&&Math.abs(e.x-p.x)<70&&Math.abs(e.y-p.y)<60){damage(e,bladeDmg(p)*2,'fire',Math.sign(e.x-p.x)||1,0);burst(e.x,e.y-18,6,['#7fd069','#fff'],3)}actor=was}
   if(p.hearts<=0&&rel(p,'phoenix')&&(!pit||p.lives<=1)){
     p.relics.splice(p.relics.indexOf('phoenix'),1);p.hearts=Math.min(3,p.maxH);p.inv=160;sfx.boom();burst(p.x,p.y-20,50,['#ff8a2a','#ffd96b','#fff'],6);text(p.x,p.y-50,'The Phoenix Feather burns!','#ffb04a');
     if(pit)Object.assign(p,{x:safeX(),y:40,vx:0,vy:0});return;
@@ -25,12 +25,13 @@ function updPlayer(p){
     }
     return;
   }
-  const k=input(),dx=(k.r?1:0)-(k.l?1:0);
+  let k=input(p);if(p.stun>0){p.stun--;k={atk:{}}}
+  const dx=(k.r?1:0)-(k.l?1:0);
   p.crouch=p.on&&k.d;
   if(dx&&(!p.atk||p.atk.f<6&&p.atk.k!=='y'))p.face=dx; // a strike that has just begun still turns
   const slow=p.on&&p.atk&&p.atk.k!=='q'&&p.atk.k!=='r',sp=p.crouch?.9:slow?.6:2.25*(1+.04*p.feet+.1*rel(p,'swift'));
   p.vx+=(dx*sp-p.vx)*(L.ice&&p.on?.09:.35);
-  if(hit.KeyU)drinkPotion(p);
+  if(keysOf(p).hit.KeyU)drinkPotion(p);
   updAttack(p,k);
   if(p.on)p.dj=1+rel(p,'feather');p.coy=p.on?6:p.coy-1;if(p.flip>0)p.flip--;
   if(k.jump){
@@ -55,7 +56,7 @@ function drinkPotion(p){
   p.potions--;addStat('potions');p.hearts=Math.min(p.maxH,p.hearts+3);sfx.pick();burst(p.x,p.y-20,14,['#ff6a8a','#ffd0da'],2.5);text(p.x,p.y-46,'+3 hearts','#ff8a8a');
 }
 // Sword damage including sharpening
-const bladeDmg=p=>SW[p.mel].d*(1+.15*p.sharp)*(1+.07*p.hands)*(1+.2*rel(p,'whet'))*(1+.6*rel(p,'glass'));
+const bladeDmg=p=>(L.arena?ARENA_DMG[p.mel]:SW[p.mel].d)*(1+.15*p.sharp)*(1+.07*p.hands)*(1+.2*rel(p,'whet'))*(1+.6*rel(p,'glass'));
 const reach=p=>SW[p.mel].r+7*rel(p,'long');
 function updAttack(p,k){
   if(L.town){p.atk=null;return}
@@ -69,7 +70,7 @@ function updAttack(p,k){
     if(a.k==='e'&&a.f<10&&!a.up)p.vx=p.face*4;
     if(a.f===A.a){
       if(a.k==='w'){sfx.axe();if(p.on&&!a.up){shake=Math.max(shake,3);burst(p.x+p.face*26,p.y,5,['#a98','#dcb'],2)}if(SW[p.mel].flame)slash(p,p.face,3)}
-      if(a.k==='y'){shake=16;sfx.boom();burst(p.x,p.y-10,40,['#ffd96b','#ff8a3a','#fff'],6);slash(p,1,bladeDmg(p)*3);slash(p,-1,bladeDmg(p)*3)}
+      if(a.k==='y'){shake=16;sfx.boom();burst(p.x,p.y-10,40,['#ffd96b','#ff8a3a','#fff'],6);if(p.power)POWERS[p.power](p);else{slash(p,1,bladeDmg(p)*3);slash(p,-1,bladeDmg(p)*3)}}
     }
     if(a.f>=A.a&&a.f<=A.b)strike(p,a,A);
     if(a.f>=A.t)p.atk=null;
@@ -97,7 +98,7 @@ function onlyAbove(p){
 function autoAim(p){
   p.ax=p.face;p.ay=0;let near=520;
   for(const e of ens){
-    if(e.gone||e.hidden||!onScreen(e))continue;
+    if(e.gone||e.hidden||own(e)||!onScreen(e))continue;
     const dx=e.x-p.x,dy=e.y-e.h/2-(p.y-(p.crouch?11:23));if(dx*p.face<-12)continue;
     const d=Math.hypot(dx,dy)+(e.shield?200:0);if(d<near){near=d;p.ax=dx;p.ay=dy}
   }
@@ -117,6 +118,7 @@ function strike(p,a,A){
       if(!e.boss&&e.k!=='ogre'){e.kb=dir*(a.k==='w'?5:a.k==='y'?7:2.8);e.stun=(a.k==='q'?14:22)*(S.chill?1.8:1)|0;if(S.chill)burst(e.x,e.y-20,4,['#bff0ff','#fff'],2)}}
   }
   for(const d of doors)if(!d.open&&Math.abs(d.x-cx)<rx+14&&Math.abs(d.y-20-cy)<ry+22){d.open=true;shake=8;sfx.boom();addStat('doors');burst(d.x,d.y-20,30,['#8d8480','#5d5650','#ffe9a8'],4);text(d.x,d.y-56,'A hidden room!','#9dff8a')}
+  for(const s of shots)if(s.by&&s.by!==p&&!s.dead&&/arrow|fire/.test(s.k)&&Math.abs(s.x-cx)<rx+6&&Math.abs(s.y-cy)<ry+6){s.dead=1;sfx.clang();burst(s.x,s.y,6,['#fff','#ffd36b'])}
   for(const b of bad)if(!b.dead&&!UNBLOCKABLE.has(b.kind)&&Math.abs(b.x-cx)<rx+6&&Math.abs(b.y-cy)<ry+6){
     b.dead=1;sfx.clang();burst(b.x,b.y,6,['#fff','#ffd36b']);
     shots.push({x:b.x,y:b.y,vx:p.face*7,vy:0,g:0,k:'arrow',d:2,t:60,hits:new Set()});

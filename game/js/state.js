@@ -40,7 +40,7 @@ function newLife(camp,name){G=freshGame(camp,name);career.games++;Object.assign(
 function nextLife(camp){
   const p=G.ps[0],o=LIFE_GEAR[camp];p.cls=camp;p.mel=o.mel;p.out=false;p.dead=0;G.camp=camp;loadStage(0);
 }
-function saveGame(){store.set(slot(),{v:3,camp:G.camp,name:G.name,run:G.run,id:L.id,score:G.score,kills:G.kills,gear:gearOf(G.ps[0]),letters:G.letters,flags:G.flags,seen:G.seen,stats:G.stats})}
+function saveGame(){if(G.camp==='arena')return;store.set(slot(),{v:3,camp:G.camp,name:G.name,run:G.run,id:L.id,score:G.score,kills:G.kills,gear:gearOf(G.ps[0]),letters:G.letters,flags:G.flags,seen:G.seen,stats:G.stats})}
 function continueGame(key='save'){
   const s=store.get(key);if(!s)return newGame();
   if(!s.v||s.v<3){s.gear.mel++;Object.assign(s.gear,{head:1,body:2,hands:1,feet:1})} // saves from version 2
@@ -58,7 +58,7 @@ function loadStage(i){
   npcs=(L.npcs||[]).map(npcAt);
   doors=(L.doors||[]).map(a=>({x:a[0],y:a[1],kind:a[2],loot:a[3],open:false,used:false}));
   const p=G.ps[0],keep=gearOf(p);
-  Object.assign(p,mkPlayer(),keep,{lives:G.camp==='run'?keep.lives:Math.max(keep.lives,5),hearts:keep.maxH,arm:keep.body});
+  Object.assign(p,mkPlayer(),keep,{lives:G.camp==='run'||L.arena?keep.lives:Math.max(keep.lives,5),hearts:keep.maxH,arm:keep.body});
   G.start={score:G.score,kills:G.kills,gear:gearOf(p),flags:{...G.flags}};
   if(G.camp==='run'){meta.floor=Math.max(meta.floor,L.floor);checkUnlocks()}
   saveGame();if(G.stats)saveStats();setState('card');
@@ -78,14 +78,17 @@ function retry(){
   const s=G.start;G.score=s.score;G.kills=s.kills;G.flags={...s.flags};
   Object.assign(G.ps[0],mkPlayer(),s.gear,{relics:s.gear.relics.slice()});loadStage(G.lv);
 }
-function saveBest(){if(G.score>best){best=G.score;store.set('best',best)}}
+function saveBest(){if(L.arena)return;if(G.score>best){best=G.score;store.set('best',best)}}
 
 // Enemies start slow and speed up with progress
 const pace=()=>(L.pace||1)+.12*cam/L.len;
 function gain(p,n){p.gold+=n;addStat('gold',n)}
 const alive=()=>G.ps.filter(p=>!p.dead&&!p.out);
-function nearest(){return alive()[0]||null}
+function nearest(e){const l=alive();return l.length>1&&e?l.sort((a,b)=>Math.abs(a.x-e.x)-Math.abs(b.x-e.x))[0]:l[0]||null}
+let actor=null; // the hero whose strike is being counted
+const own=e=>!!e.pl&&e.pl===actor; // in a duel every hero is also a target in ens, see arena.js
 function dropGold(x,y,n){
+  if(L.arena)return;
   const c=Math.min(8,Math.ceil(n/5));
   for(let i=0;i<c;i++)items.push({k:'coin',v:Math.floor(n/c)+(i<n%c?1:0),x,y,vx:rnd(-2,2),vy:rnd(-5,-2.5),fall:true,age:0});
 }

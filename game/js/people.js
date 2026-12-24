@@ -51,6 +51,8 @@ const CAST={
   mordren:{n:'King Mordren',c:'#e6c15a',s:2,x:1,y:-38,pic(){drawKnight({ph:0,vx:0,at:0,st:'idle',pal:MORDREN_PAL,crown:true},true)}},
   rook:duelist('rook','Rook','#c9b48a'),harrow:duelist('harrow','Lord Harrow','#e8b85a'),vane:duelist('vane','Captain Vane','#b8c88a'),duke:duelist('duke','Duke Varric','#c8a8e8'),
   tomas_b:duelist('tomas_b','Tomas','#8fb4e8'),aurelia:duelist('aurelia','Aurelia','#ffe9a0'),pip_b:duelist('pip_b','Pip','#a8d88a'),
+  dqkon:{n:'Blue Eyes White Dqkon',c:'#a8d4ff',s:2.1,x:1,y:-47,pic(){DRAW.dqkon({st:'idle',ph:0,vx:0})}},
+  botev:{n:'Botev',c:'#9fd08a',s:2,x:1,y:-48,pic(){DRAW.botev({st:'idle',ph:0,vx:0})}},
   cedric_b:{n:'Cedric',c:'#c86a7a',s:2,x:1,y:-37,pic(){drawKnight({ph:0,vx:0,at:0,st:'idle'},true)}},
   grum:{n:'Grum',c:'#a8c890',s:1.35,x:13,y:-80,pic(){drawTroll({ph:0,vx:0,st:'idle',at:0,age:0})}},
   witch:{n:'The Bell Witch',c:'#9fe0d0',s:1.9,x:2,y:-42,pic(){DRAW.witch({st:'idle'})}},

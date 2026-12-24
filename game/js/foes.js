@@ -53,8 +53,8 @@ BOSS_AI.duel=(e,p,dx,ad,dir,rage,A0,A1)=>{
       if(e.tm<=0){e.n=(e.n||0)+1;let m=D.duel[Math.random()*D.duel.length|0];if(m===e.lm)m=D.duel[Math.random()*D.duel.length|0];e.lm=m;
         if(e.n%4===0){go(e,'tired',rage?80:110);text(e.x,e.y-e.h-12,'OUT OF BREATH! STRIKE!','#9dff8a')}
         else if(m==='dash')go(e,'wind',rage?26:36);
-        else if(m==='leap'){e.vy=-8.5;e.y-=1;e.vx=clamp(dx/47,-4.5,4.5);go(e,'air',999);sfx.jump()}
-        else go(e,m,{wave:rage?64:50,knives:rage?70:56,volley:60,orbs:56,spikes:80,call:44}[m])}break;
+        else if(m==='leap'){e.vy=-8.5;e.y-=1;e.vx=clamp(dx/47,-4.5,4.5);go(e,'air',999);sfx.jump();if(D.roar)text(e.x,e.y-e.h-12,D.roar,'#ffd96b')}
+        else go(e,m,{wave:rage?64:50,knives:rage?70:56,volley:60,orbs:56,spikes:80,call:44,fade:54,ship:86}[m])}break;
     case'tired':e.vx=0;if(e.tm<=0)c();break;
     case'wind':e.vx=0;e.face=dir;if(e.tm<=0){go(e,'dash',40);sfx.sword()}break;
     case'dash':e.vx=e.face*6*(.55+.45*bpace());e.ph+=.3;if(e.tm<=0||e.x<=A0||e.x>=A1){e.vx=0;c()}break;
@@ -62,6 +62,10 @@ BOSS_AI.duel=(e,p,dx,ad,dir,rage,A0,A1)=>{
     case'wave':e.vx=0;e.face=dir;if(e.tm===30||(rage&&e.tm===8)){eshot(e.x+e.face*26,Math.random()<.5?e.y-10:e.y-32,e.face*4.3,0,'wave',0,9);sfx.sword()}if(e.tm<=0)c();break;
     case'knives':e.vx=0;e.face=dir;if(e.tm%20===10){aimed(e,e.x+e.face*14,e.y-26,3.4*bpace(),'arrow');sfx.sword()}if(e.tm<=0)c();break;
     case'volley':e.vx=0;e.face=dir;if(e.tm===26){for(const s of[-.3,0,.3])aimed(e,e.x+e.face*14,e.y-28,3.3,'arrow',s);sfx.shoot()}if(e.tm<=0)c();break;
+    // vanishes in a white cloud, comes back behind the hero and winds up before striking
+    case'fade':e.vx=0;if(e.tm===53||e.tm===26)burst(e.x,e.y-28,16,['#ffffff','#e8edf4','#c9d4e2'],3);if(e.tm===27){e.x=clamp(p.x-p.face*78,A0,A1);sfx.jump()}e.face=dir;if(e.tm<=0){go(e,'wind',rage?26:34)}break;
+    // the steamship comes from the side that is further from the hero: jump over it
+    case'ship':e.vx=0;e.face=dir;if(e.tm===84){const s=p.x>cam+W/2?1:-1;tone(196,.7,'sawtooth',.14);tone(147,.7,'sawtooth',.12);text(e.x,e.y-e.h-12,'THE RADETZKY! JUMP!','#ff6a4a');bad.push({x:s>0?cam-28:cam+W+28,y:GY-14,vx:s*(rage?3.9:3.3),vy:0,g:0,kind:'ship',r:20,t:270,wait:34})}if(e.tm<=0)c();break;
     case'orbs':e.vx=0;e.face=dir;if(e.tm===28||(rage&&e.tm===8)){for(const s of[-.45,-.15,.15,.45])aimed(e,e.x,e.y-46,2.5,'orb',s);tone(600,.3,'sine',.15,220)}if(e.tm<=0)c();break;
     case'spikes':e.vx=0;if(e.tm%26===10){for(const s of rage?[-55,0,55]:[-28,28])spike(clamp(p.x+p.vx*12+s,cam+20,cam+W-20),52);sfx.axe()}if(e.tm<=0)c();break;
     case'call':e.vx=0;if(e.tm===20&&D.adds&&ens.length<3){sfx.bell();for(const x of rage?[cam+24,cam+W-24]:[e.x>cam+W/2?cam+24:cam+W-24]){const a=spawn(D.adds[Math.random()*D.adds.length|0],x,GY);a.hp=a.max=a.hp*.5}}if(e.tm<=0)c();break;

@@ -20,8 +20,12 @@ const BLACK=[
   npcs:[['pip_b0',210],['marta_b',440],['hob_b',690],['silvia_b',930],['aldous_b',1180]]},
  makeStage({seed:73,n:8,den:.95,roster:{g:['guard','militia','lancer'],a:['hunter'],f:['garg'],h:['guard'],m:['priest']},talks:[[.5,'b_abbey_mid']],loot:['heart','heart','purse','potion'],best:['fbow','hands3'],door:['loot',['charm','potion']],
   base:{id:'b_abbey',label:'THE BLACK KING, PART II',name:'The White Abbey',theme:'ice',ice:true,pace:1,bpace:1.06,hpx:1.7,bow:'fbow',roam:['militia','wolf'],start:'b_abbey_start',bosses:[{t:'aurelia',before:'aurelia_before',after:'aurelia_after'}]}}),
+ makeStage({seed:84,n:7,den:.95,roster:{g:['militia','militia','guard'],a:['hunter'],f:['garg'],h:['guard'],m:['hunter']},talks:[[.5,'b_road_mid']],loot:['heart','heart','potion','purse'],best:['tri','head3'],door:['loot',['heart','potion']],
+  base:{id:'b_road',label:'THE BLACK KING, PART III',name:'A Candle in Every Window',theme:'home',pace:1.04,bpace:1.08,hpx:1.85,bow:'fbow',roam:['militia','wolf'],start:'b_road_start',bosses:[{t:'dqkon',before:'dqkon_before',after:'dqkon_after'}]}}),
+ makeStage({seed:90,n:7,den:1,roster:{g:['militia','guard','militia'],a:['hunter'],f:['garg'],h:['guard'],m:['hunter']},talks:[[.5,'b_river_mid']],loot:['heart','heart','potion','purse'],best:['fbow','body3'],door:['loot',['heart','potion']],
+  base:{id:'b_river',label:'THE BLACK KING, PART IV',name:'The Ship on the River',theme:'dawn',pace:1.06,bpace:1.1,hpx:1.92,bow:'fbow',roam:['militia','wolf'],start:'b_river_start',bosses:[{t:'botev',before:'botev_before',after:'botev_after'}]}}),
  makeStage({seed:96,n:8,den:1,roster:{g:['militia','guard','lancer'],a:['hunter'],f:['garg'],h:['guard'],m:['priest']},talks:[[.5,'b_throne_mid']],loot:['heart','heart','potion','potion'],best:['tri','head3','fbow'],door:['curse'],
-  base:{id:'b_throne',label:'THE BLACK KING, PART III',name:'Ten Winters Later',theme:'throne',pace:1.08,bpace:1.14,hpx:2,bow:'fbow',roam:['militia','guard'],start:'b_throne_start',ending:['mercy','eternal'],bosses:[{t:'pip_b',before:'pip_before',after:'pip_after'}]}})
+  base:{id:'b_throne',label:'THE BLACK KING, PART V',name:'Ten Winters Later',theme:'throne',pace:1.08,bpace:1.14,hpx:2,bow:'fbow',roam:['militia','guard'],start:'b_throne_start',ending:['mercy','eternal'],bosses:[{t:'pip_b',before:'pip_before',after:'pip_after'}]}})
 ];
 Object.assign(TALK,{
  // ── The Prince
@@ -119,6 +123,47 @@ Object.assign(TALK,{
   ['aurelia','Go in, then. Look at them. Tell them why.'],
   ['narrator','You open the door. Forty children look at you. The smallest one holds out a piece of bread.'],
   ['narrator','You close the door again, very gently. The bells keep ringing. You never come back.']],
+ b_road_start:[
+  ['narrator','The third winter. Somebody walks from village to village at night, and behind him every window keeps a candle burning.'],
+  ['cedric_b','They call him the Dqkon. He knocks, he talks, he leaves. In the morning nobody is afraid any more.'],
+  ['rowan','One man?'],
+  ['cedric_b','One man, brother. And a hundred doors that swear they never saw him.']],
+ b_road_mid:[
+  ['elena','He was a monk once. He cut off his long hair and left, so that other people could be free.'],
+  ['rowan','They have a king. What more do they want?'],
+  ['elena','Not to have one.']],
+ dqkon_before:[
+  ['dqkon','You have been looking for me a long time, Your Majesty. You rode past me twice. I was selling onions.'],
+  ['rowan','What do they pay you for this?'],
+  ['dqkon','Nothing. If I win, everyone wins. If I lose, I lose only myself.'],
+  ['rowan','Kneel, and you will live forever.'],
+  ['dqkon','Keep your forever. Time is in us, and we are in time.']],
+ dqkon_after:[
+  ['narrator','He falls. Your knights lift the white cloak out of the grass. There is nobody under it.'],
+  ['cedric_b','Only a small notebook, brother. Bread, candles, boots. Every coin is written down.'],
+  ['rowan','And the names? Who helped him?'],
+  ['cedric_b','There is one name on every page. “The people.”'],
+  ['narrator','That night you count the lights in the valley. There are more of them than yesterday.']],
+ b_river_start:[
+  ['narrator','A steamship comes down the great river. Two hundred gardeners are on board, with rakes and seed boxes. In the seed boxes there are rifles.'],
+  ['cedric_b','They took the ship without spilling a drop, brother. Then they kissed the ground and walked into the mountains. They were singing.'],
+  ['rowan','Who leads them?'],
+  ['cedric_b','A poet.']],
+ b_river_mid:[
+  ['elena','He has a wife and a little daughter. He wrote to them from the ship. He asked them to forgive him.'],
+  ['rowan','He could have stayed at home.'],
+  ['elena','He read about the candles in the windows. After that he could not.']],
+ botev_before:[
+  ['botev','So this is the king who keeps his dead. I bury mine, and then I sing about them.'],
+  ['rowan','Your songs will die with you, poet.'],
+  ['botev','Whoever falls in the fight for freedom does not die. The earth weeps for him, and the sky, and the wild beasts.'],
+  ['rowan','I can really do that. Nobody I keep ever dies.'],
+  ['botev','Nobody you keep ever lives. Brothers! Down from the mountain!']],
+ botev_after:[
+  ['narrator','One shot from the rocks, and the mountain is quiet. You wait for him to get up again. You reach out your hand, as you always do.'],
+  ['rowan','Rise. I said, rise!'],
+  ['elena','He will not come, Rowan. He does not belong to you.'],
+  ['narrator','Every summer after that, on the second day of June, the whole valley stops and stands still for a minute. Nobody ordered it.']],
  b_throne_start:[
   ['narrator','Ten winters later. You have not left the throne room for a long time.'],
   ['cedric_b','There are living soldiers at the gate, brother. A young knight leads them. They say he overslept, and came anyway.'],

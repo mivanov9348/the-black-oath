@@ -32,6 +32,8 @@ const EN={
   duke:{hp:460,w:17,h:58,s:16000,gold:0,name:'DUKE VARRIC',duel:['dash','wave','spikes','call','orbs'],adds:['sworn','xbow'],pal:['#4a3a5c','#2a2038','#c89a3c'],crown:true},
   tomas_b:{hp:300,w:16,h:56,s:9000,gold:90,name:'TOMAS, WHO STOOD UP',duel:['dash','leap','call','volley'],adds:['militia'],pal:['#7f8b9b','#4b5361','#2f5fa8'],plume:'#8fb4e8'},
   aurelia:{hp:350,w:16,h:56,s:11000,gold:100,name:'AURELIA, THE WHITE SHIELD',duel:['dash','orbs','spikes','wave'],adds:['guard'],pal:['#f3f6fa','#aebccb','#e6c15a'],plume:'#ffe9a0'},
+  botev:{hp:430,w:14,h:56,s:15000,gold:120,name:'BOTEV, THE POET VOIVODE',duel:['ship','dash','wave','volley','leap','call'],adds:['militia','hunter'],roar:'FREEDOM OR DEATH!'},
+  dqkon:{hp:400,w:14,h:54,s:14000,gold:110,name:'BLUE EYES WHITE DQKON',duel:['leap','fade','volley','knives','dash','call'],adds:['militia','hunter'],roar:'LION’S LEAP!'},
   pip_b:{hp:470,w:14,h:52,s:20000,gold:0,name:'PIP, LATE TO THE FEAST',duel:['dash','leap','knives','volley','wave'],adds:['militia','guard'],fig:{mel:1,head:0,body:2,feet:2,hands:1,cls:'pip'}},
 
   troll:{hp:75,w:34,h:92,s:5000,gold:60,name:'GRUM, THE FOREST TROLL'},

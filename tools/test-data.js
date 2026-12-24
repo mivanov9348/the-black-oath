@@ -17,7 +17,7 @@ for(const s of ALL){
   for(const [id,x,y=GY] of s.npcs||[]){const n=NPCS[id];need(n,s.id+': unknown npc '+id);if(!n)continue;need(y===GY||s.plats.some(p=>x>p[0]&&x<p[0]+p[2]&&p[1]===y),s.id+': npc in the air '+id);
     need(!n.service||SERVICES[n.service],id+': unknown service');for(const w of n.wares||[])need(WARES[w],id+': unknown ware '+w)}
   for(const b of s.bosses||[])need(EN[b.t]&&EN[b.t].name,s.id+': unknown boss '+b.t),talk(b.before,s.id),talk(b.after,s.id);
-  for(const b of s.bosses||[])need(!EN[b.t]||b.t in DRAW||/^(troll|black|dragon)$/.test(b.t),'boss without a picture '+b.t),need(!(EN[b.t]||{}).duel||EN[b.t].duel.every(m=>/^(dash|leap|wave|knives|volley|orbs|spikes|call)$/.test(m)),'unknown move of '+b.t);
+  for(const b of s.bosses||[])need(!EN[b.t]||b.t in DRAW||/^(troll|black|dragon)$/.test(b.t),'boss without a picture '+b.t),need(!(EN[b.t]||{}).duel||EN[b.t].duel.every(m=>/^(dash|leap|wave|knives|volley|orbs|spikes|call|fade|ship)$/.test(m)),'unknown move of '+b.t);
   for(const [x,y,k,l] of s.doors||[]){need(ROOMS[k],s.id+': unknown room '+k);for(const i of l||[])need(item(i),s.id+': unknown item in a room '+i);need(y===GY?s.ground.some(q=>x>q[0]+15&&x<q[1]-15):s.plats.some(p=>x>p[0]&&x<p[0]+p[2]&&p[1]===y),s.id+': door in the air at '+x);need(x<s.len-60,s.id+': door too far')}
   for(const k of(s.ending||[]))need(ENDINGS[k],s.id+': unknown ending '+k);
   need(s.town||s.bosses,s.id+': a level needs a boss');

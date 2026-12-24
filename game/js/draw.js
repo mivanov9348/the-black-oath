@@ -39,6 +39,7 @@ const HERO_CLS={ // cape, plume, shirt, hair
 const SKIN='#ecc19a';
 function drawHero(p){
   if(p.out||p.dead||(p.inv>0&&(tick>>2)%2&&state==='play'))return;
+  if(p.skin){drawSkin(p);return}
   const V=HERO_CLS[p.cls]||HERO_CLS.boy,M=HERO_LOOK[V.dark?'dark':'steel'],[ba,bd]=M[p.body]||V.shirt,sleeve=p.body>1?ba:V.shirt[0];
   const la=p.body>1?ba:'#6a5540',ld=p.body>1?bd:'#4a3a2c',[fa,fd]=M[p.feet]||[SKIN,'#c99a74'],ha=(M[p.hands]||[SKIN])[0];
   g.save();g.translate(p.x,p.y);g.scale(p.face,1);
@@ -71,7 +72,11 @@ function drawHero(p){
   }
   if(V.dark&&p.head>1){line('#b9a27a',2,-4,-38,-8,-43,-6,-47);line('#d8c394',2,3,-39,7,-44,6,-48)}
   else if(p.head===3)line(V.pl,3.5,-1,-39,-6,-41,-11-sway*.4,-37+Math.sin(tick*.2));
-  // arm and weapon
+  drawArm(p,sleeve,ha,p.body>1?ba:null);g.restore();
+}
+// The arm with the weapon, the bow or a strike. sleeve, ha (hand), pad (shoulder plate): colours
+function drawArm(p,sleeve,ha,pad){
+  const hold=()=>p.tool?TOOLS[p.tool](SW[p.mel]):drawSword(p.mel);
   if(p.atk){
     const a=p.atk,A=ATK[a.k],S=SW[p.mel],q=clamp((a.f-A.a+2)/(A.b-A.a),0,1),on=a.f>=A.a&&a.f<=A.b+2;let r=0,ext=0;
     if(a.k==='q')r=-2+q*2.8;
@@ -83,14 +88,13 @@ function drawHero(p){
     if(on&&a.k!=='e'){g.globalAlpha=.4;g.fillStyle=S.flame||a.k==='y'?'#ff9a3d':S.dark?'#ff5a6a':S.chill?'#8fdcff':'#fff';const R=S.r+13+7*rel(p,'long')+(a.k==='y'?14:0);g.beginPath();g.moveTo(0,0);
       if(a.k==='r')g.arc(0,0,R,r-2.6,r);else g.arc(0,0,R,a.k==='w'?-2.3:-1.7,Math.max(r,-1.6));g.closePath();g.fill();g.globalAlpha=1}
     if(a.k==='y'&&a.f<A.a)circ(0,-20,12+Math.sin(tick)*4,'rgba(255,170,60,.45)');
-    g.rotate(r);line(sleeve,4,0,0,8+ext,0);circ(8+ext,0,2.6,ha);g.translate(9+ext,0);drawSword(p.mel);
+    g.rotate(r);line(sleeve,4,0,0,8+ext,0);circ(8+ext,0,2.6,ha);g.translate(9+ext,0);hold();
     if(a.k==='e'&&on){g.globalAlpha=.5;poly('#fff',4,-4,S.r+14,0,4,4);g.globalAlpha=1}
   }else if(p.recoil>0&&p.bowShown){
     g.translate(0,-23);g.rotate(Math.atan2(p.ay,p.ax*p.face));line(sleeve,4,0,0,8,1);drawBow(p.bowShown);circ(8,1,2.6,ha);
   }else{
-    g.translate(0,-22);g.rotate(.5);line(sleeve,4,0,0,8,0);if(p.body>1)circ(0,0,3.6,ba);circ(8,0,2.6,ha);g.translate(8,0);g.rotate(-1.35+Math.sin(p.ph)*.08);drawSword(p.mel);
+    g.translate(0,-22);g.rotate(.5);line(sleeve,4,0,0,8,0);if(pad)circ(0,0,3.6,pad);circ(8,0,2.6,ha);g.translate(8,0);g.rotate(-1.35+Math.sin(p.ph)*.08);hold();
   }
-  g.restore();
 }
 function drawSkel(e,bow){
   const b='#e6dec4',d='#a89d7c';
@@ -111,6 +115,7 @@ function drawKnight(e,big){
   if(e.plume)line(e.plume,4,-1,-41,-8,-45,-14,-39+Math.sin(tick*.15)*2);
   else if(e.crown)poly('#e6c15a',-6,-39,-7,-48,-3,-43,0,-50,3,-43,7,-48,6,-39);
   else if(big){line('#b9a27a',2.6,-4,-39,-9,-45,-7,-50);line('#d8c394',2.6,3,-40,8,-46,7,-51)}else poly('#8a2a34',-1,-41,-8,-44,-6,-37);
+  if(e.bare)return; // the arm is drawn by someone else
   let r=-.5;
   if(!big&&e.at>0)r=e.at>12?-2.3:.5;if(big)r=e.st==='wind'?0:w?-1.9:-.6;if(big&&e.st==='dash')r=.05;
   g.save();g.translate(4,-25);g.rotate(r);line(a,4,0,0,8,0);rect(8,-4.5,2.5,9,big&&!e.plume?'#a22':'#997a3c');poly(big&&!e.plume?'#e2485a':'#dde4ea',10,-2.2,30,-1.6,36,0,30,1.6,10,2.2);g.restore();
@@ -207,8 +212,53 @@ const DRAW={wyvern:e=>drawDragon(e),rat:drawRat,
   priest(e){const s=Math.sin(tick*.1)*2;poly('#f1ead8',-6,-28,6,-28,10,-2+s*.3,-10,-2);poly('#cfc4a8',-6,-28,-1,-28,-3,-2,-10,-2);rect(0,-27,2.4,24,'#e6c15a');circ(0,-33,6,SKIN);poly('#f1ead8',-7,-26,-8,-37,-1,-42,6,-38,2,-36,-2,-34,-3,-26);circ(3.4,-33,1,'#22140c');line('#7a5a38',2,13,-42,12,0);circ(13,-44,4,'#ffe9a0');circ(13,-44,8+s,'rgba(255,225,130,.3)')}
 };
 for(const t in EN)if(EN[t].duel)DRAW[t]=drawDuel;
+// Blue Eyes White Dqkon: fair hair, light eyes, a small moustache, a braided blue uniform and a white cloak
+DRAW.dqkon=e=>{
+  const s=e.st||'idle',mv=Math.abs(e.vx||0)>.1,w=Math.sin(tick*.12)*2,air=s==='air',U='#2c4778',D='#1d3056',CORD='#efe3b8',H='#dcb566',HD='#b98f45',S='#f0c8a4';
+  g.save();if(!e.bare)g.scale(1.4,1.4);if(s==='fade')g.globalAlpha*=e.tm>27?Math.max(.08,(e.tm-27)/27):Math.min(1,(27-e.tm)/16+.08);
+  if(s==='tired')g.translate(0,2);
+  const back=air?-22:-13-Math.abs(e.vx||0)*2;
+  poly('#cfd8e4',-6,-29,5,-29,1,-8,back+3,-3+w,back-2,-7+w);poly('#ffffff',-6,-29,1,-29,-4,-9,back+4,-4+w,back-1,-8+w);
+  legs(e.ph||0,mv,'#33405c','#242f47',14,-14,'#1b1714','#120f0d');
+  poly(U,-6,-28,6,-28,7,-19,6.5,-11,-6.5,-11,-7,-19);poly(D,-6,-28,-2.5,-28,-3.5,-11,-6.5,-11,-7,-19);
+  for(let i=0;i<4;i++){line(CORD,1.1,-2.5,-25.6+i*3.2,5.6,-25.2+i*3.2);circ(-2.4,-25.6+i*3.2,.9,'#d8b44a');circ(5.6,-25.2+i*3.2,.9,'#d8b44a')}
+  rect(-6.6,-13.4,13.4,2.2,'#4a2f1b');rect(.6,-13.8,3,3,'#e6c15a');
+  poly('#ffffff',-7.5,-29.5,4,-29.5,-1,-25.5,-7.5,-22);circ(1.2,-28,1.4,'#e6c15a');
+  rect(-3,-30.4,6.6,2.6,D);rect(-3,-30.4,6.6,.8,CORD);
+  circ(0,-35,5.7,S);circ(-1.6,-34.4,1.3,'#dba981');circ(6,-33.8,1.3,S);
+  poly(H,-6.2,-32.6,-6.8,-38,-4.4,-41.6,.6,-43,5,-41.2,6,-38.2,3.2,-39.2,.2,-38.6,-2.2,-36.6,-2.8,-33.4);poly(HD,-6.2,-32.6,-6.8,-38,-4.6,-41.2,-4,-36.8,-4,-33);line('#efd08a',.8,-3.4,-41,.4,-42,4,-40.6);
+  rect(1.6,-37.4,3.4,.9,HD);poly('#ffffff',1.9,-35.2,2.7,-36.1,4.3,-36.1,5,-35.2,4.2,-34.4,2.6,-34.4);circ(3.8,-35.25,.85,'#4a9be8');circ(3.95,-35.25,.36,'#0d2440');line(HD,.5,1.8,-35.5,2.8,-36.3,5,-36);
+  line('#c8964c',1,2.8,-32,4.8,-32.5,6.4,-31.9);
+  if(e.bare){g.restore();return}
+  // left hand: a small crossbow; right hand: the dagger
+  const shoot=s==='volley'||s==='knives';
+  g.save();g.translate(-1,-24);g.rotate(shoot?0:.75);line(D,3.6,0,0,8,1);circ(8.6,1,2,S);rect(8,-1.4,11,2.2,'#6b4526');line('#3a2516',1.6,16,-6,18.4,-.3,16,5.4);line('#eee',.5,16,-6,11,-.3,16,5.4);g.restore();
+  g.save();g.translate(2.6,-24);g.rotate(s==='wind'?-1.9:s==='dash'?.05:air?.7:s==='tired'?1.2:shoot?1:-.35+Math.sin((e.ph||0)*2)*.15);line(U,3.8,0,0,8,0);rect(6,-2,2,4,CORD);circ(9,0,2.1,S);rect(10,-2.6,1.5,5.2,'#e6c15a');poly('#eef3f8',11.5,-1.5,21,-.9,25,.3,21,1.1,11.5,1.5);line('#aeb9c6',.6,12,.2,23,.2);g.restore();
+  g.restore();
+};
+// The poet voivode: fur cap with a golden lion and a feather, long dark beard, green coat with cords, a sabre
+DRAW.botev=e=>{
+  const s=e.st||'idle',mv=Math.abs(e.vx||0)>.1,w=Math.sin(tick*.11)*1.6,air=s==='air',U='#2f5a41',D='#1e3d2c',CORD='#e8c867',H='#241a18',HL='#3d2c27',S='#e8bd98';
+  g.save();if(!e.bare)g.scale(1.4,1.4);if(s==='tired')g.translate(0,2);
+  legs(e.ph||0,mv,'#4a4038','#352d28',14,-14,'#1b1714','#120f0d');
+  poly(U,-7,-28,7,-28,8,-18,8.5,-8,-8,-8+w*.4,-7.5,-19);poly(D,-7,-28,-3,-28,-3.6,-8,-8,-8+w*.4,-7.5,-19);
+  for(let i=0;i<4;i++){line(CORD,1.1,-2.6,-25+i*3,6,-24.6+i*3);circ(6,-24.6+i*3,.9,'#fff0b8')}
+  line('#5a3a22',2,-6,-28,6.5,-14);for(let i=0;i<4;i++)rect(-4+i*2.9,-26.4+i*3.3,1.5,2.2,'#d8b44a');
+  rect(-7.6,-14,15.6,2.4,'#5a3a22');rect(.6,-14.4,3,3.1,'#e6c15a');line('#6b4526',2.4,-5,-13,-9.5,-9);
+  poly(H,-6.6,-39,-8.2,-33,-7.6,-26.5+w*.3,-3.4,-27.5,-2,-34);circ(0,-35,5.7,S);circ(-1.4,-34.4,1.3,'#cf9f78');circ(6,-33.9,1.4,S);
+  poly(H,-3.4,-33.4,-1,-31.6,2.4,-32.6,6.4,-32.2,6.2,-27,4.4,-22,2,-19.4+w*.2,-.6,-22,-2.8,-27);line(HL,.8,1,-30,2,-21.5);line(HL,.8,3.6,-30.4,3.6,-23);line(H,1.6,2.6,-32.6,7,-31.9);
+  circ(3.7,-35.3,1.15,'#fff');circ(4,-35.3,.75,'#2a1a10');line(H,1.1,2,-37.1,5.6,-36.7);
+  poly('#1a1513',-6.8,-37.6,-6.6,-44.6,-3,-46.6,3,-46.8,6.4,-45,6.6,-38);for(let i=0;i<6;i++)line('#352b28',.8,-5.4+i*2.1,-38.8,-5+i*2.1,-41.6-(i%2)*2);poly('#2f6b45',-5.4,-45.4,-2.6,-48.6,3,-48.8,5.4,-45.8);
+  circ(3.6,-42,2,'#e6c15a');circ(4.2,-42.6,.9,'#fff0b8');line('#e6c15a',1,2.2,-40.6,5.2,-40.4);poly('#f3f0e6',.6,-44,-3.4,-55+w*.6,-6,-57+w,-4.6,-51+w*.5,-1.4,-43.6);line('#b9b2a0',.6,-.6,-44,-4.6,-55+w*.8);
+  if(e.bare){g.restore();return}
+  const shoot=s==='volley'||s==='knives';
+  g.save();g.translate(-1,-24);g.rotate(shoot?0:s==='ship'||s==='call'?-1.9:.75);line(D,3.8,0,0,8,1);circ(8.8,1,2,S);if(shoot||s==='call'||s==='ship'){rect(8.6,-1.4,9,2,'#aeb9c6');line('#6b4526',2.4,9,0,8,4)}g.restore();
+  g.save();g.translate(2.8,-24);g.rotate(s==='wind'||s==='wave'?-1.9:s==='dash'?.05:air?.6:s==='tired'?1.2:-.55+Math.sin((e.ph||0)*2)*.12);line(U,4,0,0,8,0);rect(6,-2,2,4,CORD);circ(9,0,2.1,S);
+  g.strokeStyle='#e6c15a';g.lineWidth=1.3;g.beginPath();g.arc(10,1.4,3.2,-1.2,1.8);g.stroke();poly('#eef3f8',10.5,-1.3,20,-2.8,28,-6.4,33,-10.4,30,-4.6,22,-.2,10.5,1.3);line('#aeb9c6',.6,12,.2,23,-1.4);g.restore();
+  g.restore();
+};
 function drawEnemy(e){
-  if(e.hidden)return;
+  if(e.hidden||e.pl)return;
   g.save();g.translate(e.x,e.y);
   if(e.fl>0&&e.fl%2){g.filter='brightness(2.2)'}
   g.scale(e.face,1);

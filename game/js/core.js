@@ -24,10 +24,12 @@ addEventListener('keydown',e=>{
   if(!e.repeat){hit[e.code]=1;K[e.code]=1;if(e.key&&e.key.length===1)typed+=e.key;initAudio()}
 });
 addEventListener('keyup',e=>{K[e.code]=0});
-addEventListener('blur',()=>{for(const k in K)K[k]=0;if(state==='play')setState('pause')});
+addEventListener('blur',()=>{for(const k in K)K[k]=0;if(state==='play')pauseGame()});
 const any=(o,a)=>a.some(c=>o[c]);
-function input(){
-  const o={l:any(K,KEYS.l),r:any(K,KEYS.r),d:any(K,KEYS.d)||any(hit,KEYS.d),jump:any(hit,KEYS.jump),hold:any(K,KEYS.jump)};
+// p.rc: keys of a friend who plays over the network
+const keysOf=p=>p&&p.rc||{K,hit};
+function input(p){
+  const {K,hit}=keysOf(p),o={l:any(K,KEYS.l),r:any(K,KEYS.r),d:any(K,KEYS.d)||any(hit,KEYS.d),jump:any(hit,KEYS.jump),hold:any(K,KEYS.jump)};
   o.atk={};for(const c of ATTACKS)o.atk[c]=!!hit['Key'+c.toUpperCase()];
   return o;
 }

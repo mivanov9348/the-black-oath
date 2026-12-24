@@ -23,8 +23,11 @@ jobs:
           $e = 'tools\node_modules\electron\dist\electron.exe'
           $data = & $e tools\run-in-game.js tools\test-data.js | Out-String
           $rules = & $e tools\run-in-game.js tools\test-rules.js | Out-String
-          $data; $rules
-          if ($data -notmatch 'data ok' -or $rules -notmatch '(?m)^ok' -or $rules -match 'FAIL') { throw 'tests failed' }
+          $arena = & $e tools\run-in-game.js tools\test-arena.js checks | Out-String
+          $lan = & $e tools\test-lan.js | Out-String
+          $update = & $e tools\test-update.js | Out-String
+          $data; $rules; $arena; $lan; $update
+          if ($data -notmatch 'data ok' -or $rules -notmatch '(?m)^ok' -or $rules -match 'FAIL' -or $arena -notmatch 'arena ok' -or $lan -notmatch 'lan ok' -or $update -notmatch 'update ok') { throw 'tests failed' }
       - name: Build
         run: powershell -NoProfile -ExecutionPolicy Bypass -File tools\build.ps1
       - name: Publish

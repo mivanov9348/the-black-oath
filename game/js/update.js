@@ -65,10 +65,10 @@ function addRelic(p,id){p.relics.push(id);addStat('relics');const r=RELICS[id];i
 // ── The falcon hunts beside the Prince
 const hasFalcon=p=>p.cls==='prince'||rel(p,'falcon')>0;
 function updFalcon(p){
-  const f=G.fal=G.fal&&Math.abs(G.fal.x-p.x)<W?G.fal:{x:p.x-30,y:p.y-60,cd:60,vx:0};let tx=p.x-p.face*26,ty=p.y-62+Math.sin(tick*.07)*6;
+  const f=p.fal=p.fal&&Math.abs(p.fal.x-p.x)<W?p.fal:{x:p.x-30,y:p.y-60,cd:60,vx:0};let tx=p.x-p.face*26,ty=p.y-62+Math.sin(tick*.07)*6;
   if(f.cd>0)f.cd--;
-  if(!f.e&&f.cd<=0&&!bossIntro)f.e=ens.filter(e=>!e.gone&&!e.hidden&&onScreen(e)).sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];
-  if(f.e){const e=f.e;if(e.gone||e.hidden)f.e=null;else{tx=e.x;ty=e.y-e.h*.7;if(Math.hypot(f.x-tx,f.y-ty)<14){damage(e,bladeDmg(p)*(.8+.4*rel(p,'falcon')),'fire',Math.sign(tx-p.x)||1,0);f.e=null;f.cd=170}}}
+  if(!f.e&&f.cd<=0&&!bossIntro)f.e=ens.filter(e=>!e.gone&&!e.hidden&&!own(e)&&onScreen(e)).sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];
+  if(f.e){const e=f.e;if(e.gone||e.hidden)f.e=null;else{tx=e.x;ty=e.y-e.h*.7;if(Math.hypot(f.x-tx,f.y-ty)<14){damage(e,bladeDmg(p)*(.8+.4*rel(p,'falcon')),'fire',Math.sign(tx-p.x)||1,0);f.e=null;f.cd=L.arena&&A.duel?500:170}}}
   const q=f.e?.16:.09;f.vx=(tx-f.x)*q;f.x+=f.vx;f.y+=(ty-f.y)*q;
 }
 
@@ -76,10 +76,15 @@ function updPlay(){
   if(freeze>0){freeze--;frozen=true;return}
   tick++;music(!!boss&&!clearT);G.lt++;addStat('t');if(tick%1800===0&&G.stats)saveStats();
   const p=G.ps[0];
-  updPlayer(p);if(hasFalcon(p)&&!p.dead&&!L.town)updFalcon(p);
+  for(const q of G.ps){
+    actor=q;updPlayer(q);if(hasFalcon(q)&&!q.dead&&!q.out&&!L.town)updFalcon(q);
+    for(const s of shots)if(!s.by)s.by=q; // whose arrow it is
+  }
+  actor=null;
   if(!p.dead&&!p.out){const t=clamp(p.x-W*.42,0,L.len-W);if(L.town)cam+=(t-cam)*.12;else if(t>cam)cam+=Math.min((t-cam)*.12,4)}
   if(hit.Enter){const n=nearNpc();if(n){talkTo(n);return}const d=nearDoor();if(d){enterRoom(d);return}const r=nearRelic();if(r){takeRelic(r);return}}
-  if(L.town){if(p.x>L.len-46){L.room?leaveRoom():nextStage();return}}
+  if(L.arena)updArena(p);
+  else if(L.town){if(p.x>L.len-46){L.room?leaveRoom():nextStage();return}}
   else{
     for(const t of L.talks||[])if(p.x>t[0]&&p.on&&!G.seen[t[1]]){say(t[1],()=>setState('play'));return}
     if(cam>L.len-W-1&&!boss&&!clearT){
@@ -96,9 +101,9 @@ function updPlay(){
   }
   for(const e of ens.slice())if(!e.gone)updEnemy(e);
   // contact
-  if(!p.dead&&!p.out){
+  for(const p of alive()){
     const b=pbox(p);
-    for(const e of ens){if(e.gone||e.hidden||e.stun>0||e.st==='land'||(e.boss&&bossIntro>0))continue;const q=ebox(e),m=e.boss?6:3;
+    for(const e of ens){if(e.gone||e.pl||e.hidden||e.stun>0||e.st==='land'||(e.boss&&bossIntro>0))continue;const q=ebox(e),m=e.boss?6:3;
       if(b.x1>q.x0+m&&b.x0<q.x1-m&&b.y1>q.y0+m&&b.y0<q.y1-m)hurtPlayer(p)}
     for(const it of items){
       if(it.fall&&it.age>25&&Math.abs(it.x-p.x)<60&&Math.abs(it.y-p.y)<50){it.x+=Math.sign(p.x-it.x)*3;it.y+=(p.y-8-it.y)*.15}
@@ -106,21 +111,25 @@ function updPlay(){
     }
   }
   for(const it of items)if(it.fall){it.age++;phys(it);if(it.on)it.vx*=.8;if(it.y>H+20)it.got=1}
-  updProjectiles();
-  for(const q of parts){const y=q.y;q.vy+=q.g;q.x+=q.vx;q.y+=q.vy;q.t--;
-    if(q.b&&q.vy>0)for(const w of plats)if(y<=w.y&&q.y>=w.y&&q.x>w.x&&q.x<w.x+w.w){q.t=0;stain(q.x,w.y,q.r,q.c);break}}
-  for(const q of texts){q.y-=.45;q.t--}
-  shots=shots.filter(s=>!s.dead);bad=bad.filter(s=>!s.dead);ens=ens.filter(e=>!e.gone);
-  parts=parts.filter(q=>q.t>0);if(parts.length>600)parts.splice(0,parts.length-600);
-  texts=texts.filter(q=>q.t>0);items=items.filter(i=>!i.got);
+  updProjectiles();updParts();
+  shots=shots.filter(s=>!s.dead);bad=bad.filter(s=>!s.dead);ens=ens.filter(e=>!e.gone);items=items.filter(i=>!i.got);
   if(shake>0)shake*=.88;if(shake<.3)shake=0;
   if(state!=='play')return;
   if(clearT&&++clearT>170&&!p.dead){finishBoss();return}
-  if(p.out){saveBest();G.camp==='run'?loseRun():setState('over')}
+  if(L.arena?A.duel?G.ps.some(q=>q.out):G.ps.every(q=>q.out):p.out){saveBest();L.arena?arenaEnd():G.camp==='run'?loseRun():setState('over')}
+}
+// Blood, sparks and flying words
+function updParts(){
+  for(const q of parts){const y=q.y;q.vy+=q.g;q.x+=q.vx;q.y+=q.vy;q.t--;
+    if(q.b&&q.vy>0)for(const w of plats)if(y<=w.y&&q.y>=w.y&&q.x>w.x&&q.x<w.x+w.w){q.t=0;stain(q.x,w.y,q.r,q.c);break}}
+  for(const q of texts){q.y-=.45;q.t--}
+  parts=parts.filter(q=>q.t>0);if(parts.length>600)parts.splice(0,parts.length-600);
+  texts=texts.filter(q=>q.t>0);
 }
 function updProjectiles(){
   for(const s of shots){
-    s.vy+=s.g;s.x+=s.vx;s.y+=s.vy;
+    actor=s.by||null;s.vy+=s.g;s.x+=s.vx;s.y+=s.vy;
+    if(s.upd){s.t--;s.upd(s);if(s.t<=0)s.dead=1;continue} // moves and strikes by its own rules
     if(--s.t<=0||s.x<cam-20||s.x>cam+W+20||s.y<-30||s.y>H+20){s.dead=1;continue}
     if(s.y>GY&&groundAt(s.x)){s.dead=1;burst(s.x,GY,3,['#a98','#dcb'],1.5);continue}
     if(s.k==='fire'&&tick%2===0)parts.push({x:s.x,y:s.y,vx:0,vy:-.3,g:0,t:12,m:12,r:3,c:'#ff7a2a'});
@@ -130,6 +139,7 @@ function updProjectiles(){
       if(blocked||s.k==='arrow'||e.boss)s.dead=1;
     }
   }
+  actor=null;
   for(const b of bad.slice()){
     if(b.dead)continue;
     if(b.kind==='spike'){

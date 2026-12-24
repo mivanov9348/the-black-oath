@@ -5,10 +5,12 @@ A medieval side-scrolling action game for Windows. You start as a boy in a shirt
 - **The Black Oath**: a prologue and six chapters, towns with merchants and games of chance, hidden letters, secret rooms and two endings
 - **A second life**: go on as the Prince with a falcon, or as the Black King who pays with blood. Each has its own story, bosses and two more endings
 - **Trials of the Oath**: six floors that change every time, one life, relics to collect and things to unlock
+- **The Arena**: pick one of eleven fighters, even a boss or Marta with her pan, pick your lives, and fight endless waves for points
+- **LAN**: in the Arena two players on the same network can fight together or against each other
 - **Statistics** for every level, every story and all time, and a chronicle of the lives you have finished
 - Blood can be switched off in Options
 
-**[Download the game](https://github.com/mivanov9348/the-black-oath/releases/latest)**: get `TheBlackOath.exe` and double-click it.
+**[Download the game](https://github.com/mivanov9348/the-black-oath/releases/latest)**: get `TheBlackOath.exe` and double-click it. When a new version is released, the game asks if you want to update (it checks GitHub at every start).
 
 ## Controls
 

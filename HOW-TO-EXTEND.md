@@ -27,11 +27,15 @@
 
 **Нова реликва:** добави я в `RELICS` (`trials.js`). Ако просто дава нещо веднъж, стига `take(p)`. Ако действа постоянно, питай с `rel(p,'id')` там, където е нужно.
 
-**Нов бос, който се бие пеша:** само ред в `EN` (`enemies.js`) с `duel:[...]`. Удари: `dash`, `leap`, `wave`, `knives`, `volley`, `orbs`, `spikes`, `call`.
+**Нов бос, който се бие пеша:** само ред в `EN` (`enemies.js`) с `duel:[...]`. Удари: `dash`, `leap`, `wave`, `knives`, `volley`, `orbs`, `spikes`, `call`, `fade`, `ship`.
 
 **Нов обикновен враг:** ред в `EN` с `like:'skel'` (или `knight`, `archer`, `wizard`, `wolf`) взема готово поведение, иска само рисунка в `DRAW`.
 
 **Тайна стая:** `doors:[[x,y,'loot',['heart','purse']]]` в етапа. Други видове: `treasure`, `curse`, `dice`.
+
+**Нов боец в арената:** ред в `FIGHTERS` (`game/js/arena.js`). `power` е име от `POWERS` (какво прави Y), `skin` е рисунка от `SKINS` (без нея се рисува героят от историята). Кои врагове идват и от коя секунда е в `CROWD`, а босовете са в `ARENA_BOSSES`.
+
+**LAN:** връзката е в `game/lan.js` (главният процес), а екраните и съобщенията в `game/js/lan.js`. Битката се смята само при домакина. Нов снаряд с картинка иска ред в `PICS` (`arena.js`), за да се вижда и при приятеля. Тест с два прозореца: `tools\node_modules\electron\dist\electron.exe tools\test-lan.js`.
 
 **Още един живот след края:** нов списък в `lives.js`, добавен в `CAMPS` (`state.js`), и `next` към някой край в `ENDINGS` (`ui.js`).
 
@@ -58,6 +62,10 @@ tools\node_modules\electron\dist\electron.exe tools\run-in-game.js tools\test-ru
 Бот изиграва цялата история:
 
 ```powershell
+tools\node_modules\electron\dist\electron.exe tools\run-in-game.js tools\test-arena.js
+```
+
+```powershell
 tools\node_modules\electron\dist\electron.exe tools\run-in-game.js tools\test-campaign.js break
 ```
 
@@ -74,9 +82,11 @@ powershell -ExecutionPolicy Bypass -File tools\build.ps1
 След като промените са качени с commit, качи и етикет с нов номер. GitHub сам сглобява `.exe` и го публикува в Releases.
 
 ```powershell
-git tag v3.1.0
+git tag v3.5.0
 ```
 
 ```powershell
-git push origin v3.1.0
+git push origin v3.5.0
 ```
+
+Играта проверява Releases при всяко пускане и пита играча дали да се обнови (`game/update.js`).

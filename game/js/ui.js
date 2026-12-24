@@ -26,7 +26,7 @@ const mainMenu=()=>{
   const l=[],s=store.get('save'),r=store.get('run');
   if(s)l.push(['Continue: '+(s.name||'Rowan'),()=>continueGame()]);
   if(r)l.push(['Continue the Trials: floor '+((r.run.stages.find(q=>q.id===r.id)||{}).floor||1),()=>continueGame('run')]);
-  l.push(['New Game',()=>{ui.pick={};setState('newgame')}],['Statistics',()=>openStats('menu')],['Chronicle',()=>{ui.chron={p:0,top:0};setState('chronicle')}],
+  l.push(['New Game',()=>{ui.pick={};setState('newgame')}],['The Arena',openArenaMode],['Statistics',()=>openStats('menu')],['Chronicle',()=>{ui.chron={p:0,top:0};setState('chronicle')}],
     ['Controls',()=>openControls('menu')],['Options',()=>{ui.opt={};ui.back='menu';setState('options')}],['Quit',()=>window.close()]);
   return l;
 };
@@ -34,17 +34,17 @@ function menuBack(shade=.25){
   drawBG('forest',tick*.4);overlay(shade);rect(0,300,W,60,'#10161a');
 }
 SCREENS.menu={
-  step(){tick++;ui.main=ui.main||{};menuStep(ui.main,mainMenu())},
+  step(){tick++;if(UPD.v&&!UPD.asked){askUpdate();return}ui.main=ui.main||{};menuStep(ui.main,mainMenu())},
   draw(){
     menuBack();
     g.save();g.translate(110,300);g.scale(2.6,2.6);drawHero(dressMock(ui.menuHero||(ui.menuHero=(store.get('save')||{}).gear||{cls:'boy',mel:0,head:0,body:0,hands:0,feet:0})));g.restore();
     g.save();g.translate(530,300);g.scale(-2.17,2.17);drawKnight({ph:0,vx:0,st:'idle',at:0},true);g.restore();
     txt('THE BLACK OATH',W/2,84,46,'#f0d48a');txt('One knight against a cursed kingdom',W/2,107,13,'#d8d2c4','center',false);
-    menuDraw(ui.main||{},mainMenu(),144,22.5,16);
+    const l=mainMenu();menuDraw(ui.main||{},l,144-(l.length>8?6:0),l.length>7?19.5:22.5,l.length>7?15:16);
     if(best)txt('Best score: '+best,W/2,344,11,'#ffe9a8');
   }
 };
-function toMenu(){if(G.stats)saveStats();ui.main={};ui.menuHero=null;setState('menu')}
+function toMenu(){lanStop();if(G.stats)saveStats();ui.main={};ui.menuHero=null;setState('menu')}
 // ── Which life to live
 const LIVES=()=>[
   ['The Black Oath',()=>askName('main'),'The story from the beginning. A boy, a dagger and a stolen sword.',!!store.get('save')],
@@ -163,19 +163,19 @@ SCREENS.trialend={
 const CONTROLS=[
   ['Left / Right','move'],['Up','jump, press twice to jump higher'],['Ctrl','crouch, with Up: drop down'],
   ['Q','quick strike'],['W','heavy strike, breaks shields'],['E','thrust forward'],['R','whirlwind, hits both sides'],['T','shoot the bow'],['Y','rage, when the bar is full'],['U','drink a healing potion'],
-  ['Enter','talk, choose, continue'],['P or Esc','pause'],['Back + strike','turn around and hit at once'],['F11','full screen on or off']];
+  ['Enter','talk, choose, continue'],['1-9, X, C','in the Arena: change the weapon, the bow'],['P or Esc','pause'],['Back + strike','turn around and hit at once'],['F11','full screen on or off']];
 function openControls(back){ui.back=back;setState('controls')}
 SCREENS.controls={
   step(){tick++;if(OK()||ESC()){sfx.menu();setState(ui.back)}},
   draw(){drawBG('forest',tick*.4);overlay(.62);txt('CONTROLS',W/2,46,26,'#f0d48a');
-    CONTROLS.forEach((c,i)=>{txt(c[0],W/2-62,72+i*17.6,12.5,'#ffd96b','right');txt(c[1],W/2-44,72+i*17.6,12.5,'#f3eee2','left',false)});
+    CONTROLS.forEach((c,i)=>{txt(c[0],W/2-62,70+i*16.8,12.5,'#ffd96b','right');txt(c[1],W/2-44,70+i*16.8,12.5,'#f3eee2','left',false)});
     txt('Strikes and arrows go upward by themselves when the enemy is above you.',W/2,322,10.5,'#bdb6a8','center',false);txt('Enter: back',W/2,344,11,'#ffd96b')}
 };
 // ── Pause
-const pauseMenu=()=>[['Resume',()=>setState('play')],['Controls',()=>openControls('pause')],['Letters ('+G.letters.length+' of '+Object.keys(LETTERS).length+')',()=>{ui.lett={};setState('letters')}],['Statistics',()=>openStats('pause')],['Options',()=>{ui.opt={};ui.back='pause';setState('options')}],['Save and go to the main menu',toMenu]].filter(q=>G.camp!=='run'||!q[0].startsWith('Letters'));
+const pauseMenu=()=>NET.role==='guest'?[['Resume',resumeGame],['Leave the game',lanLeave]]:L.arena?[['Resume',resumeGame],['Controls',()=>openControls('pause')],['Options',()=>{ui.opt={};ui.back='pause';setState('options')}],['End the fight',arenaEnd],[NET.role?'Leave the game':'Leave without a result',NET.role?lanLeave:toMenu]]:[['Resume',()=>setState('play')],['Controls',()=>openControls('pause')],['Letters ('+G.letters.length+' of '+Object.keys(LETTERS).length+')',()=>{ui.lett={};setState('letters')}],['Statistics',()=>openStats('pause')],['Options',()=>{ui.opt={};ui.back='pause';setState('options')}],['Save and go to the main menu',toMenu]].filter(q=>G.camp!=='run'||!q[0].startsWith('Letters'));
 SCREENS.pause={
-  step(){ui.pause=stateT===1?{}:ui.pause||{};if(stateT>1&&(ESC()||hit.KeyP)){setState('play');return}menuStep(ui.pause,pauseMenu())},
-  draw(){drawPlay();overlay(.68);txt('PAUSED',W/2,108,34,'#ffd96b');relicRow(W/2,322);menuDraw(ui.pause||{},pauseMenu(),148,25);txt('The game is saved at the start of every stage.',W/2,300,10.5,'#bdb6a8','center',false)}
+  step(){ui.pause=stateT===1?{}:ui.pause||{};if(stateT>1&&(ESC()||hit.KeyP)){resumeGame();return}menuStep(ui.pause,pauseMenu())},
+  draw(){drawPlay();overlay(.68);txt('PAUSED',W/2,108,34,'#ffd96b');relicRow(W/2,322);menuDraw(ui.pause||{},pauseMenu(),148,25);txt(L.arena?'1-9 or X: weapon     C: bow':'The game is saved at the start of every stage.',W/2,300,10.5,'#bdb6a8','center',false)}
 };
 // ── Letters
 SCREENS.letters={
@@ -202,7 +202,7 @@ function storyStart(){
   const go=()=>say(L.start,()=>setState('play')),c=meta.chron.filter(q=>!q.trial).pop();
   if(L.id==='home'&&c&&!G.seen.next_life){G.seen.next_life=1;startTalk(TALK.next_life.map(q=>[q[0],q[1].replace('a hero who {page}',c.n+', who '+c.page)]),go)}else go();
 }
-function relicRow(x,y){const r=G.ps[0].relics;r.slice(0,14).forEach((id,i,a)=>{g.save();drawRelicAt(x+(i-(a.length-1)/2)*30,y,id,.62);g.restore()})}
+function relicRow(x,y){const r=me().relics;r.slice(0,14).forEach((id,i,a)=>{g.save();drawRelicAt(x+(i-(a.length-1)/2)*30,y,id,.62);g.restore()})}
 // ── Dialogue. backdrop: optional function that replaces the world behind the text
 function startTalk(src,done,backdrop){const lines=src.map(q=>[q[0],named(q[1])]);ui.talk={src,lines,i:0,c:0,done,backdrop};setState('talk')}
 SCREENS.talk={
@@ -401,9 +401,9 @@ SCREENS.over={
   draw(){drawPlay();overlay(.68);txt('YOU HAVE FALLEN',W/2,148,36,'#e2485a');txt('Score: '+G.score,W/2,180,16,'#ffe9a8');txt('Enter: try this stage again     Esc: main menu',W/2,212,13,'#f3eee2')}
 };
 // ── The game itself
-SCREENS.play={step(){if(hit.KeyP||hit.Escape)setState('pause');else updPlay()},draw(){drawPlay()}};
+SCREENS.play={step(){if(hit.KeyP||hit.Escape)pauseGame();else if(NET.role)lanPlay();else updPlay()},draw(){drawPlay()}};
 function drawPlay(noHud){
-  drawBG(L.theme,cam);
+  drawBG(L.theme,cam);if(L.arena)drawStands();
   g.save();g.translate(-cam+(shake?rnd(-shake,shake)*.5:0),shake?rnd(-shake,shake)*.5:0);
   drawWorld();for(const n of npcs)if(n.x>cam-80&&n.x<cam+W+80)drawNpc(n);
   for(const q of stains)if(q.x>cam-10&&q.x<cam+W+10){g.globalAlpha=.8;g.fillStyle=q.c;g.beginPath();g.ellipse(q.x,q.y+1.2,q.w,1.5,0,0,TAU);g.fill()}g.globalAlpha=1;
@@ -411,9 +411,10 @@ function drawPlay(noHud){
   if(L.town)drawSign(L.len-52);
   for(const i of items)if(i.x>cam-30&&i.x<cam+W+30)drawItem(i);
   for(const e of ens)drawEnemy(e);
-  for(const p of G.ps)drawHero(p);
+  for(const p of G.ps)drawHero(p);if(L.arena&&G.ps.length>1)drawTags();
   if((G.camp==='black'||G.camp==='main'&&G.seen.village_start)&&!L.room)drawWisp();
-  if(G.fal&&hasFalcon(G.ps[0])&&!L.town&&!G.ps[0].dead)drawFalcon(G.fal,G.ps[0].face);
+  for(const p of G.ps)if(p.fal&&hasFalcon(p)&&!L.town&&!p.dead&&!p.out)drawFalcon(p.fal,p.face);
+  if(L.arena&&A)drawArenaFx();
   for(const s of shots)drawShot(s);for(const b of bad)drawBad(b);
   for(const q of parts){g.globalAlpha=clamp(q.t/q.m*1.4,0,1);circ(q.x,q.y,q.r,q.c)}g.globalAlpha=1;
   for(const q of texts){g.globalAlpha=clamp(q.t/25,0,1);txt(q.s,clamp(q.x,cam+90,cam+W-90),q.y,11,q.c)}g.globalAlpha=1;
@@ -426,15 +427,15 @@ function drawPlay(noHud){
 function drawWisp(){const p=G.ps[0];if(p.dead||p.out)return;const x=p.x-p.face*24+Math.sin(tick*.05)*5,y=p.y-46+Math.sin(tick*.08)*4;circ(x,y,9,'rgba(170,220,255,.18)');circ(x,y,4.5,'rgba(200,235,255,.5)');circ(x,y,2,'#fff')}
 function drawSign(x){rect(x,240,4,60,'#4a3020');poly('#8a5f38',x-30,238,x+24,238,x+36,250,x+24,262,x-30,262);txt('ONWARD',x-1,254,10,'#ffe9a8')}
 function hud(){
-  const p=G.ps[0];
+  const p=me();
   for(let i=0;i<p.maxH;i++)heart(18+i*16,17,1.15,i<p.hearts&&!p.dead?'#e8374a':'rgba(0,0,0,.55)');
   for(let i=0;i<p.body;i++)heart(18+(p.maxH+i)*16,17,1.15,i<p.arm&&!p.dead?'#aebccb':'rgba(0,0,0,.45)');
-  txt('×'+p.lives,(p.maxH+p.body)*16+20,21,11,'#fff','left');
+  txt('×'+livesName(p.lives),(p.maxH+p.body)*16+20,21,11,'#fff','left');
   txt(SW[p.mel].n+(p.sharp?' +'+p.sharp:''),12,39,11,SW[p.mel].c,'left');
   if(p.ar>0)txt(BOWS[p.bow].n+': '+p.ar+' arrows',12,53,10,BOWS[p.bow].c,'left');
-  txt(String(G.score).padStart(6,'0'),W-12,18,13,'#ffe9a8','right');
-  circ(W-17,31,5,'#8a5a14');circ(W-17,31,3.8,'#ffd24a');txt(p.gold+'',W-27,35,12,'#ffd24a','right');
-  if(p.relics.length)p.relics.slice(-12).forEach((id,i)=>poly(RELICS[id].c,W-18-i*13,44,W-13-i*13,49,W-18-i*13,57,W-23-i*13,49));
+  if(!L.arena||!A.duel)txt(String(G.score).padStart(6,'0'),W-12,18,13,'#ffe9a8','right');
+  if(L.arena)arenaHud();else{circ(W-17,31,5,'#8a5a14');circ(W-17,31,3.8,'#ffd24a');txt(p.gold+'',W-27,35,12,'#ffd24a','right')}
+  if(p.relics.length&&!L.arena)p.relics.slice(-12).forEach((id,i)=>poly(RELICS[id].c,W-18-i*13,44,W-13-i*13,49,W-18-i*13,57,W-23-i*13,49));
   if(p.cls==='black')txt('Fallen: '+p.souls+' of '+(12/(1+rel(p,'leech'))),12,p.ar>0?66:53,9.5,'#ff8a9a','left');
   // attack bar
   if(!L.town)[...ATTACKS,'u'].forEach((c,i)=>{

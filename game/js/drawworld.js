@@ -116,7 +116,7 @@ const PICTURE={
 };
 function heart(x,y,s,c){g.save();g.translate(x,y);g.scale(s,s);g.fillStyle=c;g.beginPath();g.moveTo(0,5);g.bezierCurveTo(-9,-1,-5,-7,0,-3);g.bezierCurveTo(5,-7,9,-1,0,5);g.fill();g.restore()}
 function drawShot(s){
-  g.save();g.translate(s.x,s.y);
+  g.save();g.translate(s.x,s.y);if(s.pic){PICS[s.pic](s);g.restore();return}
   if(s.k==='slash'){g.scale(Math.sign(s.vx),1);g.globalAlpha=Math.min(1,s.t/15);poly('#ff8a2a',-6,-17,8,-9,13,0,8,9,-6,17,3,0);poly('#fff0a8',1,-9,9,0,1,9,5,0)}
   else{g.rotate(Math.atan2(s.vy,s.vx));
     if(s.k==='fire'){circ(0,0,7,'rgba(255,120,30,.45)');rect(-12,-1.3,18,2.6,'#ffb04a');poly('#fff0a8',5,-4,14,0,5,4)}
@@ -133,6 +133,7 @@ function drawBad(b){
     else{const h=34*Math.min(1,(b.on-b.t+1)/4,b.t/4);for(const s of[-9,0,9]){poly(c[0],s-6,0,s,-h*(s?0.75:1),s+6,0);poly(c[1],s-2,0,s,-h*(s?0.75:1),s+1,0)}}}
   else if(b.kind==='bell'){if(b.wait>0){g.globalAlpha=.35+.3*Math.sin(tick*.5);rect(-20,GY-b.y-3,40,3,'#ff5a4a');g.globalAlpha=1}
     g.rotate(Math.sin(tick*.4)*.1);poly('#6e5320',-16,12,-11,-6,-6,-15,6,-15,11,-6,16,12);poly('#c89a3c',-16,12,-11,-6,-6,-15,0,-15,-3,12);rect(-18,10,36,5,'#e6c15a');circ(0,18,4,'#3a2c10')}
+  else if(b.kind==='ship'){g.translate(0,14);g.scale(.62,.62);PICS.ship(b)}
   else if(b.kind==='rock'){g.rotate(b.t*.15);poly('#a39b8c',-9,-3,-3,-9,6,-8,10,1,4,9,-6,7);poly('#77705f',-6,7,-9,-3,0,2)}
   else if(b.kind==='fire'){circ(0,0,8+Math.sin(tick*.5+b.x),'rgba(255,90,20,.4)');circ(0,0,5.5,'#ff8a2a');circ(0,0,2.8,'#fff0a0')}
   else if(b.kind==='shock'){poly('#d8c7a4',-9,8,-3,-4,0,-10,4,-3,9,8);poly('#fff3d4',-4,8,0,-4,4,8)}
