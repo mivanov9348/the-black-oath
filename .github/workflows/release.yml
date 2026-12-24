@@ -27,6 +27,11 @@ jobs:
           $lan = & $e tools\test-lan.js | Out-String
           $update = & $e tools\test-update.js | Out-String
           $data; $rules; $arena; $lan; $update
+          # the lines that failed are shown on the public page of the run
+          foreach ($t in @(('data', $data, 'data ok'), ('rules', $rules, '(?m)^ok'), ('arena', $arena, 'arena ok'), ('lan', $lan, 'lan ok'), ('update', $update, 'update ok'))) {
+            $bad = @($t[1] -split '\r?\n' | Where-Object { $_ -match 'FAIL|EXCEPTION|CONSOLE|PROBLEM' })
+            if ($bad.Count -or $t[1] -notmatch $t[2]) { '::error title=' + $t[0] + '::' + (($bad + @($t[1].Trim() -split '\r?\n' | Select-Object -Last 2)) -join ' / ') }
+          }
           if ($data -notmatch 'data ok' -or $rules -notmatch '(?m)^ok' -or $rules -match 'FAIL' -or $arena -notmatch 'arena ok' -or $lan -notmatch 'lan ok' -or $update -notmatch 'update ok') { throw 'tests failed' }
       - name: Build
         run: powershell -NoProfile -ExecutionPolicy Bypass -File tools\build.ps1
