@@ -34,13 +34,15 @@ const HERO_CLS={ // cape, plume, shirt, hair
   prince:{cape:'#2f5fa8',pl:'#ffe08a',shirt:['#e8e4da','#b5b0a4'],hair:'#8a5a34',gold:true},
   black:{cape:'#5a1020',pl:'#e2485a',shirt:['#4a4048','#2e262c'],hair:'#3a2a24',dark:true},
   thief:{cape:'#3a3a2c',pl:'#6f7a4a',shirt:['#6b5a3e','#463a28'],hair:'#2a1c14',mask:true},
+  cedric:{cape:'#9c2330',pl:'#e0394a',shirt:['#8792a3','#5e6876'],hair:'#6b3a1e'},
+  thief2:{cape:'#4a5a3a',pl:'#8a9a5a',shirt:['#8a7a5a','#64563c'],hair:'#8a5a34'},
   rebel:{cape:'#c0392b',pl:'#f0d48a',shirt:['#c9b48a','#93805a'],hair:'#2f2018'},
   pipdark:{cape:'#2c3a24',pl:'#c9762e',shirt:['#4a4048','#2e262c'],hair:'#a05a24',dark:true},
   pip:{cape:'#5a7d3a',pl:'#c9762e',shirt:['#7a9a5a','#55703c'],hair:'#c9762e'}
 };
 const SKIN='#ecc19a';
 function drawHero(p){
-  if(p.out||p.dead||(p.inv>0&&(tick>>2)%2&&state==='play'))return;
+  if(p.out||p.dead||(p.inv>0&&!(p.bats>0)&&(tick>>2)%2&&state==='play'))return;
   if(p.skin){drawSkin(p);return}
   const V=HERO_CLS[p.cls]||HERO_CLS.boy,M=HERO_LOOK[V.dark?'dark':'steel'],[ba,bd]=M[p.body]||V.shirt,sleeve=p.body>1?ba:V.shirt[0];
   const la=p.body>1?ba:'#6a5540',ld=p.body>1?bd:'#4a3a2c',[fa,fd]=M[p.feet]||[SKIN,'#c99a74'],ha=(M[p.hands]||[SKIN])[0];

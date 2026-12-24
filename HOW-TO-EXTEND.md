@@ -9,6 +9,7 @@
 | Хора, какво казват, какво продават, подаръци | `game/data/npcs.js` |
 | Мечове, лъкове, удари, стоки и цени | `game/data/items.js` |
 | Вторият живот: Принцът и Black King | `game/data/lives.js` |
+| Всичко от версия 4: сънят, новите нива, общият финал, мисиите | `game/data/more.js` |
 | Trials: етажи, реликви, начални герои | `game/data/trials.js` |
 | Парчета за случайните нива | `CHUNKS` в `game/js/gen.js` |
 | Какво се отключва и как | `UNLOCKS` в `game/js/meta.js` |
@@ -27,7 +28,7 @@
 
 **Нова реликва:** добави я в `RELICS` (`trials.js`). Ако просто дава нещо веднъж, стига `take(p)`. Ако действа постоянно, питай с `rel(p,'id')` там, където е нужно.
 
-**Нов бос, който се бие пеша:** само ред в `EN` (`enemies.js`) с `duel:[...]`. Удари: `dash`, `leap`, `wave`, `knives`, `volley`, `orbs`, `spikes`, `call`, `fade`, `ship`, `dance`, `bells`.
+**Нов бос, който се бие пеша:** само ред в `EN` (`enemies.js`) с `duel:[...]`. Удари: `dash`, `leap`, `wave`, `knives`, `volley`, `orbs`, `spikes`, `call`, `fade`, `ship`, `dance`, `bells`, `cut`, `guard`, `banner`, `bats`.
 
 **Нов обикновен враг:** ред в `EN` с `like:'skel'` (или `knight`, `archer`, `wizard`, `wolf`) взема готово поведение, иска само рисунка в `DRAW`.
 
@@ -40,6 +41,14 @@
 **Още един живот след края:** нов списък в `lives.js`, добавен в `CAMPS` (`state.js`), и `next` към някой край в `ENDINGS` (`ui.js`).
 
 **Съвсем нов враг или бос:** данни в `enemies.js`, поведение в `AI` или `BOSS_AI` и рисунка в `DRAW` (`game/js/foes.js`).
+
+**Нова мисия на дъската:** ред в `MISSIONS` (`more.js`): `hero`, `d` (описание) и `stage:quest(...)`. Иска диалози `id_start` и `id_done`. `finds:5` и `find:{n,pic}` пръскат неща за събиране (картинките са в `THINGS`, `game/js/board.js`), `bosses:[]` прави разходка без бос.
+
+**Избор в историята:** `choice` (след боса) или `offer` (преди него) в записа на боса: `{flag,title,a:[надпис,пояснение,стойност,диалог,ефект],b:[...]}`. Отговорът стои в `G.flags`.
+
+**Съюзник:** `ally:()=>['joan']` в етапа или `help:()=>[...]` в записа на боса. Трябва само рисунка в `DRAW`.
+
+**Ниво като друг човек (сън):** `as:{...екипировка}` в етапа. Героят си получава всичко обратно след него.
 
 **Нова хазартна игра или услуга:** нов екран в `SCREENS` и функция в `SERVICES` (`game/js/ui.js`).
 
@@ -82,11 +91,11 @@ powershell -ExecutionPolicy Bypass -File tools\build.ps1
 След като промените са качени с commit, качи и етикет с нов номер. GitHub сам сглобява `.exe` и го публикува в Releases.
 
 ```powershell
-git tag v3.6.1
+git tag v4.0.0
 ```
 
 ```powershell
-git push origin v3.6.1
+git push origin v4.0.0
 ```
 
 Играта проверява Releases при всяко пускане и пита играча дали да се обнови (`game/update.js`).

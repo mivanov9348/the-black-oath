@@ -14,7 +14,10 @@ function spawn(t,x,y){
 function damage(e,d,kind,dx,dy){
   if(e.gone)return true;
   if(e.pl)return duelHit(e,kind==='w'||kind==='y'?2:1,dx);
-  if(e.boss&&bossIntro>0)return true;
+  if(e.boss&&bossIntro>0||e.st==='bats')return true;
+  if(e.boss&&e.st==='guard'&&kind!=='fire'){ // two crossed swords or a raised shield: whoever strikes first pays for it
+    sfx.clang();burst(e.x+e.face*14,e.y-28,10,['#fff','#ffe9a8'],3);if(!e.gd){e.gd=1;text(e.x,e.y-e.h-12,'PATIENCE!','#8fdcff');e.tm=Math.min(e.tm,3);e.hot=1}return true}
+  if(EN[e.t].endless){sfx.clang();e.fl=5;burst(e.x,e.y-30,8,['#5a1030','#e6c15a'],3);if(e.age-(e.said||-999)>200){e.said=e.age;text(e.x,e.y-e.h-12,'It does not end.','#c86a7a')}return true}
   if(e.shield&&e.at<=0&&kind!=='fire'&&dx*e.face<0&&Math.abs(dy)<=Math.abs(dx)*.6){
     if(kind==='w'||kind==='y'||kind==='slash'){e.shield=false;sfx.clang();noise(.2,.3,2500);burst(e.x+e.face*12,e.y-22,18,['#8a2a34','#d6ad4a','#fff'],4);text(e.x,e.y-46,'Shield broken!')}
     else{sfx.clang();burst(e.x+e.face*13,e.y-20,4,['#fff','#ffd36b'],2);
@@ -22,6 +25,8 @@ function damage(e,d,kind,dx,dy){
       return true}
   }
   addStat('dealt',Math.min(d,Math.max(0,e.hp)));e.hp-=d;e.fl=5;sfx.hit();bleed(clamp(e.x-Math.sign(dx)*e.w*.4,cam,cam+W),e.y-Math.min(e.h*.55,40),Math.sign(dx),kind==='w'||kind==='y'?14:7,EN[e.t].blood);
+  if(e.hp<=0&&e.boss&&EN[e.t].rise&&!e.risen){ // falls, and gets up once more in light
+    e.risen=1;e.hp=e.max*EN[e.t].rise;go(e,'rise',90);e.vx=0;bad.length=0;shake=16;sfx.boom();burst(e.x,e.y-26,60,['#ff8a2a','#ffd96b','#fff'],6);text(e.x,e.y-e.h-14,'SHE GETS UP AGAIN','#ffd96b');return false}
   if(e.hp<=0)kill(e);
   return false;
 }
@@ -49,7 +54,7 @@ function aimed(e,x,y,s,kind,spread=0){const p=nearest(e);if(!p)return;const a=Ma
 function updEnemy(e){
   if(e.pl)return;
   e.age++;if(e.fl>0)e.fl--;const v=pace();
-  const p=nearest(e)||{x:e.x-100,y:GY};
+  const p=nearest(e)||{x:e.x-100,y:GY,vx:0,vy:0,face:1,on:true}; // nobody is standing: every field a boss asks for must be here
   const dx=p.x-e.x,ad=Math.abs(dx),dir=dx<0?-1:1;
   if(e.boss)return updBoss(e,p,dx,ad,dir);
   if(e.x<cam-60||e.y>H+60){e.gone=true;return}
@@ -67,7 +72,7 @@ function updEnemy(e){
     case'knight':{
       if(e.at>0){
         e.at--;e.vx=0;
-        if(e.at===12){sfx.sword();for(const q of alive())if((q.x-e.x)*e.face>-8&&(q.x-e.x)*e.face<38&&Math.abs(q.y-e.y)<34)hurtPlayer(q)}
+        if(e.at===12){sfx.sword();for(const q of alive())if((q.x-e.x)*e.face>-8&&(q.x-e.x)*e.face<38&&Math.abs(q.y-e.y)<34)hurtPlayer(q,false,e)}
         if(e.at===0)e.cd=60/v|0;
       }else{
         if(e.turn>0)e.turn--;else if(e.age%30===1)e.face=dir;

@@ -1,8 +1,22 @@
 'use strict';
 // ───────────────────────── Player ─────────────────────────
 function pbox(p){return{x0:p.x-6,x1:p.x+6,y0:p.y-(p.crouch?18:34),y1:p.y}}
-function hurtPlayer(p,pit){
+// src: the enemy or the projectile that hits. Returns true when the blow was parried
+const PARRY=9; // frames after the start of a quick strike
+function parried(p,src){
+  if(!p.parry||!src||UNBLOCKABLE.has(src.kind)||!p.atk||p.atk.k!=='q'||!p.atk.ok||p.atk.f>PARRY)return false;
+  p.inv=Math.max(p.inv,34);p.rage=Math.min(100,p.rage+15);sfx.clang();tone(880,.18,'triangle',.14,1320);shake=Math.max(shake,5);freeze=L.arena&&G.ps.length>1?0:5;
+  burst(p.x+p.face*16,p.y-24,18,['#fff','#ffe9a8','#8fdcff'],4);text(p.x,p.y-52,'PARRY!','#8fdcff');
+  if(src.pl||src.maxH)(src.pl||src).stun=40;
+  else if(src.kind)shots.push({x:src.x,y:src.y,vx:-Math.sign(src.vx||p.face)*8,vy:0,g:0,k:'arrow',d:bladeDmg(p),t:60,hits:new Set()});
+  else if(src.boss){if(EN[src.t].duel&&!EN[src.t].endless&&src.on){src.vx=0;go(src,'tired',52)}}
+  else{src.stun=85;src.kb=(Math.sign(src.x-p.x)||1)*4;src.shield=false}
+  return true;
+}
+function hurtPlayer(p,pit,src){
   if(p.dead||p.out||(p.inv>0&&!pit)||clearT&&!pit)return;
+  if(!pit&&parried(p,src))return true;
+  if(!pit&&boss&&EN[boss.t].endless&&p.hearts<=1&&p.arm<=0){p.inv=70;p.vy=-3;sfx.hurt();return} // this fight does not end by falling
   // with a single life a fall costs two hearts, not the whole run
   if(pit&&(clearT||G.camp==='run'&&p.hearts>2)){if(!clearT){p.hearts-=2;addStat('taken')}sfx.hurt();shake=6;Object.assign(p,{x:safeX(),y:40,vx:0,vy:0,on:false,atk:null,inv:110});return}
   shake=Math.max(shake,6);addStat('taken');if(L.arena){arenaHit(p);p.inv=Math.max(p.inv,1)}
@@ -15,6 +29,7 @@ function hurtPlayer(p,pit){
   }
   if(p.hearts<=0){p.dead=80;p.lives--;addStat('deaths');bleed(p.x,p.y-18,0,40);p.bow=null;p.ar=0;p.atk=null;burst(p.x,p.y-18,24,['#dfe6ee','#8a97a8','#c33'],4)}
   else{p.inv=90+p.head*18;p.vy=-3.5}
+  if(src&&src.t==='dracula'&&src.hp>0&&src.hp<src.max){src.hp=Math.min(src.max,src.hp+src.max*.04);text(src.x,src.y-src.h-10,'He drinks!','#ff5a6a')}
 }
 function updPlayer(p){
   if(p.out)return;
@@ -29,6 +44,7 @@ function updPlayer(p){
   const dx=(k.r?1:0)-(k.l?1:0);
   p.crouch=p.on&&k.d;
   if(dx&&(!p.atk||p.atk.f<6&&p.atk.k!=='y'))p.face=dx; // a strike that has just begun still turns
+  p.calm=p.atk?0:p.calm+1;if(p.bats>0){p.bats--;p.inv=Math.max(p.inv,8)}
   const slow=p.on&&p.atk&&p.atk.k!=='q'&&p.atk.k!=='r',sp=p.crouch?.9:slow?.6:2.25*(1+.04*p.feet+.1*rel(p,'swift'));
   p.vx+=(dx*sp-p.vx)*(L.ice&&p.on?.09:.35);
   if(keysOf(p).hit.KeyU)drinkPotion(p);
@@ -59,7 +75,7 @@ function drinkPotion(p){
 const bladeDmg=p=>(L.arena?ARENA_DMG[p.mel]:SW[p.mel].d)*(1+.15*p.sharp)*(1+.07*p.hands)*(1+.2*rel(p,'whet'))*(1+.6*rel(p,'glass'));
 const reach=p=>SW[p.mel].r+7*rel(p,'long');
 function updAttack(p,k){
-  if(L.town){p.atk=null;return}
+  if(L.town||L.calm){p.atk=null;return}
   const dx=(k.r?1:0)-(k.l?1:0);
   for(const c of ATTACKS)if(k.atk[c]){p.buf=c;p.bt=10;
     if(p.atk&&dx&&dx!==p.face&&'qwe'.includes(c)&&p.atk.k!=='y')p.atk=null} // arrow back + strike: turn and hit at once
@@ -84,7 +100,7 @@ function updAttack(p,k){
         p.hearts--;bleed(p.x,p.y-20,0,14);text(p.x,p.y-46,'Paid in blood','#ff5a6a')} // the Black Knight may pay with a heart
       else p.rage=0;p.inv=Math.max(p.inv,45);sfx.roar()}
     if(c==='r')p.rcd=rel(p,'storm')?70:150;addStat('swings');
-    p.atk={k:c,f:0,up:c!=='r'&&c!=='y'&&onlyAbove(p),hits:new Set()};if(c!=='w'&&c!=='y')sfx.sword();
+    p.atk={k:c,f:0,ok:p.calm>=12,up:c!=='r'&&c!=='y'&&onlyAbove(p),hits:new Set()};if(c!=='w'&&c!=='y')sfx.sword();
   }
 }
 // Swings go upward by themselves when the only target in reach is overhead

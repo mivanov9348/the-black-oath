@@ -12,6 +12,8 @@ const TH={
  throne:{base:'castle',fx:'ash',sky:['#120a0c','#33161a','#7a2a1c'],moon:'#c8402c',far:'#2a1216',mid:'#1f0d11',near:'#15080b',top:'#8a7a6a',soil:'#3d3230',soil2:'#2a2120',plat:'#5e4d46'},
  town:{base:'town',liquid:['#3d6a86','#1f3d55'],sky:['#1a1c3a','#54406a','#d98a5c'],moon:'#ffe9c0',far:'#33305a',mid:'#2a2444',near:'#1c1830',top:'#8a7458',soil:'#4a3a2c',soil2:'#382b20',plat:'#6b4a2c'}
 };
+TH.bridge={...TH.home,liquid:['#4a7a9a','#2a4f6a'],top:'#a8764a',soil:'#6b4526',soil2:'#573719',plat:'#8a5f38'}; // planks over the water
+TH.fire={...TH.village,fx:'embers',liquid:['#ff7a1f','#b8330e'],sky:['#1a0a0c','#5a1a14','#d8602a'],far:'#3a1416',mid:'#2a0f12',near:'#1a090c',top:'#6a4a3a',soil:'#3a2620',soil2:'#2a1a16'}; // a village in flames
 function drawBG(th,cx){
   const T=TH[th],B=T.base,gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,T.sky[0]);gr.addColorStop(.6,T.sky[1]);gr.addColorStop(1,T.sky[2]);
   g.fillStyle=gr;g.fillRect(0,0,W,H);
@@ -79,7 +81,8 @@ function drawWorld(){
 function drawItem(i){
   if(i.k==='coin'){const s=Math.abs(Math.cos(tick*.12+i.x));g.fillStyle='#8a5a14';g.beginPath();g.ellipse(i.x,i.y-6,4.6*s+1,5.6,0,0,TAU);g.fill();g.fillStyle='#ffd24a';g.beginPath();g.ellipse(i.x,i.y-6,3.4*s+.6,4.4,0,0,TAU);g.fill();return}
   if(i.k==='relic'){drawRelicAt(i.x,i.y,i.id);return}
-  const y=i.y+Math.sin(tick*.08+i.x)*3;circ(i.x,y,15,'rgba(255,230,140,.16)');
+  const y=i.y+Math.sin(tick*.08+i.x)*3;if(i.k==='thing'){circ(i.x,y,17,'rgba(255,240,170,'+(.2+.08*Math.sin(tick*.1))+')');g.save();g.translate(i.x,y);THINGS[L.find.pic](i);g.restore();return}
+  circ(i.x,y,15,'rgba(255,230,140,.16)');
   if(i.k==='heart'){heart(i.x,y,1.5,'#e8374a');return}
   g.save();g.translate(i.x,y);circ(0,0,11,'#2b2030');g.strokeStyle='#e6c15a';g.lineWidth=1.6;g.beginPath();g.arc(0,0,11,0,TAU);g.stroke();if(PICTURE[i.k])PICTURE[i.k]();else if(isArmor(i.k))drawArmorIcon(i.k.slice(0,-1),+i.k.slice(-1));else if(BOWS[i.k]){g.scale(.62,.62);g.translate(-9,0);drawBow(i.k)}else{g.rotate(-.8);g.scale(.6,.6);g.translate(-14,0);drawSword(+i.k[1])}g.restore();
 }

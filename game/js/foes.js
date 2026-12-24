@@ -51,10 +51,21 @@ BOSS_AI.duel=(e,p,dx,ad,dir,rage,A0,A1)=>{
   switch(e.st){
     case'idle':e.face=dir;e.vx=ad>60?dir*1.35*bpace():0;if(e.vx)e.ph+=.16;
       if(e.tm<=0){e.n=(e.n||0)+1;let m=duel[Math.random()*duel.length|0];if(m===e.lm)m=duel[Math.random()*duel.length|0];e.lm=m;
-        if(e.n%4===0){go(e,'tired',rage?80:110);text(e.x,e.y-e.h-12,'OUT OF BREATH! STRIKE!','#9dff8a')}
+        if(e.n%4===0&&!D.endless){go(e,'tired',rage?80:110);text(e.x,e.y-e.h-12,'OUT OF BREATH! STRIKE!','#9dff8a')}
         else if(m==='dash')go(e,'wind',rage?26:36);
+        else if(m==='bats'){go(e,'bats',150);e.face=dir;sfx.roar();burst(e.x,e.y-26,24,['#1a1420','#5a1020','#8d8790'],4);text(e.x,e.y-e.h-12,'BATS! DUCK!','#ff6a4a')}
         else if(m==='leap'){e.vy=-8.5;e.y-=1;e.vx=clamp(dx/47,-4.5,4.5);go(e,'air',999);sfx.jump();if(D.roar)text(e.x,e.y-e.h-12,D.roar,'#ffd96b')}
-        else go(e,m,{wave:rage?64:50,knives:rage?70:56,volley:60,orbs:56,spikes:80,call:44,fade:54,ship:86,dance:rage?120:92,bells:100}[m])}break;
+        else go(e,m,{wave:rage?64:50,knives:rage?70:56,volley:60,orbs:56,spikes:80,call:44,fade:54,ship:86,dance:rage?120:92,bells:100,cut:22,guard:rage?62:76,banner:120}[m])}break;
+    case'rise':e.vx=0;if(e.tm%6===0)parts.push({x:e.x+rnd(-12,12),y:e.y,vx:0,vy:-2,g:-.02,t:40,m:40,r:3.4,c:'#ffb04a'});if(e.tm<=0)c();break;
+    // two quick cuts, one after the other, the second one in the direction of the hero
+    case'cut':e.vx=0;if(e.tm>4)e.face=dir;if(e.tm<=0){e.cuts=(e.cuts||0)+1;go(e,'slice',15);sfx.sword()}break;
+    case'slice':e.vx=e.face*7.4*(.6+.4*bpace());e.ph+=.3;if(e.tm<=0||e.x<=A0||e.x>=A1){e.vx=0;if(e.cuts<(rage?3:2))go(e,'cut',13);else{e.cuts=0;c()}}break;
+    // waits without moving. Strike him now, and he answers
+    case'guard':e.vx=0;e.face=dir;if(e.tm<=0){const hot=e.hot;e.hot=e.gd=0;if(hot){eshot(e.x+e.face*24,e.y-20,e.face*4.6,0,'wave',0,9);go(e,'cut',8)}else go(e,'tired',rage?46:64)}break;
+    // her banner heals her while it stands. One strike is enough to stop it
+    case'banner':e.vx=0;if(e.tm===118){e.bh=e.hp;text(e.x,e.y-e.h-12,'THE BANNER HEALS HER!','#ffe9a0')}if(e.hp<e.bh-.5){text(e.x,e.y-e.h-12,'The banner falls','#9dff8a');c();break}if(e.tm<100){e.hp=e.bh=Math.min(e.max,e.hp+e.max*.0009);if(e.tm%8===0)parts.push({x:e.x+rnd(-14,14),y:e.y-rnd(0,40),vx:0,vy:-1,g:0,t:26,m:26,r:2.4,c:'#ffe9a0'})}if(e.tm<=0)c();break;
+    // a cloud of bats crosses the arena at the height of a head: duck
+    case'bats':e.vx=0;e.y+=((e.tm>120?GY-70:GY-24)-e.y)*.16;e.vy=0;if(e.tm<112){e.x+=e.face*(rage?5.2:4.4);if(e.x<=A0-10||e.x>=A1+10)e.tm=0}if(e.tm<=0){e.x=clamp(e.x,A0,A1);burst(e.x,e.y-26,20,['#1a1420','#5a1020'],4);c()}break;
     case'tired':e.vx=0;if(e.tm<=0)c();break;
     case'wind':e.vx=0;e.face=dir;if(e.tm<=0){go(e,'dash',40);sfx.sword()}break;
     case'dash':e.vx=e.face*6*(.55+.45*bpace());e.ph+=.3;if(e.tm<=0||e.x<=A0||e.x>=A1){e.vx=0;c()}break;
@@ -73,7 +84,14 @@ BOSS_AI.duel=(e,p,dx,ad,dir,rage,A0,A1)=>{
     case'spikes':e.vx=0;if(e.tm%26===10){for(const s of rage?[-55,0,55]:[-28,28])spike(clamp(p.x+p.vx*12+s,cam+20,cam+W-20),52);sfx.axe()}if(e.tm<=0)c();break;
     case'call':e.vx=0;if(e.tm===20&&D.adds&&ens.length<3){sfx.bell();for(const x of rage?[cam+24,cam+W-24]:[e.x>cam+W/2?cam+24:cam+W-24]){const a=spawn(D.adds[Math.random()*D.adds.length|0],x,GY);a.hp=a.max=a.hp*.5}}if(e.tm<=0)c();break;
   }
-  phys(e);
+  if(e.st!=='bats')phys(e);
+};
+// It cannot be beaten. Whoever holds Down for a while kneels, and the dream is over
+BOSS_AI.oath=(e,p,dx,ad,dir,rage,A0,A1)=>{
+  if(clearT){e.vx=0;e.st='idle';return}
+  if(p.crouch&&p.on&&e.age>150){e.kn=(e.kn||0)+1;e.vx=0;go(e,'idle',40);if(e.kn%12===0)bad.length=0;if(e.kn%30===1)sfx.bell();if(e.kn>100){clearT=1;bad.length=0;ens=ens.filter(q=>q===e);shake=10;sfx.boom()}phys(e);return}
+  e.kn=0;if(e.age>420&&e.age%200===20)text(e.x,e.y-e.h-14,'KNEEL. (HOLD DOWN)','#ff8a9a');
+  BOSS_AI.duel(e,p,dx,ad,dir,rage,A0,A1);
 };
 
 // ── The Bell Witch

@@ -147,11 +147,6 @@ Object.assign(TALK,{
   ['duke','Look at it, my prince. Five pieces, and it already whispers. It says it knows you.'],
   ['rowan','It says that to everyone.'],
   ['duke','An army that never dies. A kingdom that never mourns. And you BROKE it, for a goodbye!']],
- duke_after:[
-  ['duke','It is... so quiet without it. How do you stand it?'],
-  ['rowan','You get used to it. Then one day you hear birds.'],
-  ['narrator','The pieces go into the smith’s fire, all six of them. By evening there is only a small, ordinary lump of iron.'],
-  ['narrator','The people have gathered in the yard. They have made a new crown out of brass and wheat. They look at you.']],
  end_king:[
   ['rowan','All right. But the doors stay open, and nobody kneels.'],
   ['narrator','King Rowan rules for forty-one years. He is late to nearly every meeting.'],
@@ -175,10 +170,6 @@ Object.assign(TALK,{
   ['tomas_b','I hid under a table when Mordren made them kneel. I have been ashamed of that table ever since.'],
   ['rowan','You gave me a candle once, Tomas. Step aside.'],
   ['tomas_b','I gave it to a boy who was going to save his brother. Have you seen him?']],
- tomas_after:[
-  ['tomas_b','Ha. This time... I stood up.'],
-  ['narrator','You wait for him to rise again and join the others. He does not. He never swore anything.'],
-  ['cedric_b','He smiled, brother. Why do ours never smile?']],
  b_town_start:[
   ['narrator','The lanterns go out one by one as you come closer. Somewhere a child is told to be very quiet.'],
   ['narrator','They will sell to you. They are too afraid not to. But fear has its price.']],
@@ -212,12 +203,6 @@ Object.assign(TALK,{
   ['dqkon','Nothing. If I win, everyone wins. If I lose, I lose only myself.'],
   ['rowan','Kneel, and you will live forever.'],
   ['dqkon','Keep your forever. Time is in us, and we are in time.']],
- dqkon_after:[
-  ['narrator','He falls. Your knights lift the white cloak out of the grass. There is nobody under it.'],
-  ['cedric_b','Only a small notebook, brother. Bread, candles, boots. Every coin is written down.'],
-  ['rowan','And the names? Who helped him?'],
-  ['cedric_b','There is one name on every page. “The people.”'],
-  ['narrator','That night you count the lights in the valley. There are more of them than yesterday.']],
  b_river_start:[
   ['narrator','A steamship comes down the great river. Two hundred gardeners are on board, with rakes and seed boxes. In the seed boxes there are rifles.'],
   ['cedric_b','They took the ship without spilling a drop, brother. Then they kissed the ground and walked into the mountains. They were singing.'],
@@ -233,11 +218,6 @@ Object.assign(TALK,{
   ['botev','Whoever falls in the fight for freedom does not die. The earth weeps for him, and the sky, and the wild beasts.'],
   ['rowan','I can really do that. Nobody I keep ever dies.'],
   ['botev','Nobody you keep ever lives. Brothers! Down from the mountain!']],
- botev_after:[
-  ['narrator','One shot from the rocks, and the mountain is quiet. You wait for him to get up again. You reach out your hand, as you always do.'],
-  ['rowan','Rise. I said, rise!'],
-  ['elena','He will not come, Rowan. He does not belong to you.'],
-  ['narrator','Every summer after that, on the second day of June, the whole valley stops and stands still for a minute. Nobody ordered it.']],
  b_throne_start:[
   ['narrator','Ten winters later. You have not left the throne room for a long time.'],
   ['cedric_b','There are living soldiers at the gate, brother. A young knight leads them. They say he overslept, and came anyway.'],

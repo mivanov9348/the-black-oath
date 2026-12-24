@@ -2,6 +2,7 @@
 // ───────────────────────── Level builder ─────────────────────────
 // Puts hand-made pieces together. The same seed always gives the same level.
 function rngOf(seed){let a=seed>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const GROUND=300; // the same as GY, which is loaded later
 const pickOf=(r,a)=>a[r()*a.length|0];
 function shuffled(r,a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=r()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
 // One piece. w: width, pits [from,to], plats [x,y,width], door [x,y]: place for a secret door
@@ -26,13 +27,13 @@ const CHUNKS=[
 // o: seed, n: pieces, den: share of enemy places that are used, roster: {g,a,f,h,m} lists of enemy ids,
 // loot: finds, best: finds for high places, talks: [share of the way, dialogue], door: [kind, contents], base: all other stage fields
 function makeStage(o){
-  const r=rngOf(o.seed),pits=[],plats=[],en=[],lo=[],hi=[],doors=[];let x=420,last=-1,bag=[];
+  const r=rngOf(o.seed),pits=[],plats=[],en=[],lo=[],hi=[],doors=[],flat=[];let x=420,last=-1,bag=[];
   for(let k=0;k<o.n;k++){
     if(!bag.length)bag=shuffled(r,CHUNKS.map((c,i)=>i));if(bag[0]===last)bag.push(bag.shift());
     const c=CHUNKS[last=bag.shift()],X=x;
     for(const p of c.pits||[])pits.push([X+p[0],X+p[1]]);for(const p of c.plats)plats.push([X+p[0],p[1],p[2]]);
     for(const e of c.e){const l=o.roster[e[0]];if(l&&l.length&&r()<(o.den||1))en.push(e[2]?[pickOf(r,l),X+e[1],e[2]]:[pickOf(r,l),X+e[1]])}
-    for(const i of c.i)lo.push([X+i[0],i[1]]);for(const i of c.hi||[])hi.push([X+i[0],i[1]]);if(c.door)doors.push([X+c.door[0],c.door[1]]);
+    for(const e of c.e)if(e[0]==='g')flat.push([X+e[1],GROUND-16]);for(const i of c.i)lo.push([X+i[0],i[1]]);for(const i of c.hi||[])hi.push([X+i[0],i[1]]);if(c.door)doors.push([X+c.door[0],c.door[1]]);
     x+=c.w;
   }
   const len=x+760,ground=[];let a=0;for(const p of pits){ground.push([a,p[0]]);a=p[1]}ground.push([a,len+100]);
@@ -40,6 +41,9 @@ function makeStage(o){
   const H_=shuffled(r,hi),L_=shuffled(r,lo),items=[];
   for(const k of o.best||[]){const s=H_.shift()||L_.shift();if(s)items.push([k,s[0],s[1]])}
   for(const k of o.loot||[]){const s=L_.shift()||H_.shift();if(s)items.push([k,s[0],s[1]])}
+  // finds: things that must be collected, spread over the whole way. gates: doors that stand open
+  if(o.finds){const c=[...L_,...flat].sort((a,b)=>a[0]-b[0]).filter((q,i,l)=>!i||q[0]-l[i-1][0]>40);for(let i=0;i<o.finds;i++){const s=c[Math.round((i+.5)/o.finds*(c.length-1))];items.push(['thing',s[0],s[1]])}}
+  const gates=(o.gates||[]).map(([k,q])=>[flat.slice().sort((a,b)=>Math.abs(a[0]-len*q)-Math.abs(b[0]-len*q))[0][0],GROUND,k,[],true]);
   if(o.door&&!doors.length)doors.push([x+60,300]);
-  return{...o.base,len,ground,plats,en,items,talks:(o.talks||[]).map(t=>[len*t[0]|0,t[1]]),doors:o.door?[[...pickOf(r,doors),...o.door]]:[]};
+  return{...o.base,len,ground,plats,en,items,talks:(o.talks||[]).map(t=>[len*t[0]|0,t[1]]),doors:(o.door?[[...pickOf(r,doors),...o.door]]:[]).concat(gates)};
 }

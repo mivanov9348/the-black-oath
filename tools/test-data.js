@@ -4,9 +4,9 @@ const who=t=>{for(const [w,s] of TALK[t]||[])need(w==='narrator'||CAST[w]||NPCS[
 const talk=(t,w)=>{if(t)need(TALK[t],`${w}: missing dialogue ${t}`)};
 for(const t in TALK)who(t);
 const ids=new Set(),letters=[];
-const ALL=[...STAGES,...PRINCE,...BLACK,...REBEL];
+const ALL=[...STAGES,...PRINCE,...BLACK,...REBEL,...LAST,...MISSIONS.map(m=>m.stage)];
 for(let i=0;i<60;i++)ALL.push(...buildRun().map(s=>({...s,id:s.id+'#'+i}))); // many random trials
-const item=k=>BOWS[k]||PICTURE[k]||k==='heart'||isArmor(k)||(/^m\d$/.test(k)&&SW[+k[1]]);
+const item=k=>k==='thing'||BOWS[k]||PICTURE[k]||k==='heart'||isArmor(k)||(/^m\d$/.test(k)&&SW[+k[1]]);
 for(const s of ALL){
   need(!ids.has(s.id),'duplicate stage '+s.id);ids.add(s.id);need(TH[s.theme],s.id+': unknown theme');talk(s.start,s.id);
   for(const [,t] of s.talks||[])talk(t,s.id);
@@ -17,14 +17,17 @@ for(const s of ALL){
   for(const [id,x,y=GY] of s.npcs||[]){const n=NPCS[id];need(n,s.id+': unknown npc '+id);if(!n)continue;need(y===GY||s.plats.some(p=>x>p[0]&&x<p[0]+p[2]&&p[1]===y),s.id+': npc in the air '+id);
     need(!n.service||SERVICES[n.service],id+': unknown service');for(const w of n.wares||[])need(WARES[w],id+': unknown ware '+w)}
   for(const b of s.bosses||[])need(EN[b.t]&&EN[b.t].name,s.id+': unknown boss '+b.t),talk(b.before,s.id),talk(b.after,s.id);
-  for(const b of s.bosses||[])need(!EN[b.t]||b.t in DRAW||/^(troll|black|dragon)$/.test(b.t),'boss without a picture '+b.t),need(!(EN[b.t]||{}).duel||EN[b.t].duel.every(m=>/^(dash|leap|wave|knives|volley|orbs|spikes|call|fade|ship|dance|bells)$/.test(m)),'unknown move of '+b.t);
+  for(const b of s.bosses||[])need(!EN[b.t]||b.t in DRAW||/^(troll|black|dragon)$/.test(b.t),'boss without a picture '+b.t),need(!(EN[b.t]||{}).duel||EN[b.t].duel.every(m=>/^(dash|leap|wave|knives|volley|orbs|spikes|call|fade|ship|dance|bells|cut|guard|banner|bats)$/.test(m)),'unknown move of '+b.t);
   for(const [x,y,k,l] of s.doors||[]){need(ROOMS[k],s.id+': unknown room '+k);for(const i of l||[])need(item(i),s.id+': unknown item in a room '+i);need(y===GY?s.ground.some(q=>x>q[0]+15&&x<q[1]-15):s.plats.some(p=>x>p[0]&&x<p[0]+p[2]&&p[1]===y),s.id+': door in the air at '+x);need(x<s.len-60,s.id+': door too far')}
   for(const k of(s.ending||[]))need(ENDINGS[k],s.id+': unknown ending '+k);
-  need(s.town||s.bosses,s.id+': a level needs a boss');
+  need(s.town||s.bosses,s.id+': a level needs a boss');if(s.find)need(THINGS[s.find.pic]&&s.items.some(q=>q[0]==='thing'),s.id+': nothing to find');
+  for(const b of s.bosses||[]){for(const c of[b.choice,b.offer])if(c)for(const q of[c.a,c.b])need(TALK[q[3]],s.id+': missing dialogue '+q[3]);if(b.more)for(const v of['yes','no']){G.flags={count:v};need(TALK[b.more()],s.id+': missing dialogue');for(const a of b.help?b.help():[])need(DRAW[a],'ally without a picture '+a)}G.flags={}}
+  if(s.done!==undefined)need(TALK[s.done],s.id+': missing dialogue '+s.done);
   for(let i=1;i<s.ground.length;i++)need(s.ground[i][0]-s.ground[i-1][1]<=80||s.ground[i][0]-s.ground[i-1][1]<=135&&s.plats.some(p=>p[0]<s.ground[i][0]&&p[0]+p[2]>s.ground[i-1][1]),s.id+': gap too wide at '+s.ground[i][0]);
 }
 for(const id in LETTERS)need(letters.filter(q=>q===id).length===1,'letter '+id+' must be placed exactly once');
+for(const h of['prince','black','rebel'])need(missionsOf(h).length===5&&TALK['end_'+h+'_m'],'five missions and a scene for '+h);
 for(const e in ENDINGS)talk(ENDINGS[e].talk,'ending '+e);
 for(const q of QUOTES){const s=typeof q==='string'?q:q[0];need(s.length<46&&wrap(s,176,13.5,true).length<3,'too long for the menu: '+s);if(q[1]&&typeof q!=='string')q[1]()}
 need(new Set(QUOTES.map(String)).size===QUOTES.length,'the same quote twice');let was='';for(let i=0;i<300;i++){const s=pickQuote();need(s!==was,'the same quote twice in a row');was=s}
-return bad.length?'DATA PROBLEMS\n'+bad.join('\n'):'data ok: '+(STAGES.length+PRINCE.length+BLACK.length+REBEL.length)+' stages, 60 random trials, '+Object.keys(NPCS).length+' people, '+Object.keys(TALK).length+' dialogues, '+letters.length+' letters';
+return bad.length?'DATA PROBLEMS\n'+bad.join('\n'):'data ok: '+(ALL.length-60*buildRun().length)+' stages, 60 random trials, '+Object.keys(NPCS).length+' people, '+Object.keys(TALK).length+' dialogues, '+letters.length+' letters';

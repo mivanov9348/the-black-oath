@@ -10,6 +10,8 @@ const QUOTES=[
   'Crowns always fit. That is the problem.','Soap is a rumour!','Turnips are not a weapon. Yet.','The king is not at home.','Knock before you storm the castle.',
   'Every oath has small print.','The onions were innocent.','He was only selling onions!','Mind the gap. It has spikes.','Hop! Hop! Hop!',
   'Freedom, and a good pair of boots!','Written with a goose feather.','Your sword misses you.','Beware: minstrels!','The moat is closed for cleaning.',
+  'Two swords, one bridge.','Some guests never leave.','Parry first, apologise later.','A troll at school. Nobody is late.','Beware of the mother of the bride!',
+  ['Be late. Just this once.',()=>meta.endings.break||meta.endings.crown],['No. But you came.',()=>meta.endings.table],['Look at the door, Black King.',()=>meta.endings.mercy&&!meta.endings.door],
   ['Death knows your name by now.',()=>career.total.deaths>=50],['Falling is also a way to travel.',()=>career.total.deaths>=20],['A thousand fell. Who counts them?',()=>career.total.kills>=1000],
   ['Grass! It really is that colour.',()=>meta.endings.open],['Can you hear the birds?',()=>meta.endings.break],['Long live the Black King. Very long.',()=>meta.endings.crown],['It is still winter there.',()=>meta.endings.eternal],
   ['Merry Christmas, brave knight!',()=>new Date().getMonth()===11&&new Date().getDate()>=20],['Happy new year of our lord!',()=>new Date().getMonth()===0&&new Date().getDate()<=7],

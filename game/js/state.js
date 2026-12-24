@@ -1,7 +1,7 @@
 'use strict';
 // ───────────────────────── State, saving and stage loading ─────────────────────────
 let state='menu',G={lv:0,ps:[],letters:[],flags:{},seen:{}},freeze=0,frozen=false,tick=0,stateT=0;
-let L=STAGES[0],plats=[],ens=[],shots=[],bad=[],parts=[],items=[],texts=[],npcs=[],doors=[],stains=[],stash=null,boss=null,cam=0,shake=0,spawnT=0,queue=[],bossIntro=0,clearT=0;
+let L=STAGES[0],plats=[],ens=[],shots=[],bad=[],parts=[],items=[],texts=[],npcs=[],doors=[],stains=[],stash=null,boss=null,allies=[],cam=0,shake=0,spawnT=0,queue=[],bossIntro=0,clearT=0;
 const store={
   get(k){try{return JSON.parse(localStorage.getItem('blackoath_'+k))}catch(e){return null}},
   set(k,v){try{localStorage.setItem('blackoath_'+k,JSON.stringify(v))}catch(e){}},
@@ -14,18 +14,18 @@ function setState(s){state=s;stateT=0}
 
 // Everything the hero carries from stage to stage. Add a field here and in mkPlayer to have it saved.
 // cls: 'boy', 'prince' or 'black'. relics: list of relic ids
-const GEAR=['cls','mel','bow','ar','rage','gold','potions','maxH','sharp','lives','head','body','hands','feet','relics'];
+const GEAR=['cls','mel','bow','ar','rage','gold','potions','maxH','sharp','lives','head','body','hands','feet','relics','parry'];
 const gearOf=p=>Object.fromEntries(GEAR.map(k=>[k,Array.isArray(p[k])?p[k].slice():p[k]]));
 const rel=(p,id)=>p.relics.reduce((n,k)=>n+(k===id),0); // how many of a relic the hero has
 function mkPlayer(){return{x:60,y:GY-60,vx:0,vy:0,face:1,ax:1,ay:0,on:false,plat:null,crouch:false,inv:120,hearts:HP,cd:0,ph:0,drop:0,dead:0,out:false,recoil:0,coy:0,
   atk:null,buf:null,bt:0,rcd:0,dj:1,flip:0,
   cls:'boy',head:0,body:0,hands:0,feet:0,relics:[],arm:0,souls:0,combo:0,
-  mel:0,bow:null,ar:0,rage:0,gold:0,potions:0,maxH:HP,sharp:0,lives:5}}
+  mel:0,bow:null,ar:0,rage:0,gold:0,potions:0,maxH:HP,sharp:0,lives:5,parry:0,calm:99}}
 
 // ── Campaigns: lists of stages. A trial builds its own list.
-const CAMPS={main:STAGES,prince:PRINCE,black:BLACK,rebel:REBEL};
+const CAMPS={main:STAGES,prince:PRINCE,black:BLACK,rebel:REBEL,last:LAST};
 const stagesOf=()=>G.camp==='run'?G.run.stages:CAMPS[G.camp||'main'];
-const slot=()=>G.camp==='run'?'run':'save'; // the story and the Trials are saved separately
+const slot=()=>G.camp==='run'?'run':G.camp==='mission'?'mission':'save'; // the story and the Trials are saved separately, a mission is not saved
 const heroName=()=>G.name||'Rowan';
 const named=s=>s.replace(/Rowan/g,()=>heroName()).replace(/\{king\}/g,()=>kingOf().n);
 const freshGame=(camp,name)=>({camp,name,lv:0,score:0,kills:0,ps:[mkPlayer()],letters:[],flags:{},seen:{},stats:newStats()});
@@ -34,7 +34,8 @@ function newGame(name='Rowan'){G=freshGame('main',name);career.games++;loadStage
 const LIFE_GEAR={
   prince:{cls:'prince',mel:7,head:2,body:3,hands:2,feet:2,maxH:7,sharp:2,gold:120,potions:2},
   black:{cls:'black',mel:8,head:2,body:3,hands:2,feet:2,maxH:6,sharp:2,gold:120,potions:1},
-  rebel:{cls:'rebel',mel:1,body:1,feet:1,maxH:5,sharp:1,gold:40,potions:2,other:'Robin'} // other: somebody else, so nothing is kept from the life before
+  rebel:{cls:'rebel',mel:1,body:1,feet:1,maxH:5,sharp:1,gold:40,potions:2,other:'Robin'}, // other: somebody else, so nothing is kept from the life before
+  last:{cls:'boy',mel:7,head:1,body:3,hands:3,feet:3,maxH:9,sharp:3,gold:0,potions:3,parry:1,bow:'tri',ar:8} // all lives at once
 };
 const gearFor=(camp,p)=>{const o=LIFE_GEAR[camp],n=mkPlayer();if(o.other)Object.assign(n,o);else Object.assign(n,gearOf(p),{cls:camp,mel:o.mel});return gearOf(n)};
 function newLife(camp,name){G=freshGame(camp,name);career.games++;Object.assign(G.ps[0],LIFE_GEAR[camp]);loadStage(0)}
@@ -42,7 +43,7 @@ function newLife(camp,name){G=freshGame(camp,name);career.games++;Object.assign(
 function nextLife(camp){
   const p=G.ps[0];Object.assign(p,gearFor(camp,p));p.out=false;p.dead=0;G.camp=camp;loadStage(0);
 }
-function saveGame(){if(G.camp==='arena')return;store.set(slot(),{v:3,camp:G.camp,name:G.name,run:G.run,id:L.id,score:G.score,kills:G.kills,gear:gearOf(G.ps[0]),letters:G.letters,flags:G.flags,seen:G.seen,stats:G.stats})}
+function saveGame(){if(G.camp==='arena'||G.camp==='mission')return;store.set(slot(),{v:3,camp:G.camp,name:G.name,run:G.run,id:L.id,score:G.score,kills:G.kills,gear:G.real||gearOf(G.ps[0]),letters:G.letters,flags:G.flags,seen:G.seen,stats:G.stats})}
 function continueGame(key='save'){
   const s=store.get(key);if(!s)return newGame();
   if(!s.v||s.v<3){s.gear.mel++;Object.assign(s.gear,{head:1,body:2,hands:1,feet:1})} // saves from version 2
@@ -58,10 +59,12 @@ function loadStage(i){
   queue=(L.en||[]).map(e=>({t:e[0],x:e[1],y:e[2]||GY})).sort((a,b)=>a.x-b.x);
   items=(L.items||[]).filter(a=>a[0]!=='letter'||!G.letters.includes(a[3])).map(a=>({k:a[0],x:a[1],y:a[2],id:a[3]}));
   npcs=(L.npcs||[]).map(npcAt);
-  doors=(L.doors||[]).map(a=>({x:a[0],y:a[1],kind:a[2],loot:a[3],open:false,used:false}));
-  const p=G.ps[0],keep=gearOf(p);
+  doors=(L.doors||[]).map(a=>({x:a[0],y:a[1],kind:a[2],loot:a[3],open:!!a[4],used:false}));
+  allies=[];G.found=0;
+  const p=G.ps[0];let keep=G.real||gearOf(p);G.real=null;
+  if(L.as){G.real=keep;keep={...keep,...L.as}} // a dream about somebody else: the hero gets everything back afterwards
   Object.assign(p,mkPlayer(),keep,{lives:G.camp==='run'||L.arena?keep.lives:Math.max(keep.lives,5),hearts:keep.maxH,arm:keep.body});
-  G.start={score:G.score,kills:G.kills,gear:gearOf(p),flags:{...G.flags}};
+  G.start={score:G.score,kills:G.kills,gear:G.real||gearOf(p),flags:{...G.flags}};
   if(G.camp==='run'){meta.floor=Math.max(meta.floor,L.floor);checkUnlocks()}
   saveGame();if(G.stats)saveStats();setState('card');
 }
@@ -73,14 +76,15 @@ function levelDone(){
 }
 function nextStage(){
   saveBest();const more=G.lv+1<stagesOf().length,go=()=>loadStage(G.lv+1);
+  if(G.camp==='mission'){startTalk(TALK[L.done],()=>{levelDone();openClear(finishMission)});return}
   if(L.town)return go();
   levelDone();openClear(G.camp!=='run'?go:more?()=>openBoon(go):winRun);
 }
 function retry(){
   const s=G.start;G.score=s.score;G.kills=s.kills;G.flags={...s.flags};
-  Object.assign(G.ps[0],mkPlayer(),s.gear,{relics:s.gear.relics.slice()});loadStage(G.lv);
+  G.real=null;Object.assign(G.ps[0],mkPlayer(),s.gear,{relics:s.gear.relics.slice()});loadStage(G.lv);
 }
-function saveBest(){if(L.arena)return;if(G.score>best){best=G.score;store.set('best',best)}}
+function saveBest(){if(L.arena||G.camp==='mission')return;if(G.score>best){best=G.score;store.set('best',best)}}
 
 // Enemies start slow and speed up with progress
 const pace=()=>(L.pace||1)+.12*cam/L.len;

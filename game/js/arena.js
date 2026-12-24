@@ -4,8 +4,8 @@
 // gear: goes on the player (see mkPlayer). skin: own picture from SKINS. power: what Y does, from POWERS. arrow: frames until one more arrow
 const FIGHTERS={
   boy:{n:'The Boy',d:'Fast, and jumps once more in the air.',y:'Two waves of fire',gear:{maxH:8,relics:['swift','feather']}},
-  prince:{n:'The Prince',d:'His falcon hunts beside him.',y:'A flock of falcons',power:'flock',gear:{cls:'prince',maxH:5,head:2,body:3,hands:2,feet:2}},
-  black:{n:'The Black King',d:'Every 12 fallen enemies give him a heart.',y:'The harvest. It can be paid with a heart',power:'harvest',gear:{cls:'black',maxH:4,head:2,body:3,hands:2,feet:2}},
+  prince:{n:'The Prince',parry:1,d:'His falcon hunts beside him.',y:'A flock of falcons',power:'flock',gear:{cls:'prince',maxH:5,head:2,body:3,hands:2,feet:2}},
+  black:{n:'The Black King',s:'Black King',d:'Every 12 fallen enemies give him a heart.',y:'The harvest. It can be paid with a heart',power:'harvest',gear:{cls:'black',maxH:4,head:2,body:3,hands:2,feet:2}},
   pip:{n:'Pip',d:'His arrows come back very quickly.',y:'It rains arrows',power:'rain',arrow:13,gear:{cls:'pip',maxH:6,body:2,hands:1,feet:2}},
   aurelia:{n:'Aurelia',d:'The best armour in the kingdom.',y:'Holy light, nothing can hurt her',power:'light',skin:'aurelia',gear:{maxH:5,body:3,hands:2,feet:1}},
   duke:{n:'Duke Varric',d:'His rage fills twice as fast.',y:'Spikes under every enemy',power:'spikes',skin:'duke',gear:{maxH:5,body:3,hands:2,feet:1,relics:['drum']}},
@@ -23,13 +23,13 @@ const ARENA_DMG=[3.6,3.7,3.9,4.7,4.2,4.1,4.3,4.6,4.8];
 // Who comes, and from which second
 const CROWD=[['rat',0],['thief',0],['skel',0],['wolf',12],['archer',25],['militia',40],['garg',50],['knight',70],['drowned',85],['rebel',100],['lancer',120],['wizard',140],['hunter',160],['ogre',185],['xbow',210],['sworn',235],['guard',260],['priest',285]];
 const CROWD_MAX={archer:2,hunter:2,xbow:2,wizard:2,priest:2,ogre:2,garg:4,lancer:3};
-const ARENA_BOSSES=['rook','troll','black','witch','harrow','vane','tomas_b','wyvern','aurelia','duke','dqkon','botev','kuker','pip_b','dragon','mordren','shade'];
+const ARENA_BOSSES=['rook','troll','black','witch','harrow','vane','tomas_b','wyvern','aurelia','duke','dqkon','botev','kuker','joan','musashi','dracula','pip_b','dragon','mordren','shade'];
 const BOSS_EVERY=7200;
 let A=null; // the fight that is going on
 const arenaStage=()=>({id:'arena',name:'The Arena',label:'',theme:'castle',arena:true,len:W,ground:[[-120,W+120]],plats:[[85,242,110],[265,188,110],[445,242,110]],pace:.8,bpace:.9,hpx:.8,bosses:[]});
 CAMPS.arena=[arenaStage()];
 function arenaStore(){return Object.assign({h:0,l:2,top:{}},store.get('arena'))}
-function fighter(id){const F=FIGHTERS[id];return Object.assign(mkPlayer(),F.gear,{relics:(F.gear.relics||[]).slice(),skin:F.skin,tool:F.tool,power:F.power})}
+function fighter(id){const F=FIGHTERS[id];return Object.assign(mkPlayer(),F.gear,{parry:F.parry||0,relics:(F.gear.relics||[]).slice(),skin:F.skin,tool:F.tool,power:F.power})}
 function startArena(id,lives){startFight([id],lives,'solo')}
 // mode: 'solo', 'coop' (two against the monsters, shared points) or 'duel' (one against the other)
 function startFight(ids,lives,mode){
@@ -74,7 +74,8 @@ function duelHit(e,n,dx){
   const p=e.pl,by=actor;if(own(e)||p.dead||p.out||p.inv>0)return true;
   if(n>1){if(p.arm>0)p.arm--;else if(p.hearts>1)p.hearts--}
   if(by){by.landed++;if(by!==p)by.chain++;by.bestChain=Math.max(by.bestChain,by.chain)}
-  hurtPlayer(p);if(p.dead){if(by&&by!==p)by.kills++}else{p.inv=42;p.vx=(Math.sign(dx)||1)*4.5;p.vy=-2.6;p.rage=Math.min(100,p.rage+6)}
+  const h0=p.hearts,a0=p.arm;if(hurtPlayer(p,false,by)){p.hearts=h0;p.arm=a0;return true}
+  if(p.dead){if(by&&by!==p)by.kills++}else{p.inv=42;p.vx=(Math.sign(dx)||1)*4.5;p.vy=-2.6;p.rage=Math.min(100,p.rage+6)}
   return false;
 }
 function wield(p,i){if(p.mel===i)return;p.mel=i;p.atk=null;sfx.sword();text(p.x,p.y-46,SW[i].n,SW[i].c)}
@@ -160,10 +161,12 @@ const SKINS={
 function drawSkin(p){
   g.save();g.translate(p.x,p.y);g.scale(p.face,1);
   if(p.flip>0){g.translate(0,-18);g.rotate((1-p.flip/22)*TAU);g.translate(0,18)}
+  if(p.bats>0){drawBats(11,22);g.restore();return}
   if(p.crouch)g.scale(1.08,.62);
   const [sleeve,hand]=SKINS[p.skin](p);drawArm(p,sleeve,hand,null);g.restore();
 }
-const TOOLS={ // instead of a sword. S: the chosen weapon, which gives the colour and the reach
+const TOOLS={
+  none(){}, // empty hands // instead of a sword. S: the chosen weapon, which gives the colour and the reach
   pan(S){const r=S.r+4;rect(-3,-1.3,r-10,2.6,'#3a2a20');circ(r-5,0,9.5,'#23242b');circ(r-5,0,7.2,S.c);circ(r-5,0,5.6,'#3a3c46')},
   hammer(S){const r=S.r+5;rect(-4,-1.5,r-4,3,'#6b4526');rect(r-10,-9,11,18,S.c);rect(r-10,-9,3.5,18,'rgba(0,0,0,.28)');rect(r-10,4,11,5,'rgba(0,0,0,.18)')}
 };
@@ -207,9 +210,9 @@ function topTable(l,x,y,gap,mark){
 }
 function drawFighter(id,x,y,s){g.save();g.translate(x,y);g.scale(s,s);drawHero(Object.assign(fighter(id),{x:0,y:0,on:true,inv:0,mel:id==='black'?8:7}));g.restore()}
 // colour(i): colour of the frame around a fighter, or nothing
-const COLS=6,cell=i=>{const n=Object.keys(FIGHTERS).length,r=i/COLS|0,k=Math.min(COLS,n-r*COLS);return[W/2+(i%COLS-(k-1)/2)*103,68+r*104]};
+const COLS=8,cell=i=>{const n=Object.keys(FIGHTERS).length,r=i/COLS|0,k=Math.min(COLS,n-r*COLS);return[W/2+(i%COLS-(k-1)/2)*78,68+r*104]};
 const rowMove=(i,n)=>i<COLS?Math.min(i+COLS,n-1):i-COLS;
-function fighterGrid(colour){Object.keys(FIGHTERS).forEach((k,i)=>{const [x,y]=cell(i),c=colour(i);panel(x-49,y,98,98,c||'#4a4452');g.save();g.beginPath();g.rect(x-45,y+4,90,74);g.clip();drawFighter(k,x-6,y+76,1.4);g.restore();txt(FIGHTERS[k].s||FIGHTERS[k].n,x,y+90,11,c||'#bdb6a8')})}
+function fighterGrid(colour){Object.keys(FIGHTERS).forEach((k,i)=>{const [x,y]=cell(i),c=colour(i);panel(x-38,y,76,98,c||'#4a4452');g.save();g.beginPath();g.rect(x-34,y+4,68,74);g.clip();drawFighter(k,x-6,y+76,1.35);g.restore();txt(FIGHTERS[k].s||FIGHTERS[k].n,x,y+90,10.5,c||'#bdb6a8')})}
 SCREENS.arena={
   step(){
     tick++;const u=ui.arena,ids=Object.keys(FIGHTERS),n=ids.length;

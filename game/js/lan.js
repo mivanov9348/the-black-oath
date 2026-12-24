@@ -155,7 +155,7 @@ SCREENS.lanpick={
     const mine=NET.role==='guest'?1:0,q=NET.pick[mine],o=NET.pick[1-mine],F=Object.values(FIGHTERS)[q.i];menuBack(.66);
     txt(NET.set.mode==='duel'?'DUEL':'TOGETHER',W/2,40,28,'#f0d48a');txt('Choose your fighter. '+livesName(LIVES_CHOICE[NET.set.l])+(NET.set.l?' lives':' life')+' each',W/2,58,11.5,'#d8d2c4','center',false);
     fighterGrid(i=>i===q.i?'#ffd96b':i===o.i?'#7ab8ff':'');
-    [[q,'You','#ffd96b',-1],[o,NET.name,'#7ab8ff',1]].forEach(([a,n,c,s])=>{const [x,y0]=cell(a.i),y=y0+13;txt((a.r?'✔ ':'')+n,x+s*43,y,9.5,c,s<0?'left':'right')});
+    [[q,'You','#ffd96b',-1],[o,NET.name,'#7ab8ff',1]].forEach(([a,n,c,s])=>{const [x,y0]=cell(a.i),y=y0+(s<0?13:24);txt((a.r?'✔ ':'')+n,x+s*33,y,9.5,c,s<0?'left':'right')});
     txt(F.n+'. '+F.d,W/2,296,12,'#f3eee2');txt('Y: '+F.y+'.',W/2,314,11.5,'#ffb04a','center',false);
     txt(q.r?'Ready! Waiting for '+NET.name+'...     Esc: change':'Arrows: choose     Enter: ready     Esc: back',W/2,340,11,q.r?'#9dff8a':'#bdb6a8');
   }

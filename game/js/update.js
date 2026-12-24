@@ -8,7 +8,8 @@ function pickUp(it,p){
   const note=(s,c)=>text(it.x,it.y-12,s,c);
   if(it.k==='coin'){gain(p,Math.round(it.v*(1+.5*rel(p,'coin'))));sfx.coin();return}
   sfx.pick();G.score+=50;
-  if(it.k==='heart'){if(p.hearts<p.maxH){p.hearts++;note('+1 heart','#ff8a8a')}else{gain(p,5);note('+5 gold','#ffd24a')}}
+  if(it.k==='thing'){G.found++;const n=L.items.filter(q=>q[0]==='thing').length;note(L.find.n+': '+G.found+' of '+n,'#ffe9a8')}
+  else if(it.k==='heart'){if(p.hearts<p.maxH){p.hearts++;note('+1 heart','#ff8a8a')}else{gain(p,5);note('+5 gold','#ffd24a')}}
   else if(it.k==='purse'){gain(p,20);note('+20 gold','#ffd24a')}
   else if(it.k==='potion'){p.potions++;note('Healing potion (U)','#ff8aa8')}
   else if(it.k==='letter'){G.letters.push(it.id);saveLetters();openLetter(it.id,()=>setState('play'))}
@@ -28,13 +29,14 @@ function giveArmor(p,s,n,it=p){
 function saveLetters(){meta.letters=Math.max(meta.letters,G.letters.length);checkUnlocks();const s=store.get('save');if(s&&G.camp!=='run'){s.letters=G.letters;store.set('save',s)}} // letters stay found after a retry
 function finishBoss(){
   const b=L.bosses[G.bi],p=G.ps[0];
-  if(b.give)giveSword(p,+b.give[1]);
-  say(b.after,()=>{
+  if(b.give)giveSword(p,+b.give[1]);if(b.learn)p[b.learn]=1;
+  const next=()=>{
     G.bi++;clearT=0;boss=null;
     if(G.bi<L.bosses.length)setState('play');
     else if(L.ending){levelDone();openChoice()}
     else nextStage();
-  });
+  };
+  say(b.after,()=>b.choice&&!G.flags[b.choice.flag]?decide(b.choice,next):b.more?say(b.more(),next):next());
 }
 function nearNpc(){const p=G.ps[0];if(!p||!p.on||p.dead)return null;return npcs.find(n=>Math.abs(n.x-p.x)<30&&Math.abs(n.y-p.y)<30)||null}
 function nearDoor(){const p=G.ps[0];if(!p||!p.on||p.dead||boss||clearT)return null;return doors.find(d=>d.open&&!d.used&&Math.abs(d.x-p.x)<22&&Math.abs(d.y-p.y)<12)||null}
@@ -45,7 +47,7 @@ function enterRoom(d){
   stash={L,plats,ens,shots:[],bad:[],items,npcs,boss,cam,queue,spawnT,doors,stains,x:d.x,y:d.y};
   L={id:L.id,name:L.name,theme:L.theme==='home'?'castle':L.theme,town:true,room:d.kind,len:W};plats=[{x:0,y:GY,w:W+100,gr:true}];
   ens=[];shots=[];bad=[];parts=[];texts=[];items=[];npcs=[];doors=[];stains=[];boss=null;cam=0;p.x=60;p.y=GY;p.vx=p.vy=0;
-  const R=ROOMS[d.kind];R.fill(d);sfx.pick();text(W/2,90,R.n,'#f0d48a');
+  const R=ROOMS[d.kind];if(R.theme)L.theme=R.theme;R.fill(d);sfx.pick();text(W/2,90,R.n,'#f0d48a');
 }
 function leaveRoom(){
   const p=G.ps[0],s=stash;stash=null;({L,plats,ens,shots,bad,items,npcs,boss,cam,queue,spawnT,doors,stains}=s);
@@ -55,7 +57,11 @@ const ROOMS={
   loot:{n:'A forgotten cellar',fill(d){(d.loot||[]).forEach((k,i,a)=>items.push({k,x:W/2+(i-(a.length-1)/2)*80,y:270}))}},
   treasure:{n:'Treasure room: choose one',fill(){relicChoices(3).forEach((id,i)=>items.push({k:'relic',id,x:210+i*110,y:262}))}},
   curse:{n:'Cursed altar: every relic costs one heart',fill(){relicChoices(2).forEach((id,i)=>items.push({k:'relic',id,cost:1,x:260+i*130,y:262}))}},
-  dice:{n:'Someone lives down here',fill(){npcs=[npcAt(['finn_cellar',330])]}}
+  dice:{n:'Someone lives down here',fill(){npcs=[npcAt(['finn_cellar',330])]}},
+  // the lives that the hero has lived, in the last story
+  life_prince:{n:'The life of the Prince',theme:'dawn',fill(){npcs=[npcAt(['gate_prince',330])];items.push({k:'heart',x:450,y:270})}},
+  life_black:{n:'The life of the Black King',theme:'throne',fill(){npcs=[npcAt(['gate_black',330])];items.push({k:'heart',x:450,y:270})}},
+  life_rebel:{n:'The life of the Rebel',theme:'ice',fill(){npcs=[npcAt(['gate_rebel',330])];items.push({k:'heart',x:450,y:270})}}
 };
 function takeRelic(it){
   const p=G.ps[0];if(it.cost){if(p.maxH<=it.cost){text(p.x,p.y-46,'You have no heart to spare','#ff8a8a');return}p.maxH-=it.cost;p.hearts=Math.min(p.hearts,p.maxH);bleed(p.x,p.y-20,0,20)}
@@ -80,22 +86,26 @@ function updPlay(){
     actor=q;updPlayer(q);if(hasFalcon(q)&&!q.dead&&!q.out&&!L.town)updFalcon(q);
     for(const s of shots)if(!s.by)s.by=q; // whose arrow it is
   }
-  actor=null;
-  if(!p.dead&&!p.out){const t=clamp(p.x-W*.42,0,L.len-W);if(L.town)cam+=(t-cam)*.12;else if(t>cam)cam+=Math.min((t-cam)*.12,4)}
+  updAllies(p);actor=null;
+  if(!p.dead&&!p.out){let t=clamp(p.x-W*.42,0,L.len-W);
+    if(L.find)for(const i of items)if(i.k==='thing'){t=Math.min(t,i.x-70);if(p.x>cam+W-40&&tick%110===0&&i.x<cam+W)text(i.x,i.y-26,'Do not forget this!','#ffe9a8')} // nothing is left behind
+    if(L.town)cam+=(t-cam)*.12;else if(t>cam)cam+=Math.min((t-cam)*.12,4)}
   if(hit.Enter){const n=nearNpc();if(n){talkTo(n);return}const d=nearDoor();if(d){enterRoom(d);return}const r=nearRelic();if(r){takeRelic(r);return}}
   if(L.arena)updArena(p);
   else if(L.town){if(p.x>L.len-46){L.room?leaveRoom():nextStage();return}}
   else{
     for(const t of L.talks||[])if(p.x>t[0]&&p.on&&!G.seen[t[1]]){say(t[1],()=>setState('play'));return}
-    if(cam>L.len-W-1&&!boss&&!clearT){
-      const t=L.bosses[G.bi].t;cam=L.len-W;boss=spawn(t,L.len-90,EN[t].fly?60:80);boss.boss=true;if(L.bosses[G.bi].hp)boss.hp=boss.max=L.bosses[G.bi].hp;boss.tm=60;bossIntro=110;G.bowT=300;sfx.roar();queue=[];
+    if(!L.bosses.length&&p.x>L.len-50){nextStage();return}
+    if(cam>L.len-W-1&&!boss&&!clearT&&L.bosses.length){
+      const B=L.bosses[G.bi],t=B.t;cam=L.len-W;boss=spawn(t,L.len-90,EN[t].fly?60:80);boss.boss=true;if(B.hp)boss.hp=boss.max=B.hp;boss.name=B.name;boss.tm=60;bossIntro=110;G.bowT=300;sfx.roar();queue=[];
     }
     if(bossIntro>0){
       bossIntro--;if(EN[boss.t].fly)boss.y+=((BOSS_Y[boss.t]||150)-boss.y)*.04;
-      const b=L.bosses[G.bi];if(bossIntro===30&&b.before&&!G.seen[b.before]){say(b.before,()=>setState('play'));return}
+      const b=L.bosses[G.bi];if(bossIntro===30&&b.before&&!G.seen[b.before]){say(b.before,()=>b.offer&&!G.flags[b.offer.flag]?decide(b.offer,()=>setState('play')):setState('play'));return}
+      if(bossIntro===30&&b.offer&&!G.flags[b.offer.flag]){decide(b.offer,()=>setState('play'));return}
     }
     while(queue.length&&queue[0].x<cam+W+30){const q=queue.shift();spawn(q.t,q.x,q.y)}
-    if(!boss&&--spawnT<=0){spawnT=rnd(230,340)/pace()|0;const r=L.roam||['skel','skel','wolf'];if(ens.length<4&&groundAt(cam+W+20))spawn(r[Math.random()*r.length|0],cam+W+20,GY)}
+    if(!boss&&--spawnT<=0){spawnT=rnd(230,340)/pace()|0;const r=L.roam||['skel','skel','wolf'];if(r.length&&ens.length<4&&groundAt(cam+W+20))spawn(r[Math.random()*r.length|0],cam+W+20,GY)}
     // a new bow drops now and then during boss fights
     if(boss&&!clearT&&!bossIntro&&++G.bowT>720){G.bowT=0;if(!p.ar&&!items.some(i=>BOWS[i.k]))items.push({k:L.bow||'bow',x:rnd(cam+120,cam+W-120),y:GY-26})}
   }
@@ -104,7 +114,7 @@ function updPlay(){
   for(const p of alive()){
     const b=pbox(p);
     for(const e of ens){if(e.gone||e.pl||e.hidden||e.stun>0||e.st==='land'||(e.boss&&bossIntro>0))continue;const q=ebox(e),m=e.boss?6:3;
-      if(b.x1>q.x0+m&&b.x0<q.x1-m&&b.y1>q.y0+m&&b.y0<q.y1-m)hurtPlayer(p)}
+      if(b.x1>q.x0+m&&b.x0<q.x1-m&&b.y1>q.y0+m&&b.y0<q.y1-m)hurtPlayer(p,false,e)}
     for(const it of items){
       if(it.fall&&it.age>25&&Math.abs(it.x-p.x)<60&&Math.abs(it.y-p.y)<50){it.x+=Math.sign(p.x-it.x)*3;it.y+=(p.y-8-it.y)*.15}
       if(!it.got&&it.k!=='relic'&&!(it.age<12)&&Math.abs(it.x-p.x)<18&&it.y>p.y-46&&it.y<p.y+8){it.got=1;pickUp(it,p)}
@@ -153,6 +163,6 @@ function updProjectiles(){
     if(b.kind==='bell'&&b.y>GY-14){b.dead=1;shake=10;sfx.bell();burst(b.x,GY,16,['#e6c15a','#8a6a2a','#fff'],4);for(const s of[-1,1])eshot(b.x+s*16,GY-7,s*2.7,0,'shock',0,8);continue}
     if(b.kind==='shock'){if(!groundAt(b.x)){b.dead=1;continue}if(tick%3===0)parts.push({x:b.x,y:GY-2,vx:0,vy:-1,g:.05,t:14,m:14,r:2.5,c:'#b9a88c'})}
     else if(b.kind!=='wave'&&b.vy>0&&b.y>GY-2&&groundAt(b.x)){b.dead=1;burst(b.x,GY,b.kind==='rock'?9:4,b.kind==='fire'?['#ff9a3d','#ffd36b']:b.kind==='ice'?['#bff0ff','#fff']:['#998','#665'],2.4);continue}
-    for(const p of alive()){const q=pbox(p),r=b.r*.7;if(b.x+r>q.x0&&b.x-r<q.x1&&b.y+r>q.y0&&b.y-r<q.y1&&p.inv<=0){hurtPlayer(p);if(!UNBLOCKABLE.has(b.kind))b.dead=1}}
+    for(const p of alive()){const q=pbox(p),r=b.r*.7;if(b.x+r>q.x0&&b.x-r<q.x1&&b.y+r>q.y0&&b.y-r<q.y1&&p.inv<=0){hurtPlayer(p,false,b);if(!UNBLOCKABLE.has(b.kind))b.dead=1}}
   }
 }

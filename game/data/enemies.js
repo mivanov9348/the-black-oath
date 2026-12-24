@@ -41,6 +41,21 @@ const EN={
   dqkon:{hp:400,w:14,h:54,s:14000,gold:110,name:'BLUE EYES WHITE DQKON',duel:['leap','fade','volley','knives','dash','call'],adds:['militia','hunter'],roar:'LION’S LEAP!'},
   pip_b:{hp:470,w:14,h:52,s:20000,gold:0,name:'PIP, LATE TO THE FEAST',duel:['dash','leap','knives','volley','wave'],adds:['militia','guard'],fig:{mel:1,head:0,body:2,feet:2,hands:1,cls:'pip'}},
 
+  // endless: cannot be beaten, only kneeled to. rise: gets up once more after the first fall
+  aldric:{hp:190,w:16,h:56,s:6000,gold:0,name:'SIR ALDRIC, YOUR OLDEST FRIEND',duel:['dash','leap','wave'],pal:['#9fb0c4','#5e6d80','#3f7a5a'],plume:'#8fd0a8'},
+  oath:{hp:9999,w:17,h:60,s:0,gold:0,endless:true,crown:true,name:'THE BLACK OATH',duel:['wave','dash','orbs','wave'],pal:['#3a3440','#1d1924','#5a1030']},
+  musashi:{hp:330,w:13,h:50,s:9500,gold:80,name:'MUSASHI, THE MAN WITH TWO SWORDS',duel:['cut','guard','leap','cut','dash']},
+  gorr:{hp:380,w:17,h:58,s:11000,gold:100,name:'GORR, THE DUKE’S HOUND',duel:['dash','call','leap','volley','wave'],adds:['rebel','sworn'],pal:['#8a4a34','#58291c','#2e2a30'],plume:'#e6c15a'},
+  joan:{hp:300,w:13,h:52,s:15000,gold:0,name:'JOAN, THE MAID',rise:.55,duel:['dash','banner','orbs','wave','leap'],roar:'STAND WITH ME!',blood:'#ffe9a0'},
+  dracula:{hp:440,w:13,h:54,s:16000,gold:0,name:'THE COUNT WHO STAYED',duel:['bats','fade','orbs','bats','spikes','dash']},
+  steward:{hp:380,w:15,h:56,s:14000,gold:0,name:'THE STEWARD, WHO COUNTS THE GUESTS',duel:['bells','orbs','fade','call','spikes'],adds:['skel','knight'],pal:['#d8d0b8','#8f8872','#2e2a34'],plume:'#ffffff'},
+  v_king:{hp:190,w:14,h:52,s:9000,gold:0,crown:true,name:'THE KING YOU WERE',duel:['wave','leap','orbs','dash'],fig:{mel:7,head:0,body:3,feet:2,hands:2,cls:'prince'}},
+  v_free:{hp:190,w:14,h:52,s:9000,gold:0,name:'THE WANDERER YOU WERE',duel:['knives','volley','dash','leap'],fig:{mel:5,head:1,body:1,feet:3,hands:1,cls:'thief2'}},
+  v_black:{hp:230,w:14,h:54,s:12000,gold:0,crown:true,name:'THE TYRANT YOU WERE',duel:['dash','wave','spikes','fade','leap'],fig:{mel:8,head:2,body:3,feet:3,hands:3,cls:'black'}},
+  suit:{hp:480,w:17,h:58,s:30000,gold:0,name:'THE SUIT THAT WAITED',duel:['dash','wave','guard','spikes','fade','leap','orbs']},
+  miller:{hp:260,w:17,h:58,s:9000,gold:0,name:'THE MILLER WHO LOCKED HIMSELF IN',duel:['dash','leap','call','volley'],adds:['rat'],pal:['#e8e0d0','#b5ab98','#8a5f38']},
+  mother:{hp:300,w:14,h:52,s:12000,gold:0,name:'THE MOTHER OF THE BRIDE',duel:['leap','knives','dash','volley','wave'],roar:'NOT IN MY FAMILY!',fig:{skin:'marta',tool:'pan',mel:3}},
+
   troll:{hp:75,w:34,h:92,s:5000,gold:60,name:'GRUM, THE FOREST TROLL'},
   witch:{hp:100,w:15,h:52,s:6000,gold:70,fly:true,name:'THE BELL WITCH'},
   black:{hp:125,w:17,h:58,s:8000,gold:80,name:'THE BLACK KNIGHT'},
