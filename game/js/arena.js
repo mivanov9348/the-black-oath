@@ -26,18 +26,18 @@ const CROWD_MAX={archer:2,hunter:2,xbow:2,wizard:2,priest:2,ogre:2,garg:4,lancer
 const ARENA_BOSSES=['rook','troll','black','witch','harrow','vane','tomas_b','wyvern','aurelia','duke','dqkon','botev','kuker','joan','musashi','dracula','pip_b','dragon','mordren','shade'];
 const BOSS_EVERY=7200;
 let A=null; // the fight that is going on
-const arenaStage=()=>({id:'arena',name:'The Arena',label:'',theme:'castle',arena:true,len:W,ground:[[-120,W+120]],plats:[[85,242,110],[265,188,110],[445,242,110]],pace:.8,bpace:.9,hpx:.8,bosses:[]});
+const arenaStage=(place='old')=>({id:'arena',name:'The Arena',label:'',theme:'castle',arena:true,len:W,ground:[[-120,W+120]],plats:[[85,242,110],[265,188,110],[445,242,110]],pace:.8,bpace:.9,hpx:.8,bosses:[],...PLACES[place].stage}); // see places.js
 CAMPS.arena=[arenaStage()];
-function arenaStore(){return Object.assign({h:0,l:2,top:{}},store.get('arena'))}
+function arenaStore(){return Object.assign({h:0,l:2,p:0,top:{}},store.get('arena'))}
 function fighter(id){const F=FIGHTERS[id];return Object.assign(mkPlayer(),F.gear,{parry:F.parry||0,relics:(F.gear.relics||[]).slice(),skin:F.skin,tool:F.tool,power:F.power})}
-function startArena(id,lives){startFight([id],lives,'solo')}
+function startArena(id,lives,place){startFight([id],lives,'solo',place);A.sl=SAY[id].a}
 // mode: 'solo', 'coop' (two against the monsters, shared points) or 'duel' (one against the other)
-function startFight(ids,lives,mode){
-  const duel=mode==='duel';CAMPS.arena=[arenaStage()];
+function startFight(ids,lives,mode,place='old'){
+  const duel=mode==='duel';CAMPS.arena=[arenaStage(place)];
   G={camp:'arena',name:FIGHTERS[ids[0]].n,lv:0,score:0,kills:0,ps:ids.map(id=>Object.assign(fighter(id),{id,lives,mel:id==='black'?8:7,sharp:4,potions:duel?1:3})),letters:[],flags:{},seen:{}};
-  A={id:ids[0],mode,duel,lives,t:0,bosses:0,next:BOSS_EVERY,wait:50,heart:0,fx:[],last:''};
-  loadStage(0);
-  G.ps.forEach((p,i)=>Object.assign(p,{x:ids.length>1?(i?W-150:150):W/2,y:GY,face:i?-1:1,inv:120,hearts:p.maxH,arm:p.body,pick:'tri',bow:'tri',ar:12,chain:0,mult:1,topMult:1,bestChain:0,kills:0,landed:0,stun:0}));
+  A={id:ids[0],place,intro:0,n:0,mode,duel,lives,t:0,bosses:0,next:BOSS_EVERY,wait:50,heart:0,fx:[],last:''};
+  loadStage(0);placePlats();
+  G.ps.forEach((p,i)=>Object.assign(p,{x:ids.length>1?(i?W-150:150):W/2,y:GY,face:i?-1:1,inv:120,hearts:p.maxH,arm:p.body,pick:'tri',bow:'tri',ar:12,chain:0,mult:1,topMult:1,bestChain:0,kills:0,landed:0,stun:0,taunt:0,tcd:0,tn:0}));
   if(duel)for(const p of G.ps)ens.push({pl:p,t:'pl',k:'pl',x:p.x,y:p.y,vx:0,vy:0,w:7,h:36,face:1,hp:1,max:1,fl:0,kb:0,stun:0,at:0,age:0,st:''});
   setState('play');text(W/2,120,'FIGHT!','#ffd96b');sfx.roar();
 }
@@ -46,6 +46,7 @@ function updArena(p){
   A.t++;const s=A.t/60,m=s/60;
   L.pace=Math.min(1.35,.8+m*.06);L.hpx=.8+m*.42;L.bpace=Math.min(1.3,.9+A.bosses*.05);
   for(const q of G.ps)if(!q.out)arenaKeys(q);
+  placeStep();
   for(const f of A.fx)f.t--;A.fx=A.fx.filter(f=>f.t>0);
   if(A.duel){syncDuel();return}
   const two=G.ps.length>1;if(two){L.hpx*=1.3;p=pickOf(Math.random,alive().length?alive():G.ps)} // the next enemy comes for one of the two
@@ -55,7 +56,7 @@ function updArena(p){
   // everybody else
   const max=(boss?3:Math.min(13,4+s/22|0))+(two?2:0);
   if(--A.wait<=0){A.wait=Math.max(16,70-s/8)*rnd(.7,1.3)|0;if(ens.filter(e=>!e.boss&&!e.gone).length<max)arenaSpawn(p,s)}
-  for(const e of ens)if(!e.boss){e.x=clamp(e.x,-40,W+40);if(e.y>H+40)e.y=GY}
+  for(const e of ens)if(!e.boss){e.x=clamp(e.x,-40,W+40);if(e.y>H+40&&!L.planks)e.y=GY}
 }
 function arenaKeys(p){
   const {hit}=keysOf(p);
@@ -90,7 +91,7 @@ function arenaSpawn(p,s){
   const e=spawn(t,x,y);e.face=x<p.x?1:-1;if(k==='archer')e.cd=70;return e;
 }
 function arenaBossComes(p){
-  const t=pickOf(Math.random,ARENA_BOSSES.filter(b=>b!==A.last&&!G.ps.some(q=>q.id===b.replace('_b',''))));A.last=t;A.next=BOSS_EVERY;
+  const t=pickOf(Math.random,ARENA_BOSSES.filter(b=>b!==A.last&&!G.ps.some(q=>q.id===b.replace('_b',''))));A.last=t;A.next=BOSS_EVERY;A.bl=bossLine(t,p);
   const fly=EN[t].fly;boss=spawn(t,fly||p.x<W/2?W-80:80,fly?60:80);boss.boss=true;boss.face=boss.x<p.x?1:-1;boss.hp=boss.max=420*(1+.35*A.bosses)*(G.ps.length>1?1.6:1);boss.s=5000;boss.tm=60;bossIntro=110;sfx.roar();
 }
 // ── Points: every five enemies in a row without being hit raise the multiplier, up to ten
@@ -191,7 +192,7 @@ function arenaHud(){
   if(!A.duel)txt(boss?'':'Next boss: '+fmtTime(A.next+59),W/2,34,9.5,'#bdb6a8','center',false);
   if(p.out)txt('You are out. Your friend fights on.',W/2,60,13,'#ff9a8a');
   if(p.chain>0&&!A.duel){txt('×'+m,W-12,56,m>4?24:18,m>=10?'#ff8a3a':'#ffd96b','right');txt('Streak: '+p.chain,W-12,70,9.5,'#f3eee2','right',false);if(m<10){rect(W-62,75,50,3,'rgba(0,0,0,.6)');rect(W-62,75,50*(p.chain%5)/5,3,'#ffd96b')}}
-  if(A.t<900||tick%1800<1)txt('1-9 or X: weapon     C: bow     Y: '+FIGHTERS[p.id].y,402,H-7,10,'#ffe9a8');
+  if(A.t<900&&!A.intro)txt(A.t%600<420?'1-9 or X: weapon     C: bow     Y: '+FIGHTERS[p.id].y:'H: mock the enemy. It fills your rage, if nobody hits you',402,H-7,10,'#ffe9a8');
 }
 // ── The end of a fight and the ten best
 function arenaEnd(){
@@ -202,7 +203,7 @@ function arenaEnd(){
   if(A.lives!==Infinity&&r.s>0){const l=[...old,r].sort((a,b)=>b.s-a.s).slice(0,10);place=l.indexOf(r);s.top[A.id]=l;store.set('arena',s)}
   ui.arenaEnd={r,id:A.id,lives:A.lives,place,record,top:s.top[A.id]||[]};ui.aend={};bossIntro=0;boss=null;setState('arenaend');
 }
-function openArena(){const s=arenaStore();ui.arena={i:clamp(s.h,0,Object.keys(FIGHTERS).length-1),l:clamp(s.l,0,LIVES_CHOICE.length-1),step:0,s};setState('arena')}
+function openArena(){const s=arenaStore();ui.arena={i:clamp(s.h,0,Object.keys(FIGHTERS).length-1),l:clamp(s.l,0,LIVES_CHOICE.length-1),p:clamp(s.p,0,SURPRISE),step:0,s};setState('arena')}
 function topTable(l,x,y,gap,mark){
   ['Score','Time','Kills','Streak','Lives'].forEach((q,i)=>txt(q,x+[92,140,186,238,282][i],y,9.5,'#8d8790','right'));
   for(let i=0;i<10;i++){const r=l[i],yy=y+15+i*gap,c=i===mark?'#9dff8a':r?'#f3eee2':'#5d5962';txt(i+1+'.',x+20,yy,11,c,'right');
@@ -220,10 +221,13 @@ SCREENS.arena={
       if(ESC()){sfx.menu();openArenaMode();return}const o=u.i;
       if(LEFT())u.i=(u.i+n-1)%n;if(RIGHT())u.i=(u.i+1)%n;if(UP()||DOWN())u.i=rowMove(u.i,n);if(u.i!==o)sfx.menu();
       if(OK()&&stateT>5){sfx.pick();u.step=1}
+    }else if(u.step===2){
+      if(ESC()){sfx.menu();u.step=1;return}u.p=placeKeys(u.p);
+      if(OK()){const s=arenaStore();s.h=u.i;s.l=u.l;s.p=u.p;store.set('arena',s);startArena(ids[u.i],LIVES_CHOICE[u.l],placeOf(u.p))}
     }else{
       if(ESC()){sfx.menu();u.step=0;return}
       if(LEFT()){u.l=Math.max(0,u.l-1);sfx.menu()}if(RIGHT()){u.l=Math.min(LIVES_CHOICE.length-1,u.l+1);sfx.menu()}
-      if(OK()){const s=arenaStore();s.h=u.i;s.l=u.l;store.set('arena',s);startArena(ids[u.i],LIVES_CHOICE[u.l])}
+      if(OK()){sfx.pick();u.step=2}
     }
   },
   draw(){
@@ -232,16 +236,17 @@ SCREENS.arena={
       txt('THE ARENA',W/2,40,28,'#f0d48a');txt('Choose your fighter',W/2,58,11.5,'#d8d2c4','center',false);
       fighterGrid(i=>i===u.i?'#ffd96b':'');
       const b=(u.s.top[id]||[])[0];txt(F.n+'. '+F.d,W/2,296,12,'#f3eee2');txt('Y: '+F.y+'.'+(b?'     Best score: '+b.s:''),W/2,314,11.5,'#ffb04a','center',false);txt('Arrows: choose     Enter: next     Esc: back',W/2,340,11,'#bdb6a8');
+    }else if(u.step===2){txt('WHERE?',W/2,40,26,'#f0d48a');placeGrid(u.p);txt('Arrows: choose     Enter: fight     Esc: back',W/2,345,11,'#bdb6a8');
     }else{
       txt('HOW MANY LIVES?',W/2,46,26,'#f0d48a');
       LIVES_CHOICE.forEach((l,i)=>{const x=W/2+(i-2)*84,on=u.l===i;panel(x-34,60,68,48,on?'#ffd96b':'#4a4452');txt(livesName(l),x,93,l===Infinity?28:22,on?'#ffd96b':'#bdb6a8')});
       txt(LIVES_CHOICE[u.l]===Infinity?'Fight as long as you like. The score is not kept.':'When the last one is gone, the fight is over.',W/2,126,11.5,'#d9cfae','center',false);
       drawFighter(id,134,290,2.6);txt(F.n,140,308,13,'#ffd96b');panel(258,136,340,182,'#4a4452');txt('The ten best',428,153,12,'#f0d48a');topTable(u.s.top[id]||[],278,166,14.2,-1);
-      txt('Left / Right: choose     Enter: fight     Esc: back',W/2,342,11,'#bdb6a8');
+      txt('Left / Right: choose     Enter: next     Esc: back',W/2,342,11,'#bdb6a8');
     }
   }
 };
-const arenaEndMenu=()=>[['Fight again',()=>startArena(ui.arenaEnd.id,ui.arenaEnd.lives)],['Another fighter',openArena],['Main menu',toMenu]];
+const arenaEndMenu=()=>[['Fight again',()=>startArena(ui.arenaEnd.id,ui.arenaEnd.lives,placeOf(arenaStore().p))],['Another fighter',openArena],['Main menu',toMenu]];
 SCREENS.arenaend={
   step(){tick++;if(stateT>35){if(ESC())toMenu();else menuStep(ui.aend,arenaEndMenu())}},
   draw(){

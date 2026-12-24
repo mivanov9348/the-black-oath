@@ -180,19 +180,19 @@ SCREENS.trialend={
 const CONTROLS=[
   ['Left / Right','move'],['Up','jump, press twice to jump higher'],['Ctrl','crouch, with Up: drop down'],
   ['Q','quick strike'],['W','heavy strike, breaks shields'],['E','thrust forward'],['R','whirlwind, hits both sides'],['T','shoot the bow'],['Y','rage, when the bar is full'],['U','drink a healing potion'],
-  ['Enter','talk, choose, continue'],['1-9, X, C','in the Arena: change the weapon, the bow'],['Q in time','parry: stand calm, strike as the blow lands (once learned)'],['P or Esc','pause'],['Back + strike','turn around and hit at once'],['F11','full screen on or off']];
+  ['Enter','talk, choose, continue'],['1-9, X, C','in the Arena: change the weapon, the bow'],['H','in the Arena: mock the enemy. It fills your rage, if nobody hits you'],['Q in time','parry: stand calm, strike as the blow lands (once learned)'],['P or Esc','pause'],['Back + strike','turn around and hit at once'],['F11','full screen on or off']];
 function openControls(back){ui.back=back;setState('controls')}
 SCREENS.controls={
   step(){tick++;if(OK()||ESC()){sfx.menu();setState(ui.back)}},
   draw(){drawBG('forest',tick*.4);overlay(.62);txt('CONTROLS',W/2,46,26,'#f0d48a');
-    CONTROLS.forEach((c,i)=>{txt(c[0],W/2-62,68+i*16,12.5,'#ffd96b','right');txt(c[1],W/2-44,68+i*16,12.5,'#f3eee2','left',false)});
+    CONTROLS.forEach((c,i)=>{txt(c[0],W/2-62,66+i*15,12,'#ffd96b','right');txt(c[1],W/2-44,66+i*15,12,'#f3eee2','left',false)});
     txt('Strikes and arrows go upward by themselves when the enemy is above you.',W/2,322,10.5,'#bdb6a8','center',false);txt('Enter: back',W/2,344,11,'#ffd96b')}
 };
 // ── Pause
 const pauseMenu=()=>NET.role==='guest'?[['Resume',resumeGame],['Leave the game',lanLeave]]:L.arena?[['Resume',resumeGame],['Controls',()=>openControls('pause')],['Options',()=>{ui.opt={};ui.back='pause';setState('options')}],['End the fight',arenaEnd],[NET.role?'Leave the game':'Leave without a result',NET.role?lanLeave:toMenu]]:[['Resume',()=>setState('play')],['Controls',()=>openControls('pause')],['Letters ('+G.letters.length+' of '+Object.keys(LETTERS).length+')',()=>{ui.lett={};setState('letters')}],['Statistics',()=>openStats('pause')],['Options',()=>{ui.opt={};ui.back='pause';setState('options')}],[G.camp==='mission'?'Leave the mission':'Save and go to the main menu',G.camp==='mission'?()=>openBoard():toMenu]].filter(q=>!['run','mission'].includes(G.camp)||!q[0].startsWith('Letters'));
 SCREENS.pause={
   step(){ui.pause=stateT===1?{}:ui.pause||{};if(stateT>1&&(ESC()||hit.KeyP)){resumeGame();return}menuStep(ui.pause,pauseMenu())},
-  draw(){drawPlay();overlay(.68);txt('PAUSED',W/2,108,34,'#ffd96b');relicRow(W/2,322);menuDraw(ui.pause||{},pauseMenu(),148,25);txt(L.arena?'1-9 or X: weapon     C: bow':G.camp==='mission'?'A mission starts from the beginning when you leave it.':'The game is saved at the start of every stage.',W/2,300,10.5,'#bdb6a8','center',false)}
+  draw(){drawPlay();overlay(.68);txt('PAUSED',W/2,108,34,'#ffd96b');relicRow(W/2,322);menuDraw(ui.pause||{},pauseMenu(),148,25);txt(L.arena?'1-9 or X: weapon     C: bow     H: mock the enemy':G.camp==='mission'?'A mission starts from the beginning when you leave it.':'The game is saved at the start of every stage.',W/2,300,10.5,'#bdb6a8','center',false)}
 };
 // ── Letters
 SCREENS.letters={
@@ -432,9 +432,9 @@ SCREENS.over={
 // ── The game itself
 SCREENS.play={step(){if(hit.KeyP||hit.Escape)pauseGame();else if(NET.role)lanPlay();else updPlay()},draw(){drawPlay()}};
 function drawPlay(noHud){
-  drawBG(L.theme,cam);if(L.arena)drawStands();
+  drawBG(L.theme,cam);if(L.stands)drawStands();
   g.save();g.translate(-cam+(shake?rnd(-shake,shake)*.5:0),shake?rnd(-shake,shake)*.5:0);
-  drawWorld();for(const n of npcs)if(n.x>cam-80&&n.x<cam+W+80)drawNpc(n);
+  drawWorld();if(L.arena)drawPlaceBack();for(const n of npcs)if(n.x>cam-80&&n.x<cam+W+80)drawNpc(n);
   for(const q of stains)if(q.x>cam-10&&q.x<cam+W+10){g.globalAlpha=.8;g.fillStyle=q.c;g.beginPath();g.ellipse(q.x,q.y+1.2,q.w,1.5,0,0,TAU);g.fill()}g.globalAlpha=1;
   for(const d of doors)drawDoor(d);
   if(L.town||L.bosses&&!L.bosses.length&&!L.arena)drawSign(L.len-52);
@@ -446,12 +446,12 @@ function drawPlay(noHud){
   for(const p of G.ps)if(p.fal&&hasFalcon(p)&&!L.town&&!p.dead&&!p.out)drawFalcon(p.fal,p.face);
   if(L.arena&&A)drawArenaFx();
   for(const s of shots)drawShot(s);for(const b of bad)drawBad(b);
-  for(const q of parts){g.globalAlpha=clamp(q.t/q.m*1.4,0,1);circ(q.x,q.y,q.r,q.c)}g.globalAlpha=1;
+  for(const q of parts){g.globalAlpha=clamp(q.t/q.m*1.4,0,1);circ(q.x,q.y,q.r,q.c)}g.globalAlpha=1;if(L.arena)drawPlaceFront();
   for(const q of texts){g.globalAlpha=clamp(q.t/25,0,1);txt(q.s,clamp(q.x,cam+90,cam+W-90),q.y,11,q.c)}g.globalAlpha=1;
   const n=state==='play'&&nearNpc();if(n)txt('Enter: talk to '+n.d.name,clamp(n.x,cam+90,cam+W-90),n.y-(n.d.look.stall?92:56),11,'#ffe9a8');
   if(state==='play'&&!n){const d=nearDoor(),r=nearRelic();if(d)txt('Enter: go inside',clamp(d.x,cam+90,cam+W-90),d.y-48,11,'#ffe9a8');
     if(r){const q=RELICS[r.id];txt(q.n,r.x,r.y-46,13,q.c);txt(q.d,clamp(r.x,150,W-150),r.y-31,10.5,'#f3eee2','center',false);txt('Enter: take it'+(r.cost?' for one heart':''),r.x,r.y-18,10.5,'#ffe9a8')}}
-  g.restore();if(!noHud)hud();
+  g.restore();if(!noHud){hud();if(L.arena&&A)drawWords()}
 }
 // Elena follows the hero as a small light
 function drawWisp(){const p=G.ps[0];if(p.dead||p.out)return;const x=p.x-p.face*24+Math.sin(tick*.05)*5,y=p.y-46+Math.sin(tick*.08)*4;circ(x,y,9,'rgba(170,220,255,.18)');circ(x,y,4.5,'rgba(200,235,255,.5)');circ(x,y,2,'#fff')}

@@ -79,6 +79,7 @@ function updFalcon(p){
 }
 
 function updPlay(){
+  if(L.arena&&A.intro>0){introStep();return}
   if(freeze>0){freeze--;frozen=true;return}
   tick++;music(!!boss&&!clearT);G.lt++;addStat('t');if(tick%1800===0&&G.stats)saveStats();
   const p=G.ps[0];

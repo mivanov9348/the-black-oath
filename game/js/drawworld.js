@@ -65,6 +65,7 @@ function drawWorld(){
   for(const p of plats){
     if(p.x>cam+W||p.x+p.w<cam)continue;
     const a=Math.max(p.x,cam-20),b=Math.min(p.x+p.w,cam+W+20);
+    if(p.plank){drawPlank(p);continue}
     if(p.gr){
       rect(a,GY,b-a,H-GY,T.soil);
       for(let i=Math.floor(a/32);i*32<b;i++)for(let r=0;r<2;r++){const x=i*32+(r%2)*16;if(x>a&&x+28<b)rect(x,GY+14+r*22,28,18,hash(i*3+r)>.5?T.soil2:'rgba(255,255,255,.035)')}

@@ -18,8 +18,9 @@ function hurtPlayer(p,pit,src){
   if(!pit&&parried(p,src))return true;
   if(!pit&&boss&&EN[boss.t].endless&&p.hearts<=1&&p.arm<=0){p.inv=70;p.vy=-3;sfx.hurt();return} // this fight does not end by falling
   // with a single life a fall costs two hearts, not the whole run
-  if(pit&&(clearT||G.camp==='run'&&p.hearts>2)){if(!clearT){p.hearts-=2;addStat('taken')}sfx.hurt();shake=6;Object.assign(p,{x:safeX(),y:40,vx:0,vy:0,on:false,atk:null,inv:110});return}
-  shake=Math.max(shake,6);addStat('taken');if(L.arena){arenaHit(p);p.inv=Math.max(p.inv,1)}
+  if(pit&&L.arena){splash(p.x);if(p.taunt>0)p.taunt=0;arenaHit(p)}
+  if(pit&&(clearT||(G.camp==='run'||L.arena)&&p.hearts>2)){if(!clearT){p.hearts-=2;addStat('taken')}sfx.hurt();shake=6;Object.assign(p,{x:safeX(),y:40,vx:0,vy:0,on:false,atk:null,inv:110});return}
+  shake=Math.max(shake,6);addStat('taken');if(L.arena){arenaHit(p);p.inv=Math.max(p.inv,1);if(p.taunt>0)tauntBroken(p)}
   if(!pit&&p.arm>0){p.arm--;sfx.clang();burst(p.x,p.y-20,14,['#cdd6e0','#7f8b9b','#fff'],3);text(p.x,p.y-46,p.arm?'Armour hit':'Armour broken!','#cdd6e0')}
   else{p.hearts=pit?0:p.hearts-1;sfx.hurt();bleed(p.x,p.y-20,-p.face,16)}
   if(rel(p,'thorn')&&!pit&&!(L.arena&&A.duel&&Math.random()<.65)){const was=actor;actor=p;for(const e of ens.slice())if(!e.gone&&!e.hidden&&!own(e)&&Math.abs(e.x-p.x)<70&&Math.abs(e.y-p.y)<60){damage(e,bladeDmg(p)*2,'fire',Math.sign(e.x-p.x)||1,0);burst(e.x,e.y-18,6,['#7fd069','#fff'],3)}actor=was}
@@ -40,14 +41,15 @@ function updPlayer(p){
     }
     return;
   }
-  let k=input(p);if(p.stun>0){p.stun--;k={atk:{}}}
+  let k=input(p);if(p.tcd>0)p.tcd--;if(L.arena&&keysOf(p).hit.KeyH)startTaunt(p);if(p.taunt>0){tauntStep(p);k={atk:{}}}
+  if(p.stun>0){p.stun--;k={atk:{}}}
   const dx=(k.r?1:0)-(k.l?1:0);
   p.crouch=p.on&&k.d;
   if(dx&&(!p.atk||p.atk.f<6&&p.atk.k!=='y'))p.face=dx; // a strike that has just begun still turns
   p.calm=p.atk?0:p.calm+1;if(p.bats>0){p.bats--;p.inv=Math.max(p.inv,8)}
   const slow=p.on&&p.atk&&p.atk.k!=='q'&&p.atk.k!=='r',sp=p.crouch?.9:slow?.6:2.25*(1+.04*p.feet+.1*rel(p,'swift'));
   p.vx+=(dx*sp-p.vx)*(L.ice&&p.on?.09:.35);
-  if(keysOf(p).hit.KeyU)drinkPotion(p);
+  if(keysOf(p).hit.KeyU&&!p.taunt)drinkPotion(p);
   updAttack(p,k);
   if(p.on)p.dj=1+rel(p,'feather');p.coy=p.on?6:p.coy-1;if(p.flip>0)p.flip--;
   if(k.jump){

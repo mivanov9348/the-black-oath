@@ -2,13 +2,13 @@
 // ───────── Two players in the Arena over the local network ─────────
 // The whole fight is counted on the computer of the host. The friend (guest) sends keys and receives pictures of the fight.
 // The network itself is in game/lan.js. Messages: {a:name,...}, see HOST_GETS and GUEST_GETS.
-const NET={role:null,me:0,name:'Friend',v:'',ips:[],found:[],set:{mode:'coop',l:1},pick:[],wins:[0,0],ev:[],rec:false,depth:0,sent:'',note:''};
+const NET={role:null,me:0,name:'Friend',v:'',ips:[],found:[],set:{mode:'coop',l:1,p:0},pick:[],wins:[0,0],ev:[],rec:false,depth:0,sent:'',note:''};
 const hasLan=()=>!!window.lan;
 const net_=(c,a,b)=>{if(hasLan())window.lan.cmd(c,a,b)};
 const tell=(o,drop)=>net_('send',JSON.stringify(o),!!drop);
 const me=()=>G.ps[NET.role==='guest'?1:0]||G.ps[0];
 const lanName=()=>store.get('name')||'Player';
-const LAN_KEYS=new Set([...Object.values(KEYS).flat(),...[...ATTACKS,'u','x','c'].map(c=>'Key'+c.toUpperCase()),...[1,2,3,4,5,6,7,8,9].flatMap(i=>['Digit'+i,'Numpad'+i])]);
+const LAN_KEYS=new Set([...Object.values(KEYS).flat(),'Enter','Space',...[...ATTACKS,'u','x','c','h'].map(c=>'Key'+c.toUpperCase()),...[1,2,3,4,5,6,7,8,9].flatMap(i=>['Digit'+i,'Numpad'+i])]);
 function lanStop(){if(NET.role||['lanjoin','lanhost'].includes(state))net_('stop');NET.role=null;NET.ev=[];NET.rec=false}
 function lanLeave(){lanStop();openArenaMode()}
 
@@ -40,23 +40,25 @@ function lanPlay(){
   }else{
     const k=Object.keys(K).filter(c=>K[c]&&LAN_KEYS.has(c)),h=Object.keys(hit).filter(c=>LAN_KEYS.has(c)),q=k.join();
     if(h.length||q!==NET.sent){NET.sent=q;tell({a:'k',k,h})}
-    tick++;music(!!boss);updParts();
+    tick++;music(!!boss);placePlats();updParts();
     for(const s of shots)if(s.k==='fire'&&tick%2===0)parts.push({x:s.x,y:s.y,vx:0,vy:-.3,g:0,t:12,m:12,r:3,c:'#ff7a2a'});
   }
 }
 function pauseGame(){if(NET.role==='guest'){for(const k in K)K[k]=0;NET.sent='';tell({a:'k',k:[],h:[]})}setState('pause');if(NET.role)tell({a:'pause'})}
 function resumeGame(){if(NET.role==='guest'){tell({a:'resume'});return}setState('play');if(NET.role)tell({a:'resume'})}
 function lanStart(){
-  const ids=Object.keys(FIGHTERS),l=NET.pick.map(q=>ids[q.i]);tell({a:'start',ids:l,mode:NET.set.mode,l:NET.set.l});
-  lanFight(l,NET.set);G.ps[1].rc={K:{},hit:{}};
+  const ids=Object.keys(FIGHTERS),l=NET.pick.map(q=>ids[q.i]),place=placeOf(NET.set.p),n=Math.random()*1000|0;tell({a:'start',ids:l,mode:NET.set.mode,l:NET.set.l,place,n});
+  lanFight(l,NET.set,place,n);G.ps[1].rc={K:{},hit:{}};
 }
-function lanFight(ids,set){startFight(ids,LIVES_CHOICE[set.l],set.mode);NET.sent='';NET.ev=[]}
+function lanFight(ids,set,place,n){startFight(ids,LIVES_CHOICE[set.l],set.mode,place);NET.sent='';NET.ev=[];if(A.duel){A.intro=INTRO;A.n=n;texts=[]}} // first the words, then the swords
 function lanEnd(){
   const out=G.ps.map(p=>p.out),win=A.duel&&out[0]!==out[1]?out.indexOf(false):-1;if(win>=0)NET.wins[win]++;
   const r={mode:A.mode,s:G.score,t:A.t,b:A.bosses,win,wins:NET.wins.slice(),p:G.ps.map(p=>({id:p.id,k:p.kills,c:p.bestChain,h:p.landed,l:p.lives===Infinity?-1:p.lives}))};
   tell({a:'end',r});showLanEnd(r);
 }
-function showLanEnd(r){NET.wins=r.wins;ui.lanEnd=r;ui.lend={};boss=null;bossIntro=0;NET.rec=false;setState('lanend')}
+function showLanEnd(r){
+  const mine=NET.role==='guest'?1:0;if(r.mode==='duel'&&(r.win===0||r.win===1)&&G.ps.length>1)keepDuel(NET.name,G.ps[mine].id,G.ps[1-mine].id,r.win===mine);
+  NET.wins=r.wins;ui.lanEnd=r;ui.lend={};boss=null;bossIntro=0;NET.rec=false;setState('lanend')}
 
 // ── Messages
 const num=(v,a,b)=>clamp(Math.round(+v)||0,a,b),nFighters=()=>Object.keys(FIGHTERS).length;
@@ -67,10 +69,10 @@ const HOST_GETS={ // from the guest
   pick(m){if(state==='lanpick')NET.pick[1]={i:num(m.i,0,nFighters()-1),r:!!m.r}}
 };
 const GUEST_GETS={ // from the host
-  set(m){NET.set={mode:m.mode==='duel'?'duel':'coop',l:num(m.l,0,LIVES_CHOICE.length-1)};if(state!=='lansetup')setState('lansetup')},
+  set(m){NET.set={mode:m.mode==='duel'?'duel':'coop',l:num(m.l,0,LIVES_CHOICE.length-1),p:num(m.p,0,SURPRISE)};const at=m.at==='lanplace'?m.at:'lansetup';if(state!==at)setState(at)},
   choose(){openPick()},
   pick(m){if(NET.pick[0])NET.pick[0]={i:num(m.i,0,nFighters()-1),r:!!m.r}},
-  start(m){if(m.ids.length===2&&m.ids.every(k=>Object.hasOwn(FIGHTERS,k)))lanFight(m.ids,{mode:m.mode==='duel'?'duel':'coop',l:num(m.l,0,LIVES_CHOICE.length-1)})},
+  start(m){if(m.ids.length===2&&m.ids.every(k=>Object.hasOwn(FIGHTERS,k))&&Object.hasOwn(PLACES,m.place))lanFight(m.ids,{mode:m.mode==='duel'?'duel':'coop',l:num(m.l,0,LIVES_CHOICE.length-1)},m.place,num(m.n,0,1000))},
   s(m){if(state==='play'||state==='pause')showPicture(m)},
   e(m){if(state==='play')for(const [n,...a] of m.l)if(Object.hasOwn(REPEAT,n))REPEAT[n](...a)},
   pause(){if(state==='play')setState('pause')},
@@ -81,7 +83,7 @@ const LAN_GETS={
   info(d){NET.v=d.v;NET.ips=d.ips},hosting(){NET.open=true},note(d){NET.note=d},
   found(d){NET.found=d;if(ui.join&&ui.join.i>d.length)ui.join.i=d.length},
   error(d){NET.note=d;NET.busy=false;if(state==='lanhost')NET.open=false},
-  open(d){NET.role=state==='lanhost'?'host':'guest';NET.name=d.name;NET.busy=false;NET.wins=[0,0];NET.note='';NET.set={mode:'coop',l:1};sfx.pick();openSetup()},
+  open(d){NET.role=state==='lanhost'?'host':'guest';NET.name=d.name;NET.busy=false;NET.wins=[0,0];NET.note='';NET.set={mode:'coop',l:1,p:clamp(arenaStore().p,0,SURPRISE)};sfx.pick();openSetup()},
   closed(d){if(!NET.role)return;NET.role=null;NET.rec=false;NET.note=d||'The connection was lost.';setState('lanlost')},
   msg(d){if(!NET.role)return;try{const m=JSON.parse(d),T=NET.role==='host'?HOST_GETS:GUEST_GETS;if(Object.hasOwn(T,m.a))T[m.a](m)}catch(e){console.warn('LAN message: '+e.message);lanStop();NET.note='The connection was broken.';setState('lanlost')}}
 };
@@ -91,10 +93,10 @@ if(hasLan())window.lan.on((t,d)=>{if(LAN_GETS[t])LAN_GETS[t](d)});
 function openArenaMode(){NET.note='';ui.amode=ui.amode||{};setState('arenamode')}
 const MODES=()=>[['Play alone',openArena,'Endless waves, bosses and your ten best scores.'],
   ['Host a LAN game',()=>{NET.open=false;NET.note='';setState('lanhost');net_('host',lanName())},'You wait here, a friend on the same internet joins you.',!hasLan()],
-  ['Join a LAN game',()=>{NET.found=[];NET.note='';NET.busy=false;ui.join={i:0,v:store.get('lanip')||''};typed='';setState('lanjoin');net_('search')},'Your friend is already waiting for you.',!hasLan()],['Back',toMenu,'']];
+  ['Join a LAN game',()=>{NET.found=[];NET.note='';NET.busy=false;ui.join={i:0,v:store.get('lanip')||''};typed='';setState('lanjoin');net_('search')},'Your friend is already waiting for you.',!hasLan()],['Duel records',openRivals,'Every duel against every friend, for all time.'],['Back',toMenu,'']];
 SCREENS.arenamode={
   step(){tick++;if(ESC()){sfx.menu();toMenu();return}menuStep(ui.amode,MODES().map(q=>[q[0],q[1],q[3]]))},
-  draw(){menuBack(.6);txt('THE ARENA',W/2,86,32,'#f0d48a');const l=MODES();menuDraw(ui.amode,l.map(q=>[q[0],0,q[3]]),148,32,19);txt(l[ui.amode.i||0][2],W/2,306,12.5,'#d9cfae','center',false)}
+  draw(){menuBack(.6);txt('THE ARENA',W/2,86,32,'#f0d48a');const l=MODES();menuDraw(ui.amode,l.map(q=>[q[0],0,q[3]]),142,30,19);txt(l[ui.amode.i||0][2],W/2,306,12.5,'#d9cfae','center',false)}
 };
 SCREENS.lanhost={
   step(){tick++;if(ESC()){sfx.menu();lanLeave()}},
@@ -123,7 +125,17 @@ SCREENS.lanjoin={
     txt('Up / Down: choose     Enter: join     Esc: back',W/2,330,12,'#bdb6a8');
   }
 };
-function openSetup(){ui.lset={row:0};setState('lansetup');if(NET.role==='host')tell({a:'set',...NET.set})}
+const tellSet=()=>{if(NET.role==='host')tell({a:'set',...NET.set,at:state})};
+function openSetup(){ui.lset={row:0};setState('lansetup');tellSet()}
+function openPlace(){setState('lanplace');tellSet()}
+const everLine=()=>{const r=rival(NET.name);return'You  '+r.w+' : '+r.l+'  '+NET.name};
+SCREENS.lanplace={
+  step(){
+    tick++;const s=NET.set,o=s.p;if(ESC()){sfx.menu();if(NET.role==='host')openSetup();else lanLeave();return}if(NET.role!=='host')return;
+    s.p=placeKeys(s.p);if(o!==s.p)tellSet();if(OK()&&stateT>8){sfx.pick();const q=arenaStore();q.p=s.p;store.set('arena',q);tell({a:'choose'});openPick()}
+  },
+  draw(){const host=NET.role==='host';menuBack(.66);txt('WHERE?',W/2,40,26,'#f0d48a');placeGrid(NET.set.p);txt(host?'Arrows: choose     Enter: choose fighters     Esc: back':NET.name+' is choosing the place...     Esc: leave',W/2,345,11,'#bdb6a8')}
+};
 function openPick(){const s=arenaStore();NET.pick=[{i:0,r:false},{i:1,r:false}];const q=NET.pick[NET.role==='guest'?1:0];q.i=num(s.h,0,nFighters()-1);setState('lanpick');tell({a:'pick',...q})}
 SCREENS.lansetup={
   step(){
@@ -131,22 +143,23 @@ SCREENS.lansetup={
     const s=NET.set,u=ui.lset,was=s.mode+s.l;if(UP()||DOWN()){u.row^=1;sfx.menu()}
     const max=s.mode==='duel'?3:4;
     if(LEFT()||RIGHT()){if(u.row)s.l=clamp(s.l+(RIGHT()?1:-1),0,max);else{s.mode=s.mode==='duel'?'coop':'duel';if(s.mode==='duel')s.l=Math.min(s.l,3)}}
-    if(was!==s.mode+s.l){sfx.menu();tell({a:'set',...s})}
-    if(OK()&&stateT>8){sfx.pick();tell({a:'choose'});openPick()}
+    if(was!==s.mode+s.l){sfx.menu();tellSet()}
+    if(OK()&&stateT>8){sfx.pick();openPlace()}
   },
   draw(){
     const s=NET.set,host=NET.role==='host',u=ui.lset;menuBack(.62);txt(host?NET.name+' is here!':'You joined '+NET.name+'!',W/2,50,24,'#f0d48a');
     [['coop','Together','Both of you against the monsters'],['duel','Duel','One against the other']].forEach(([k,n,d],i)=>{const x=W/2+(i?142:-142),on=s.mode===k;panel(x-132,76,264,84,on?'#ffd96b':'#4a4452');txt(n,x,114,22,on?'#ffd96b':'#8d8790');txt(d,x,138,11.5,on?'#f3eee2':'#7d7886','center',false)});
     txt('Lives for each',W/2,190,14,'#d9cfae');const c=LIVES_CHOICE.slice(0,s.mode==='duel'?4:5);
     c.forEach((l,i)=>{const x=W/2+(i-(c.length-1)/2)*74,on=s.l===i;panel(x-30,202,60,44,on?'#ffd96b':'#4a4452');txt(livesName(l),x,232,l===Infinity?26:20,on?'#ffd96b':'#8d8790')});
-    if(host){txt('▸',u.row?W/2-(c.length*37)-14:26,u.row?232:124,20,'#ffd96b');txt('Up / Down: row     Left / Right: change     Enter: choose fighters     Esc: leave',W/2,300,11.5,'#bdb6a8')}
-    else txt(NET.name+' is choosing the fight...     Esc: leave',W/2,300,12.5,'#bdb6a8');
+    if(s.mode==='duel'){const r=rival(NET.name);txt(r.w+r.l?'All your duels:  '+everLine():'Your first duel with '+NET.name,W/2,274,14,'#ffd96b')}
+    if(host){txt('▸',u.row?W/2-(c.length*37)-14:26,u.row?232:124,20,'#ffd96b');txt('Up / Down: row     Left / Right: change     Enter: next     Esc: leave',W/2,306,11.5,'#bdb6a8')}
+    else txt(NET.name+' is choosing the fight...     Esc: leave',W/2,306,12.5,'#bdb6a8');
   }
 };
 SCREENS.lanpick={
   step(){
     tick++;const mine=NET.role==='guest'?1:0,q=NET.pick[mine],n=nFighters(),was=q.i+' '+q.r;
-    if(ESC()){sfx.menu();if(q.r)q.r=false;else if(mine){lanLeave();return}else{openSetup();return}}
+    if(ESC()){sfx.menu();if(q.r)q.r=false;else if(mine){lanLeave();return}else{openPlace();return}}
     if(!q.r){if(LEFT())q.i=(q.i+n-1)%n;if(RIGHT())q.i=(q.i+1)%n;if(UP()||DOWN())q.i=rowMove(q.i,n);if(OK()&&stateT>8){q.r=true;sfx.pick();const s=arenaStore();s.h=q.i;store.set('arena',s)}}
     if(was!==q.i+' '+q.r){if(!q.r)sfx.menu();tell({a:'pick',...q})}
     if(!mine&&NET.pick.every(q=>q.r))lanStart();
@@ -175,7 +188,7 @@ SCREENS.lanend={
   draw(){
     const r=ui.lanEnd,mine=NET.role==='guest'?1:0,duel=r.mode==='duel',won=r.win===mine;drawBG('castle',0);drawStands();overlay(.72);
     txt(duel?(r.win<0?'NOBODY WON':won?'YOU WIN!':NET.name.toUpperCase()+' WINS!'):'THE FIGHT IS OVER',W/2,52,32,duel&&won?'#9dff8a':'#ffd96b');
-    if(duel)txt('Duels won:  You '+r.wins[mine]+'  :  '+r.wins[1-mine]+' '+NET.name,W/2,78,14,'#f3eee2');else txt(r.s+' points together',W/2,80,20,'#ffd96b');
+    if(duel)txt('Today  '+r.wins[mine]+' : '+r.wins[1-mine]+'          For all time:  '+everLine(),W/2,78,14,'#f3eee2');else txt(r.s+' points together',W/2,80,20,'#ffd96b');
     txt('Time: '+fmtTime(r.t)+(duel?'':'     Bosses defeated: '+r.b),W/2,98,11.5,'#d8d2c4','center',false);
     [mine,1-mine].forEach((k,i)=>{const p=r.p[k],x=W/2+(i?150:-150),c=i?FRIEND:'#ffd96b';panel(x-138,110,276,132,i?'#4a6a9a':'#ffd96b');drawFighter(p.id,x-84,222,1.9);txt(i?NET.name:'You',x+44,136,15,c);
       (duel?[['Hits landed',p.h],['Best combo',p.c],['Lives left',livesName(p.l<0?Infinity:p.l)]]:[['Enemies',p.k],['Longest streak',p.c]]).forEach((q,j)=>{txt(q[0],x-22,164+j*22,12,'#d9cfae','left',false);txt(q[1]+'',x+122,164+j*22,13,'#fff','right')})});

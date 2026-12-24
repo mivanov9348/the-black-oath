@@ -9,6 +9,7 @@ A medieval side-scrolling action game for Windows. You start as a boy in a shirt
 - **The Notice Board**: fifteen short missions for heroes who have finished their story
 - **Trials of the Oath**: six floors that change every time, one life, relics to collect and things to unlock
 - **The Arena**: pick one of fifteen fighters, even a boss or Marta with her pan, pick your lives, and fight endless waves for points
+- **Five arenas to choose from**: a bridge with breaking planks, a burning village, a hall where the candles go out, a frozen lake and the old arena. Fighters talk before a duel, mock each other, and the game remembers every duel against every friend
 - **LAN**: in the Arena two players on the same network can fight together or against each other
 - **Statistics** for every level, every story and all time, and a chronicle of the lives you have finished
 - Blood can be switched off in Options

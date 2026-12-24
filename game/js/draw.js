@@ -42,7 +42,8 @@ const HERO_CLS={ // cape, plume, shirt, hair
 };
 const SKIN='#ecc19a';
 function drawHero(p){
-  if(p.out||p.dead||(p.inv>0&&!(p.bats>0)&&(tick>>2)%2&&state==='play'))return;
+  if(p.out||p.dead||(p.inv>0&&!(p.bats>0)&&(tick>>2)%2&&state==='play'&&!(L.arena&&A&&A.intro>0)))return;
+  if(p.taunt>0){const s=p.taunt;g.save();g.translate(p.x,p.y-Math.abs(Math.sin(s*.25))*7);g.rotate(Math.sin(s*.25)*.16);g.translate(-p.x,-p.y);drawHero({...p,taunt:0,face:(s>>4)%2?p.face:-p.face});g.restore();return} // a mocking dance
   if(p.skin){drawSkin(p);return}
   const V=HERO_CLS[p.cls]||HERO_CLS.boy,M=HERO_LOOK[V.dark?'dark':'steel'],[ba,bd]=M[p.body]||V.shirt,sleeve=p.body>1?ba:V.shirt[0];
   const la=p.body>1?ba:'#6a5540',ld=p.body>1?bd:'#4a3a2c',[fa,fd]=M[p.feet]||[SKIN,'#c99a74'],ha=(M[p.hands]||[SKIN])[0];
