@@ -34,6 +34,8 @@ const HERO_CLS={ // cape, plume, shirt, hair
   prince:{cape:'#2f5fa8',pl:'#ffe08a',shirt:['#e8e4da','#b5b0a4'],hair:'#8a5a34',gold:true},
   black:{cape:'#5a1020',pl:'#e2485a',shirt:['#4a4048','#2e262c'],hair:'#3a2a24',dark:true},
   thief:{cape:'#3a3a2c',pl:'#6f7a4a',shirt:['#6b5a3e','#463a28'],hair:'#2a1c14',mask:true},
+  rebel:{cape:'#c0392b',pl:'#f0d48a',shirt:['#c9b48a','#93805a'],hair:'#2f2018'},
+  pipdark:{cape:'#2c3a24',pl:'#c9762e',shirt:['#4a4048','#2e262c'],hair:'#a05a24',dark:true},
   pip:{cape:'#5a7d3a',pl:'#c9762e',shirt:['#7a9a5a','#55703c'],hair:'#c9762e'}
 };
 const SKIN='#ecc19a';
@@ -196,11 +198,12 @@ function drawRat(e){
   line('#4a3c30',2,-5,-3,-5-s,0);line('#4a3c30',2,5,-3,5+s,0);
   g.fillStyle='#6d5a4a';g.beginPath();g.ellipse(-1,-6,9,5,0,0,TAU);g.fill();poly('#6d5a4a',5,-10,14,-5,6,-2);circ(5,-10.5,2.4,'#8a6a5e');circ(9,-6.6,.9,'#ff3a2a');circ(14,-5,1,'#c98a8a');
 }
+const goldCrown=(y=0)=>{poly('#e6c15a',-6,-39+y,-7,-47+y,-3,-43+y,0,-49+y,3,-43+y,7,-47+y,6,-39+y);circ(0,-41.5+y,1.2,'#c0303a')};
 // Bosses of the 'duel' kind: a big knight, or a figure dressed like the hero
 function drawDuel(e){
   const D=EN[e.t];if(!D.fig){g.scale(1.45,1.45);drawKnight(Object.assign(Object.create(e),{pal:D.pal,crown:D.crown,plume:D.plume}),true);return}
   const s=e.st,k=s==='dash'?{k:'e',f:8}:s==='wind'?{k:'w',f:6}:s==='air'?{k:'w',f:16}:s==='wave'||s==='knives'||s==='volley'?{k:'q',f:4+(e.tm%20<8?4:0)}:null;
-  g.scale(1.28,1.28);drawHero(Object.assign(mkPlayer(),D.fig,{x:0,y:0,face:1,on:e.on,inv:0,vx:e.vx,ph:e.ph,atk:k,crouch:s==='tired'}));
+  g.scale(1.28,1.28);drawHero(Object.assign(mkPlayer(),D.fig,{x:0,y:0,face:1,on:e.on,inv:0,vx:e.vx,ph:e.ph,atk:k,crouch:s==='tired'}));if(D.crown)goldCrown(s==='tired'?12:0);
 }
 // Pictures of extra enemies and bosses: DRAW.id = function(e), origin at the feet, facing right
 const DRAW={wyvern:e=>drawDragon(e),rat:drawRat,
@@ -234,6 +237,25 @@ DRAW.dqkon=e=>{
   const shoot=s==='volley'||s==='knives';
   g.save();g.translate(-1,-24);g.rotate(shoot?0:.75);line(D,3.6,0,0,8,1);circ(8.6,1,2,S);rect(8,-1.4,11,2.2,'#6b4526');line('#3a2516',1.6,16,-6,18.4,-.3,16,5.4);line('#eee',.5,16,-6,11,-.3,16,5.4);g.restore();
   g.save();g.translate(2.6,-24);g.rotate(s==='wind'?-1.9:s==='dash'?.05:air?.7:s==='tired'?1.2:shoot?1:-.35+Math.sin((e.ph||0)*2)*.15);line(U,3.8,0,0,8,0);rect(6,-2,2,4,CORD);circ(9,0,2.1,S);rect(10,-2.6,1.5,5.2,'#e6c15a');poly('#eef3f8',11.5,-1.5,21,-.9,25,.3,21,1.1,11.5,1.5);line('#aeb9c6',.6,12,.2,23,.2);g.restore();
+  g.restore();
+};
+// The Kuker: a shaggy fur coat, a tall mask with horns, a red tongue and tassels, a belt of heavy bells
+DRAW.kuker=e=>{
+  const s=e.st||'idle',mv=Math.abs(e.vx||0)>.1,ph=e.ph||0,w=Math.sin(tick*.14)*1.6,j=mv||s==='dance'||s==='bells'?Math.sin(tick*.6)*2:Math.sin(tick*.08)*.6;
+  g.save();if(!e.bare)g.scale(1.35,1.35);if(s==='tired')g.translate(0,3);
+  legs(ph,mv,'#7a6a55','#5a4c3c',12,-12,'#3a2a1c','#2a1e14');
+  poly('#5e5040',-9,-29,8,-29,11,-7,-11,-7);poly('#4a3e30',-9,-29,-3,-29,-4,-7,-11,-7);
+  for(let r=0;r<4;r++)for(let i=0;i<6;i++){const x=-9.5-r*.4+i*(3.7+r*.15),y=-27+r*5.4;poly(['#8a7862','#a08c72','#6e5e4a'][(i+r)%3],x,y,x+4,y,x+2+w*.35+j*.2,y+8)}
+  for(let i=0;i<4;i++){const x=-7.5+i*5,b=j*((i%2)*2-1);poly('#8a6420',x-2.8+b*.4,-7,x-1.6,-13,x+1.6,-13,x+2.8+b*.4,-7);poly('#d8a840',x-2.8+b*.4,-7,x-1.6,-13,x,-13,x-.6,-7);circ(x+b*.5,-6.3,1.1,'#3a2a10')}
+  rect(-9.6,-15,19.6,2.4,'#7a2a22');
+  poly('#3a2f28',-7,-28,-8,-52,-4,-60,4,-60,8,-52,7,-28);poly('#c0302c',-5,-30,-6,-50,-3,-56,4,-56,7,-50,6.6,-30);poly('#8c1f1f',-5,-30,-6,-50,-3,-56,-1.6,-56,-2.4,-30);
+  for(let i=0;i<5;i++)circ(-3.4+i*2.3,-53+Math.abs(i-2)*.8,1.1,['#ffd96b','#5ab0d8','#ffffff','#7fd069','#ffd96b'][i]);
+  circ(3.6,-46,2.6,'#fff6d8');circ(4.3,-46,1.2,'#141010');circ(-1.6,-46,2.2,'#fff6d8');circ(-1,-46,1,'#141010');line('#141010',1.4,-4,-50,.6,-48.4);line('#141010',1.4,7,-50,2.2,-48.4);
+  poly('#e6a83a',1,-44,9.4,-40.5,1.4,-39.6);rect(-2.6,-38,8.6,3.4,'#2a0c0c');for(let i=0;i<4;i++)poly('#fff',-2.4+i*2.1,-38,-.6+i*2.1,-38,-1.5+i*2.1,-36.2);poly('#ff6a5a',1,-35.4,4.4,-35.4,3.4+w*.3,-30);
+  line('#d8c9a0',3,-5,-57,-11,-62,-11.6,-70);line('#d8c9a0',3,5,-57,11,-62,11.6,-70);for(const x of[-11.6,11.6])poly('#e0394a',x-1,-69,x+1,-69,x+w*.8,-61);
+  if(e.bare){g.restore();return}
+  g.save();g.translate(-3,-25);g.rotate(s==='dance'||s==='bells'||s==='air'?-2.2+j*.1:.7);line('#6e5e4a',5,0,0,9,1);circ(10,1,2.2,'#b98a62');g.restore();
+  g.save();g.translate(3.4,-25);g.rotate(s==='wind'?-2:s==='dash'?.05:s==='tired'?1.2:s==='dance'||s==='bells'||s==='air'?-1.5-j*.1:-.6);line('#8a7862',5,0,0,9,0);circ(10,0,2.3,'#b98a62');rect(8,-1.3,24,2.6,'#8a5a2c');for(let i=0;i<3;i++)rect(14+i*6,-1.6,2.4,3.2,'#c0302c');poly('#e0394a',31,-1,33,1,30+w,9,28+w*.5,3);g.restore();
   g.restore();
 };
 // The poet voivode: fur cap with a golden lion and a feather, long dark beard, green coat with cords, a sabre

@@ -23,22 +23,24 @@ function mkPlayer(){return{x:60,y:GY-60,vx:0,vy:0,face:1,ax:1,ay:0,on:false,plat
   mel:0,bow:null,ar:0,rage:0,gold:0,potions:0,maxH:HP,sharp:0,lives:5}}
 
 // ── Campaigns: lists of stages. A trial builds its own list.
-const CAMPS={main:STAGES,prince:PRINCE,black:BLACK};
+const CAMPS={main:STAGES,prince:PRINCE,black:BLACK,rebel:REBEL};
 const stagesOf=()=>G.camp==='run'?G.run.stages:CAMPS[G.camp||'main'];
 const slot=()=>G.camp==='run'?'run':'save'; // the story and the Trials are saved separately
 const heroName=()=>G.name||'Rowan';
-const named=s=>s.replace(/Rowan/g,heroName());
+const named=s=>s.replace(/Rowan/g,()=>heroName()).replace(/\{king\}/g,()=>kingOf().n);
 const freshGame=(camp,name)=>({camp,name,lv:0,score:0,kills:0,ps:[mkPlayer()],letters:[],flags:{},seen:{},stats:newStats()});
 function newGame(name='Rowan'){G=freshGame('main',name);career.games++;loadStage(0)}
 // Gear of a hero who starts a later life directly from the menu
 const LIFE_GEAR={
   prince:{cls:'prince',mel:7,head:2,body:3,hands:2,feet:2,maxH:7,sharp:2,gold:120,potions:2},
-  black:{cls:'black',mel:8,head:2,body:3,hands:2,feet:2,maxH:6,sharp:2,gold:120,potions:1}
+  black:{cls:'black',mel:8,head:2,body:3,hands:2,feet:2,maxH:6,sharp:2,gold:120,potions:1},
+  rebel:{cls:'rebel',mel:1,body:1,feet:1,maxH:5,sharp:1,gold:40,potions:2,other:'Robin'} // other: somebody else, so nothing is kept from the life before
 };
+const gearFor=(camp,p)=>{const o=LIFE_GEAR[camp],n=mkPlayer();if(o.other)Object.assign(n,o);else Object.assign(n,gearOf(p),{cls:camp,mel:o.mel});return gearOf(n)};
 function newLife(camp,name){G=freshGame(camp,name);career.games++;Object.assign(G.ps[0],LIFE_GEAR[camp]);loadStage(0)}
 // Goes on after an ending with everything the hero has
 function nextLife(camp){
-  const p=G.ps[0],o=LIFE_GEAR[camp];p.cls=camp;p.mel=o.mel;p.out=false;p.dead=0;G.camp=camp;loadStage(0);
+  const p=G.ps[0];Object.assign(p,gearFor(camp,p));p.out=false;p.dead=0;G.camp=camp;loadStage(0);
 }
 function saveGame(){if(G.camp==='arena')return;store.set(slot(),{v:3,camp:G.camp,name:G.name,run:G.run,id:L.id,score:G.score,kills:G.kills,gear:gearOf(G.ps[0]),letters:G.letters,flags:G.flags,seen:G.seen,stats:G.stats})}
 function continueGame(key='save'){

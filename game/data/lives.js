@@ -27,7 +27,81 @@ const BLACK=[
  makeStage({seed:96,n:8,den:1,roster:{g:['militia','guard','lancer'],a:['hunter'],f:['garg'],h:['guard'],m:['priest']},talks:[[.5,'b_throne_mid']],loot:['heart','heart','potion','potion'],best:['tri','head3','fbow'],door:['curse'],
   base:{id:'b_throne',label:'THE BLACK KING, PART V',name:'Ten Winters Later',theme:'throne',pace:1.08,bpace:1.14,hpx:2,bow:'fbow',roam:['militia','guard'],start:'b_throne_start',ending:['mercy','eternal'],bosses:[{t:'pip_b',before:'pip_before',after:'pip_after'}]}})
 ];
+// The third life: a child against the king that the player used to be
+const REBEL=[
+ makeStage({seed:131,n:7,den:.85,roster:{g:['skel','wolf','skel','rat'],a:['archer'],f:['garg'],h:['knight'],m:['archer']},talks:[[.45,'r_home_mid']],loot:['heart','purse','heart','potion'],best:['m2','body2'],door:['loot',['heart','purse','potion']],
+  base:{id:'r_home',label:'THE REBEL, PART I',name:'Eleven Houses in the Snow',theme:'ice',pace:.8,bpace:.9,hpx:.8,bow:'bow',roam:['skel','wolf'],start:'r_home_start',bosses:[{t:'kuker',before:'kuker_before',after:'kuker_after',give:'m3'}]}}),
+ {id:'r_town',label:'UNDER THE FLOOR',name:'The Market That Does Not Exist',theme:'town',town:true,len:1600,start:'r_town_start',ground:[[0,1800]],plats:[],
+  npcs:[['kuker_r',210],['marta_r',440],['brenna_r',670],['wren_r',900],['finn_r',1120],['aldous_r',1330]]},
+ makeStage({seed:147,n:8,den:.95,roster:{g:['skel','drowned','knight','wolf'],a:['archer'],f:['garg'],h:['knight','ogre'],m:['wizard']},talks:[[.5,'r_road_mid']],loot:['heart','heart','purse','potion'],best:['m5','head2','tri'],door:['loot',['charm','potion']],
+  base:{id:'r_road',label:'THE REBEL, PART II',name:'The Road Without Birds',theme:'village',pace:.95,bpace:1,hpx:1.2,bow:'tri',roam:['skel','drowned'],start:'r_road_start',bosses:[{t:'pip_k',before:'pip_k_before',after:'pip_k_after',give:'m7'}]}}),
+ makeStage({seed:163,n:8,den:1,roster:{g:['knight','lancer','skel'],a:['archer'],f:['garg'],h:['ogre','knight'],m:['wizard']},talks:[[.5,'r_throne_mid']],loot:['heart','heart','potion','potion'],best:['fbow','head3','body3'],door:['loot',['life','heart','potion']],
+  base:{id:'r_throne',label:'THE REBEL, PART III',name:'The Longest Winter',theme:'throne',pace:1.05,bpace:1.08,hpx:1.75,bow:'fbow',roam:['skel','knight'],start:'r_throne_start',ending:['open','guard'],bosses:[{t:'you',before:'you_before',after:'you_after'}]}})
+];
 Object.assign(TALK,{
+ // ── The Rebel. {king} is the name of the Black King from the life before
+ r_home_start:[
+  ['narrator','A village of eleven houses. It has been winter here for longer than you have been alive. There is a rusty sword on the wall. Nobody is allowed to touch it.'],
+  ['rowan','Grandmother, what is the green in this picture?'],
+  ['narrator','She looks at it for a long time. “That is grass,” she says. “We used to have it. Before King {king}.”'],
+  ['narrator','That night you take the sword down from the wall.']],
+ r_home_mid:[
+  ['rowan','Bells. Somebody is ringing bells in the forest, and it is not a church.'],
+  ['narrator','On every tree hangs a strip of red cloth. The wolves walk around them.']],
+ kuker_before:[
+  ['kuker','HOP! Go home, little ghost! I scare away the winter! Ten years I dance, and it is still here!'],
+  ['rowan','I am not a ghost. I am going to the castle.'],
+  ['kuker','Everybody who goes to the castle comes back as a ghost! So first I scare YOU. If you are still standing after that, we will talk!']],
+ kuker_after:[
+  ['kuker','Ha! Ha ha! Still standing! The winter should be afraid of you, not of me!'],
+  ['rowan','Then come with me.'],
+  ['kuker','These bells are heavy and my knees are old. But take the axe. And listen: you cannot hit a winter. You have to find who is holding on to it.']],
+ r_town_start:[
+  ['narrator','Under the crossroads there is a cellar, and under the cellar there is a market. Here people speak softly and laugh even more softly.'],
+  ['kuker','Psst! Little ghost! Buy boots! Winter bites the feet first!']],
+ r_road_start:[
+  ['narrator','The road to the castle. There are footprints in the snow, all of them going one way.'],
+  ['rowan','No birds. I always thought birds were something from fairy tales.']],
+ r_road_mid:[
+  ['narrator','Somebody has scratched words into a milestone: “Feet apart. Look at the shoulder, not at the blade.” Under it is a small drawing of a tree.'],
+  ['rowan','Whoever wrote this was teaching somebody.']],
+ pip_k_before:[
+  ['pip_k','Halt. None shall... oh. That is my sword. I left that sword in a village once.'],
+  ['rowan','Who are you?'],
+  ['pip_k','I came to stop him. I was late. Now I stand by the door. Please, do not be nice to me. Hit me properly.']],
+ pip_k_after:[
+  ['pip_k','That was properly. Thank you. I can feel my hands again.'],
+  ['pip_k','He was my hero, you know. He taught me to fight. He is not evil. He is only somebody who could not say goodbye.'],
+  ['rowan','What should I do?'],
+  ['pip_k','What I did not manage. Take the Sword of Dawn. It is lighter than it looks.']],
+ r_throne_start:[
+  ['narrator','The castle. All the clocks have stopped, and all the windows are closed with boards.'],
+  ['elena','A child. A living child. Oh, please walk softly. He counts everyone who comes in.']],
+ r_throne_mid:[
+  ['elena','I counted the winters for him, as I promised. I stopped when I ran out of numbers.'],
+  ['rowan','Why do you stay with him?'],
+  ['elena','I do not stay. I am kept.']],
+ you_before:[
+  ['you','A rusty sword. A village of eleven houses. I know this story. It used to be mine.'],
+  ['rowan','You are King {king}. You are the reason why I have never seen grass.'],
+  ['you','I kept everyone I love. Every single one. Do you know what that costs?'],
+  ['rowan','Yes. We are the ones who pay for it.']],
+ you_after:[
+  ['you','You fight as I did. Before all this. I had forgotten how it feels to be afraid of losing.'],
+  ['narrator','The crown rolls across the floor and stops at your feet. It whispers. It knows your grandmother’s name.'],
+  ['elena','{king}. Look at me. It is time.']],
+ end_open:[
+  ['narrator','You step over the crown. You go to the window and pull the boards off, one after another. It takes until morning.'],
+  ['you','Do not. If the sun comes in, they will all go.'],
+  ['rowan','I know. I will sit here with you while they do.'],
+  ['elena','It was a long feast, {king}. Come, dance the last one with me.'],
+  ['narrator','In the morning two suits of armour stand empty by the door, one of them small. The snow drips from the roof. Outside there is something green.'],
+  ['rowan','Grass. She was right. It really is that colour.']],
+ end_guard:[
+  ['rowan','Somebody has to keep it safe. I will wear it only until spring. Then everyone can go.'],
+  ['narrator','The crown fits. Crowns always fit.'],
+  ['elena','That is what he said, too.'],
+  ['narrator','In a village of eleven houses a grandmother sets two plates on the table. In the evening somebody knocks. It is you, in black armour. You have come to take her where nobody ever leaves.']],
  // ── The Prince
  p_road_start:[
   ['narrator','One spring later. The castle stands empty, and the people asked the boy with the rusty sword to look after it. They call him Prince Rowan.'],
@@ -197,6 +271,12 @@ Object.assign(TALK,{
 });
 const L_=k=>NPCS[k].look;
 Object.assign(NPCS,{
+  kuker_r:{name:'The Kuker',look:{skin:'#c98d62',coat:'#6b5a48',trim:'#b3202c',hair:'#4a3a2c',beard:'#6a5a4a',hat:'hood',hatc:'#8a7a62'},gift:{potions:1},talk:['The mask is drying by the fire. Without it I am only Stoyan. Do not tell anyone.','The dead knights hide behind shields. Scare the shield away with a heavy strike!']},
+  marta_r:{name:'Young Marta',look:{...MARTA,hair:'#8a5a34'},service:'shop',wares:['arrows','potion','heart','tri','life'],talk:['Grandmother Marta sold things to that king. I sell things against him. The prices are the same.','She left me one rule: never lend money to a man with an eyepatch.']},
+  brenna_r:{name:'Old Brenna',look:{...L_('brenna'),hair:'#c9c9c9'},service:'shop',wares:['sharpen','fbow'],talk:['I sharpened his sword when he was a boy. I have been sorry about it ever since. Give me yours.','Quietly, with the hammer. They listen at night.']},
+  wren_r:{name:'Wren the Armourer',look:WREN,service:'shop',wares:['head2','body2','hands2','feet2','body3'],talk:['Children’s sizes. I never wanted to make children’s sizes.','Stand still. The last one who stood here was also in a hurry.']},
+  finn_r:{name:'Finn Two-Patches',look:L_('finn'),service:'dice',talk:['I cannot see the dice any more. I ask the other player, and I trust them. Bones?','My grandfather had one patch. We are getting better.']},
+  aldous_r:{name:'Aldous the Chronicler',look:L_('aldous'),talk:['I am very old, and I have only one page left. Please make it a good one.','I wrote down how he became king. He cried. Nobody ever asks me about that part.']},
   pip_p:{name:'Pip',look:L_('pip'),gift:{potions:1},talk:['I am your royal advisor now. Advice number one: the falcon likes sausages.','Rebels on foot run straight at you. Let them come, then strike!']},
   marta_p:{name:'Marta the Merchant',look:MARTA,service:'shop',wares:['arrows','potion','heart','fbow','life'],talk:['A quarter off for the prince. Do not tell the prince that I raised the prices first.','Living customers! Hundreds of them! I could cry.']},
   brenna_p:{name:'Brenna the Smith',look:L_('brenna'),service:'shop',wares:['sharpen','tri'],talk:['When you find those crown pieces, bring them to my fire. I have waited a year to hit that thing.','The Sword of Dawn holds its edge well. Let me make it hold better.']},

@@ -47,14 +47,14 @@ DRAW.lancer=e=>{
 
 // ── Bosses that fight on foot. Their moves are listed in EN[..].duel. Every fourth time they need to catch their breath.
 BOSS_AI.duel=(e,p,dx,ad,dir,rage,A0,A1)=>{
-  const D=EN[e.t],c=t=>go(e,'idle',t||(rage?34:56));
+  const D=EN[e.t],duel=D.duel,c=t=>go(e,'idle',t||(rage?34:56));
   switch(e.st){
     case'idle':e.face=dir;e.vx=ad>60?dir*1.35*bpace():0;if(e.vx)e.ph+=.16;
-      if(e.tm<=0){e.n=(e.n||0)+1;let m=D.duel[Math.random()*D.duel.length|0];if(m===e.lm)m=D.duel[Math.random()*D.duel.length|0];e.lm=m;
+      if(e.tm<=0){e.n=(e.n||0)+1;let m=duel[Math.random()*duel.length|0];if(m===e.lm)m=duel[Math.random()*duel.length|0];e.lm=m;
         if(e.n%4===0){go(e,'tired',rage?80:110);text(e.x,e.y-e.h-12,'OUT OF BREATH! STRIKE!','#9dff8a')}
         else if(m==='dash')go(e,'wind',rage?26:36);
         else if(m==='leap'){e.vy=-8.5;e.y-=1;e.vx=clamp(dx/47,-4.5,4.5);go(e,'air',999);sfx.jump();if(D.roar)text(e.x,e.y-e.h-12,D.roar,'#ffd96b')}
-        else go(e,m,{wave:rage?64:50,knives:rage?70:56,volley:60,orbs:56,spikes:80,call:44,fade:54,ship:86}[m])}break;
+        else go(e,m,{wave:rage?64:50,knives:rage?70:56,volley:60,orbs:56,spikes:80,call:44,fade:54,ship:86,dance:rage?120:92,bells:100}[m])}break;
     case'tired':e.vx=0;if(e.tm<=0)c();break;
     case'wind':e.vx=0;e.face=dir;if(e.tm<=0){go(e,'dash',40);sfx.sword()}break;
     case'dash':e.vx=e.face*6*(.55+.45*bpace());e.ph+=.3;if(e.tm<=0||e.x<=A0||e.x>=A1){e.vx=0;c()}break;
@@ -64,6 +64,9 @@ BOSS_AI.duel=(e,p,dx,ad,dir,rage,A0,A1)=>{
     case'volley':e.vx=0;e.face=dir;if(e.tm===26){for(const s of[-.3,0,.3])aimed(e,e.x+e.face*14,e.y-28,3.3,'arrow',s);sfx.shoot()}if(e.tm<=0)c();break;
     // vanishes in a white cloud, comes back behind the hero and winds up before striking
     case'fade':e.vx=0;if(e.tm===53||e.tm===26)burst(e.x,e.y-28,16,['#ffffff','#e8edf4','#c9d4e2'],3);if(e.tm===27){e.x=clamp(p.x-p.face*78,A0,A1);sfx.jump()}e.face=dir;if(e.tm<=0){go(e,'wind',rage?26:34)}break;
+    // three or four hops, each one sends a wave to both sides
+    case'dance':e.face=dir;if(e.on){if(e.hop){e.hop=0;shake=6;sfx.bell();for(const s of[-1,1])eshot(e.x+s*18,e.y-7,s*2.9,0,'shock',0,8)}e.vx=0;if(e.tm<=0)c();else if(e.tm%30<2&&e.tm>8){e.vy=-4.6;e.y-=1;e.hop=1;e.vx=clamp(dx/40,-1.5,1.5)}}break;
+    case'bells':e.vx=0;if(e.tm%30===5)dropBell(clamp(p.x+p.vx*14,cam+30,cam+W-30));if(e.tm<=0)c();break;
     // the steamship comes from the side that is further from the hero: jump over it
     case'ship':e.vx=0;e.face=dir;if(e.tm===84){const s=p.x>cam+W/2?1:-1;tone(196,.7,'sawtooth',.14);tone(147,.7,'sawtooth',.12);text(e.x,e.y-e.h-12,'THE RADETZKY! JUMP!','#ff6a4a');bad.push({x:s>0?cam-28:cam+W+28,y:GY-14,vx:s*(rage?3.9:3.3),vy:0,g:0,kind:'ship',r:20,t:270,wait:34})}if(e.tm<=0)c();break;
     case'orbs':e.vx=0;e.face=dir;if(e.tm===28||(rage&&e.tm===8)){for(const s of[-.45,-.15,.15,.45])aimed(e,e.x,e.y-46,2.5,'orb',s);tone(600,.3,'sine',.15,220)}if(e.tm<=0)c();break;

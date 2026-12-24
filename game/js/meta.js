@@ -6,6 +6,8 @@ const newStats=()=>({total:blank(),levels:{},foes:{}});
 let career=Object.assign({...newStats(),games:0,trials:0,trialWins:0},store.get('stats'));career.total=Object.assign(blank(),career.total);
 // endings: seen endings, chron: finished lives, un: unlocked things, floor: best floor in the Trials
 let meta=Object.assign({endings:{},chron:[],un:{},floor:0,letters:0},store.get('meta'));
+// The Black King of the last finished life, for the Rebel. Lives finished before version 3.6 only left a name in the chronicle
+function kingOf(){const c=meta.chron.filter(q=>/still winter there/.test(q.page)).pop();return Object.assign({n:c?c.n:'Rowan',maxH:7,sharp:2,head:3,body:3,hands:3,feet:3,bow:'fbow'},meta.king)}
 const levelStat=s=>s.levels[L.id]||(s.levels[L.id]=Object.assign(blank(),{n:L.name,clears:0,best:0,o:Object.keys(s.levels).length}));
 // Counts something for this game and for all time, in total and for the current level
 function addStat(k,n=1){

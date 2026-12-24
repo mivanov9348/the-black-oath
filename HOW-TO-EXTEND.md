@@ -27,7 +27,7 @@
 
 **Нова реликва:** добави я в `RELICS` (`trials.js`). Ако просто дава нещо веднъж, стига `take(p)`. Ако действа постоянно, питай с `rel(p,'id')` там, където е нужно.
 
-**Нов бос, който се бие пеша:** само ред в `EN` (`enemies.js`) с `duel:[...]`. Удари: `dash`, `leap`, `wave`, `knives`, `volley`, `orbs`, `spikes`, `call`, `fade`, `ship`.
+**Нов бос, който се бие пеша:** само ред в `EN` (`enemies.js`) с `duel:[...]`. Удари: `dash`, `leap`, `wave`, `knives`, `volley`, `orbs`, `spikes`, `call`, `fade`, `ship`, `dance`, `bells`.
 
 **Нов обикновен враг:** ред в `EN` с `like:'skel'` (или `knight`, `archer`, `wizard`, `wolf`) взема готово поведение, иска само рисунка в `DRAW`.
 
@@ -82,11 +82,11 @@ powershell -ExecutionPolicy Bypass -File tools\build.ps1
 След като промените са качени с commit, качи и етикет с нов номер. GitHub сам сглобява `.exe` и го публикува в Releases.
 
 ```powershell
-git tag v3.5.0
+git tag v3.6.0
 ```
 
 ```powershell
-git push origin v3.5.0
+git push origin v3.6.0
 ```
 
 Играта проверява Releases при всяко пускане и пита играча дали да се обнови (`game/update.js`).

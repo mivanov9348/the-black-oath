@@ -1,5 +1,5 @@
 // A bot plays the whole campaign with ordinary key presses, from New Game to the ending.
-// Argument: 'break' or 'crown' for the first story, 'king', 'free', 'mercy' or 'eternal' for the second life, 'run' for the Trials
+// Argument: 'break' or 'crown' for the first story, 'king', 'free', 'mercy' or 'eternal' for the second life, 'open' or 'guard' for the Rebel, 'run' for the Trials
 muted=true;window.requestAnimationFrame=()=>0;
 const log=[],press=k=>{hit[k]=1;K[k]=1},t0=performance.now();
 let f=0,stuck=0,mc=0,st=null,frames=0,deaths=0,retries=0,bossAt=0,shopStep=0,lastState='';

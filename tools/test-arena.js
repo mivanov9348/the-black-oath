@@ -25,7 +25,7 @@ for(const id of bots){
 }
 if(!ARG||ARG==='checks'){
 // every power on a full arena, and every weapon and bow by its key
-for(const id in FIGHTERS){startArena(id,3);for(const t of['skel','knight','militia','lancer'])for(let i=0;i<2;i++)spawn(t,120+Math.random()*400,GY);const p=G.ps[0];p.rage=100;p.maxH=p.hearts=9;A.wait=9999;const hp=ens.reduce((a,e)=>a+e.hp,0);clear();press('KeyY');step();for(let i=0;i<150;i++){clear();p.inv=9;step();if(i===ATK.y.a+12){p.inv=0;draw();shot('y-'+id)}}
+for(const id in FIGHTERS){startArena(id,3);['skel','knight','militia','lancer'].forEach((t,k)=>{for(let i=0;i<2;i++)spawn(t,130+(k+i*4)*50,GY)});const p=G.ps[0];p.rage=100;p.maxH=p.hearts=9;A.wait=9999;const hp=ens.reduce((a,e)=>a+e.hp,0);clear();press('KeyY');step();for(let i=0;i<150;i++){clear();p.inv=9;step();if(i===ATK.y.a+12){p.inv=0;draw();shot('y-'+id)}}
   ok(ens.reduce((a,e)=>a+Math.max(0,e.hp),0)<hp*.8,id+': the power on Y does damage')}
 startArena('marta',Infinity);let p=G.ps[0];for(let i=0;i<9;i++){clear();press('Digit'+(i+1));step();ok(p.mel===i,'key '+(i+1)+' takes weapon '+i)}
 clear();press('KeyC');step();ok(p.bow!=='tri','C changes the bow');p.ar=0;p.maxH=p.hearts=9;for(let i=0;i<60;i++){clear();p.inv=9;step()}ok(p.ar>0,'arrows come back');
@@ -40,7 +40,7 @@ store.del('arena');for(let i=0;i<12;i++){startArena('hob',3);G.score=1000+i;aren
 const tap=k=>{for(let i=0;i<8;i++){clear();if(!i)press(k);step()}};
 const c0=JSON.stringify(career),m0=JSON.stringify(meta),old_=['save','run','stats','meta','best'].map(k=>[k,store.get(k)]);
 toMenu();for(let i=0;i<20;i++){clear();step()}shot('menu');const at=mainMenu().findIndex(q=>q[0]==='The Arena');ok(at>0,'menu entry');newGame('Tester');newTrial('boy');toMenu();ui.main={i:3};shot('menu9');for(const [k,v] of old_)v==null?store.del(k):store.set(k,v);career=JSON.parse(c0);meta=JSON.parse(m0);openControls('menu');shot('controls');
-openArena();for(let i=0;i<10;i++){clear();step()}ui.arena.i=0;tap('ArrowRight');ok(ui.arena.i===1,'right');tap('ArrowDown');ok(ui.arena.i===7,'down');ui.arena.i=10;shot('choose');tap('ArrowUp');ok(ui.arena.i===4,'up');ui.arena.i=5;tap('ArrowDown');ok(ui.arena.i===10,'down to the shorter row');ui.arena.i=9;tap('Enter');ok(ui.arena.step===1,'lives');ui.arena.i=9;shot('lives');tap('Escape');ok(ui.arena.step===0&&state==='arena','back');tap('Enter');ui.arena.l=0;tap('Enter');ok(state==='play'&&G.ps[0].lives===1&&G.ps[0].tool==='hammer','the fight starts '+state+' '+G.ps[0].lives);
+openArena();for(let i=0;i<10;i++){clear();step()}ui.arena.i=0;tap('ArrowRight');ok(ui.arena.i===1,'right');tap('ArrowDown');ok(ui.arena.i===7,'down');ui.arena.i=10;shot('choose');tap('ArrowUp');ok(ui.arena.i===4,'up');ui.arena.i=5;tap('ArrowDown');ok(ui.arena.i===11,'down in the last column '+ui.arena.i);ui.arena.i=9;tap('Enter');ok(ui.arena.step===1,'lives');ui.arena.i=9;shot('lives');tap('Escape');ok(ui.arena.step===0&&state==='arena','back');tap('Enter');ui.arena.l=0;tap('Enter');ok(state==='play'&&G.ps[0].lives===1&&G.ps[0].tool==='hammer','the fight starts '+state+' '+G.ps[0].lives);
 tap('Escape');ok(state==='pause','pause');draw();shot('pause');
 // a look at the middle of a fight, with a boss
 startArena('dqkon',3);A.t=60*150;A.next=1;p=G.ps[0];for(let i=0;i<420;i++){clear();bot(i);p.inv=2;step()}p.inv=0;draw();shot('fight');

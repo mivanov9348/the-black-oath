@@ -56,7 +56,11 @@ store.set('save',{v:1,id:'pass',score:5,kills:1,gear:{mel:3,bow:null,ar:0,rage:0
 // secret scene
 G.letters=Object.keys(LETTERS);G.camp='main';loadStage(STAGES.length-1);G.letters=Object.keys(LETTERS);openChoice();run(40);tap('Enter');run(20);hit.Escape=1;run(1);ok(ui.talk.src===TALK.secret,'all letters unlock the extra scene');run(20);hit.Escape=1;run(1);ok(state==='win'&&store.get('save').camp==='prince','after the ending the save waits at the next life');ok(meta.endings.break&&meta.chron.length>0,'the chronicle has a new page');
 run(60);tap('Enter');ok(G.camp==='prince'&&L.id==='p_road'&&G.ps[0].cls==='prince','the life goes on as the Prince');G.lv=3;loadStage(3);openChoice();run(40);tap('Enter');run(20);hit.Escape=1;run(1);ok(state==='win'&&!store.get('save'),'the second ending finishes the story');
-G.name='Wwwwwwwwwwww';// the widest name
+meta.endings={};meta.king=null;newLife('black','Boris');loadStage(BLACK.length-1);G.ps[0].maxH=9;G.ps[0].sharp=4;finishStory('eternal');ok(store.get('save').camp==='rebel'&&store.get('save').gear.mel===1&&store.get('save').gear.maxH===5&&store.get('save').name==='Robin','the Rebel is somebody else and starts with a rusty sword');ok(EN.you.name==='KING BORIS'&&EN.you.hp===400&&named('{king} and Rowan').startsWith('Boris'),'the Rebel fights the king from the life before');continueGame();ok(L.id==='r_home'&&G.ps[0].cls==='rebel','continue as the Rebel');
+// a save from the middle of the story, made before new levels were added
+store.set('save',{v:3,camp:'black',name:'Old',id:'b_road',score:5,kills:3,gear:{...gearOf(mkPlayer()),cls:'black',mel:8,maxH:8,gold:77},letters:[],flags:{},seen:{}});continueGame();ok(L.id==='b_road'&&G.ps[0].gold===77&&G.ps[0].maxH===8&&stagesOf()[G.lv+1].id==='b_river','an old save goes on in the same level and meets the new one next');
+store.set('save',{v:3,camp:'black',name:'Old',id:'b_throne',score:5,kills:3,gear:gearOf(mkPlayer()),letters:[],flags:{},seen:{}});continueGame();ok(L.id==='b_throne','an old save after the new level stays where it was');
+G.name='Wwwwwwwwwwww';meta.king={n:'Wwwwwwwwwwww'};// the widest name
 // text must fit its box
 const long=[];for(const t in TALK)for(const [w,s] of TALK[t])if(wrap(named(s),w==='narrator'?578:510,14).length>(w==='narrator'?4:3))long.push(t);for(const q in NPCS)for(const s of NPCS[q].talk)if(wrap(s,510,14).length>3)long.push(q);for(const q in LETTERS)if(wrap(named(LETTERS[q].x),320,14.5).length>5)long.push(q);ok(!long.length,'all texts fit '+long);
 return out.join('\n');

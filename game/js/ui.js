@@ -50,13 +50,14 @@ const LIVES=()=>[
   ['The Black Oath',()=>askName('main'),'The story from the beginning. A boy, a dagger and a stolen sword.',!!store.get('save')],
   ['Life of the Prince',()=>askName('prince'),meta.endings.break?'The crown is broken. Now the living want the throne.':'Locked. Break the Black Oath at the end of the story.',!!store.get('save'),!meta.endings.break],
   ['Life of the Black King',()=>askName('black'),meta.endings.crown?'You kept the crown. Not everybody kneels.':'Locked. Take the crown at the end of the story.',!!store.get('save'),!meta.endings.crown],
+  ['Life of the Rebel',()=>askName('rebel'),meta.endings.eternal?'The Black King never left his throne. A child takes a sword from the wall.':'Locked. Keep the crown at the end of the Black King’s life.',!!store.get('save'),!meta.endings.eternal],
   ['Trials of the Oath',()=>{ui.cls={i:0};setState('trialhero')},'Six floors that change every time. One life, strange relics, no saving yourself.',!!store.get('run')],
   ['Back',toMenu,'']];
 SCREENS.newgame={
   step(){tick++;const l=LIVES(),i=ui.pick.i;if(ESC()){toMenu();return}
     if(OK()&&l[i||0][3]&&!l[i||0][4]&&!ui.pick.sure){ui.pick.sure=true;sfx.menu();return}
     menuStep(ui.pick,l.map(q=>[q[0],q[1],q[4]]));if(ui.pick.i!==i)ui.pick.sure=false},
-  draw(){menuBack(.6);txt('NEW GAME',W/2,80,30,'#f0d48a');const l=LIVES(),q=l[ui.pick.i||0];menuDraw(ui.pick,l.map(q=>[q[0],0,q[4]]),136,30,18);
+  draw(){menuBack(.6);txt('NEW GAME',W/2,80,30,'#f0d48a');const l=LIVES(),q=l[ui.pick.i||0];menuDraw(ui.pick,l.map(q=>[q[0],0,q[4]]),128,28,18);
     txt(ui.pick.sure?'This replaces the saved '+(q[0].startsWith('Trials')?'run':'story')+'. Press Enter again to start.':q[2],W/2,306,12.5,ui.pick.sure?'#ff9a8a':'#d9cfae','center',false)}
 };
 // ── The name of the hero
@@ -66,12 +67,12 @@ SCREENS.name={
     tick++;const n=ui.name;if(ESC()){setState('newgame');return}
     if(hit.Backspace){n.v=n.v.slice(0,-1);sfx.menu()}
     for(const c of typed)if(/[\p{L}\p{N}'\-]/u.test(c)&&n.v.length<12){n.v+=c;sfx.blip()}
-    if((hit.Enter||hit.NumpadEnter)&&stateT>5){const v=n.v?n.v[0].toUpperCase()+n.v.slice(1):'Rowan';store.set('name',v);ui.menuHero=null;sfx.pick();n.camp==='main'?newGame(v):newLife(n.camp,v)}
+    if((hit.Enter||hit.NumpadEnter)&&stateT>5){const v=n.v?n.v[0].toUpperCase()+n.v.slice(1):(LIFE_GEAR[n.camp]||{}).other||'Rowan';store.set('name',v);ui.menuHero=null;sfx.pick();n.camp==='main'?newGame(v):newLife(n.camp,v)}
   },
   draw(){menuBack(.55);txt('WHAT IS YOUR NAME?',W/2,92,28,'#f0d48a');
     g.save();g.translate(W/2,196);g.scale(2.2,2.2);drawHero(dressMock(ui.name.camp==='main'?mkPlayer():LIFE_GEAR[ui.name.camp]));g.restore();
     panel(W/2-130,214,260,44);txt((ui.name.v||'')+((tick>>4)%2?'|':' '),W/2,243,20,'#fff');
-    txt(ui.name.v?'Enter: begin     Esc: back':'Type a name, or press Enter to be called Rowan',W/2,290,12,'#ffd96b')}
+    txt(ui.name.v?'Enter: begin     Esc: back':'Type a name, or press Enter to be called '+((LIFE_GEAR[ui.name.camp]||{}).other||'Rowan'),W/2,290,12,'#ffd96b')}
 };
 // ── Options
 const optMenu=()=>[[soundLabel(),toggleSound],['Blood: '+(opts.blood?'on':'off'),toggleBlood],['Back',()=>setState(ui.back)]];
@@ -353,15 +354,18 @@ const ENDINGS={
   king:{camp:'prince',label:'Wear the crown of wheat',hint:'They asked. That is the difference.',talk:'end_king',title:'THE KING WHO WAS LATE',scene:'dawn',page:'ruled for forty-one years with the windows open'},
   free:{camp:'prince',label:'Give the crown back',hint:'A kingdom that needs no king.',talk:'end_free',title:'NOBODY’S PRINCE',scene:'dawn',page:'gave the crown away and walked the roads with a falcon'},
   mercy:{camp:'black',label:'Give Pip the crown',hint:'Let him win the last round.',talk:'end_mercy',title:'THE LAST ROUND',scene:'dawn',page:'gave up the crown and walked into the snow with a brother'},
-  eternal:{camp:'black',label:'Keep the crown',hint:'Nobody leaves.',talk:'end_eternal',title:'THE LONGEST WINTER',scene:'crown',page:'kept the crown, and it is still winter there'}
+  eternal:{camp:'black',label:'Keep the crown',hint:'Nobody leaves.',talk:'end_eternal',title:'THE LONGEST WINTER',scene:'crown',page:'kept the crown, and it is still winter there',next:'rebel',nextLabel:'Rise as the Rebel'},
+  open:{camp:'rebel',label:'Open the windows',hint:'Stay with him until morning.',talk:'end_open',title:'THE FIRST DAY OF SPRING',scene:'dawn',page:'ended the longest winter and saw the grass'},
+  guard:{camp:'rebel',label:'Put on the crown',hint:'Only until spring.',talk:'end_guard',title:'JUST ONE MORE WINTER',scene:'crown',page:'took the crown to keep it safe, only until spring'}
 };
-const CHOICE_TITLE={main:'THE CROWN IS IN YOUR HANDS',prince:'THE PEOPLE ARE WAITING',black:'THE CROWN IS IN YOUR HANDS AGAIN'};
+const CHOICE_TITLE={main:'THE CROWN IS IN YOUR HANDS',prince:'THE PEOPLE ARE WAITING',black:'THE CROWN IS IN YOUR HANDS AGAIN',rebel:'THE CROWN LIES AT YOUR FEET'};
 function openChoice(){ui.choice={i:0,k:L.ending};setState('choice')}
 function finishStory(k){
+  if(k==='eternal'){const p=G.ps[0];meta.king={n:heroName(),maxH:p.maxH,sharp:p.sharp,head:p.head,body:p.body,hands:p.hands,feet:p.feet,bow:p.bow||''}} // waits for the Rebel
   const e=ENDINGS[k];ui.ending=e;meta.endings[k]=1;meta.chron.push({n:heroName(),page:e.page,t:G.stats?G.stats.total.t:0,k:G.kills,d:new Date().toISOString().slice(0,10)});if(meta.chron.length>60)meta.chron.shift();
   checkUnlocks();ui.news=news.splice(0);saveBest();dressMock();
   if(e.next){ // the save moves on to the next life, so it can also be continued later from the menu
-    const p=G.ps[0],o=LIFE_GEAR[e.next],s=store.get('save')||{};store.set('save',{...s,v:3,camp:e.next,name:G.name,run:null,id:CAMPS[e.next][0].id,score:G.score,kills:G.kills,gear:{...gearOf(p),cls:e.next,mel:o.mel},letters:G.letters,flags:G.flags,seen:G.seen,stats:G.stats});
+    const p=G.ps[0],o=LIFE_GEAR[e.next],s=store.get('save')||{};store.set('save',{...s,v:3,camp:e.next,name:o.other||G.name,run:null,id:CAMPS[e.next][0].id,score:G.score,kills:G.kills,gear:gearFor(e.next,p),letters:G.letters,flags:G.flags,seen:G.seen,stats:G.stats});
     store.set('meta',meta);store.set('stats',career)}
   else{saveStats();store.del('save')}
   setState('win');
@@ -385,7 +389,7 @@ function scene(k){
   if(snow){for(const [x,s,c] of [[270,1.9,CEDRIC],[372,1.25,{skin:'#f0c8a0',coat:'#9c2330',trim:'#cdd6e0',hair:'#8a5a34',small:true}]]){g.save();g.translate(x,306);g.scale(x>320?-s:s,s);drawPerson(c,x);g.restore()}weather('snow',0)}
   else{g.save();g.translate(180,306);g.scale(1.8,1.8);drawHero(mock);g.restore();for(let i=0;i<14;i++){g.globalAlpha=.5+.4*Math.sin(tick*.05+i);circ(300+hash(i)*300,280-((tick*.4+hash(i+9)*200)%220),2.4,'#fff6d0')}g.globalAlpha=1}
 }
-const winMenu=()=>{const e=ui.ending||ENDINGS.break,l=[];if(e.next)l.push([e.nextLabel,()=>nextLife(e.next)]);l.push(['Main menu',toMenu]);return l};
+const winMenu=()=>{const e=ui.ending||ENDINGS.break,l=[];if(e.next)l.push([e.nextLabel,()=>LIFE_GEAR[e.next].other?askName(e.next):nextLife(e.next)]);l.push(['Main menu',toMenu]);return l};
 SCREENS.win={
   step(){tick++;ui.win=stateT===1?{}:ui.win||{};if(stateT>40)menuStep(ui.win,winMenu())},
   draw(){const e=ui.ending||ENDINGS.break,n=Object.keys(LETTERS).length;scene(e.scene);overlay(.55);txt(e.title,W/2,84,30,'#ffd96b');

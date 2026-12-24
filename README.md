@@ -4,8 +4,9 @@ A medieval side-scrolling action game for Windows. You start as a boy in a shirt
 
 - **The Black Oath**: a prologue and six chapters, towns with merchants and games of chance, hidden letters, secret rooms and two endings
 - **A second life**: go on as the Prince with a falcon, or as the Black King who pays with blood. Each has its own story, bosses and two more endings
+- **The Rebel**: keep the crown to the end, and a child comes to take it from the king you used to be, with your name and your strength
 - **Trials of the Oath**: six floors that change every time, one life, relics to collect and things to unlock
-- **The Arena**: pick one of eleven fighters, even a boss or Marta with her pan, pick your lives, and fight endless waves for points
+- **The Arena**: pick one of twelve fighters, even a boss or Marta with her pan, pick your lives, and fight endless waves for points
 - **LAN**: in the Arena two players on the same network can fight together or against each other
 - **Statistics** for every level, every story and all time, and a chronicle of the lives you have finished
 - Blood can be switched off in Options

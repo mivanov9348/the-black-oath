@@ -13,7 +13,8 @@ const FIGHTERS={
   witch:{n:'The Bell Witch',s:'Bell Witch',d:'Fragile, but jumps twice more in the air.',y:'Bells fall on every head',power:'bells',skin:'witch',gear:{maxH:5,body:1,relics:['feather','feather','drum']}},
   marta:{n:'Marta the Merchant',s:'Marta',d:'Fights with a pan. Whoever hits her is sorry.',y:'Jars, jars, jars',power:'jars',skin:'marta',tool:'pan',gear:{maxH:8,relics:['thorn']}},
   hob:{n:'Hob the Smith',s:'Hob',d:'A long hammer with a long reach.',y:'The ground shakes, everyone is stunned',power:'quake',skin:'hob',tool:'hammer',gear:{maxH:7,body:2,hands:3,relics:['long']}},
-  botev:{n:'Botev, the Poet Voivode',s:'Botev',d:'Proud and strong. Every strike fills him with fire.',y:'The Radetzky sails through the arena',power:'ship',skin:'botev',gear:{maxH:6,body:2,hands:3,feet:1,relics:['drum']}}
+  botev:{n:'Botev, the Poet Voivode',s:'Botev',d:'Proud and strong. Every strike fills him with fire.',y:'The Radetzky sails through the arena',power:'ship',skin:'botev',gear:{maxH:6,body:2,hands:3,feet:1,relics:['drum']}},
+  kuker:{n:'The Kuker',s:'Kuker',d:'So big and loud that the first blows only shake his fur.',y:'The great dance. Everyone near the bells runs',power:'dance',skin:'kuker',gear:{maxH:6,body:3,hands:1,relics:['drum']}}
 };
 const LIVES_CHOICE=[1,3,5,10,Infinity];
 const livesName=n=>n===Infinity?'∞':n+'';
@@ -22,7 +23,7 @@ const ARENA_DMG=[3.6,3.7,3.9,4.7,4.2,4.1,4.3,4.6,4.8];
 // Who comes, and from which second
 const CROWD=[['rat',0],['thief',0],['skel',0],['wolf',12],['archer',25],['militia',40],['garg',50],['knight',70],['drowned',85],['rebel',100],['lancer',120],['wizard',140],['hunter',160],['ogre',185],['xbow',210],['sworn',235],['guard',260],['priest',285]];
 const CROWD_MAX={archer:2,hunter:2,xbow:2,wizard:2,priest:2,ogre:2,garg:4,lancer:3};
-const ARENA_BOSSES=['rook','troll','black','witch','harrow','vane','tomas_b','wyvern','aurelia','duke','dqkon','botev','pip_b','dragon','mordren','shade'];
+const ARENA_BOSSES=['rook','troll','black','witch','harrow','vane','tomas_b','wyvern','aurelia','duke','dqkon','botev','kuker','pip_b','dragon','mordren','shade'];
 const BOSS_EVERY=7200;
 let A=null; // the fight that is going on
 const arenaStage=()=>({id:'arena',name:'The Arena',label:'',theme:'castle',arena:true,len:W,ground:[[-120,W+120]],plats:[[85,242,110],[265,188,110],[445,242,110]],pace:.8,bpace:.9,hpx:.8,bosses:[]});
@@ -104,14 +105,19 @@ function arenaBossDown(e){
   text(W/2,130,EN[e.t].name+' FALLS!','#ffd96b');['heart','potion','heart'].forEach((k,i)=>items.push({k,x:x+(i-1)*34,y:GY-22}));
 }
 // ── What Y does
-const foes=()=>ens.filter(e=>!e.gone&&!e.hidden&&!own(e)&&e.x>-10&&e.x<W+10);
+const foes=()=>ens.filter(e=>!e.gone&&!e.hidden&&!own(e)&&e.x>cam-10&&e.x<cam+W+10);
 const smite=(p,e,k)=>e.pl?duelHit(e,k>=2?2:1,e.x-p.x):damage(e,bladeDmg(p)*k,'fire',Math.sign(e.x-p.x)||1,0);
 function lob(p,o){shots.push(Object.assign({x:p.x,y:p.y-24,vx:0,vy:0,g:0,k:'power',d:0,t:240,hits:new Set()},o))}
 // a jar or a bell that breaks on the ground or on an enemy and hurts everyone near it
 function breaks(p,r,k,cols,snd){return s=>{
-  if(s.y<GY-4&&!foes().some(e=>boxHit(e,s.x,s.y,7,7)))return s.t>0&&s.x>-30&&s.x<W+30;
+  if(s.y<GY-4&&!foes().some(e=>boxHit(e,s.x,s.y,7,7)))return true;
   s.dead=1;snd();burst(s.x,Math.min(s.y,GY),18,cols,4);for(const e of foes())if(Math.abs(e.x-s.x)<r+e.w&&Math.abs(e.y-e.h/2-s.y)<r+e.h/2)smite(p,e,k);return true}}
 const POWERS={
+  // every hop of the dance strikes and scares away whoever stands near
+  dance(p){lob(p,{t:150,n:0,pic:'dance',upd:s=>{s.x=p.x;s.y=p.y;if(p.dead||p.out){s.dead=1;return}if(s.t%26!==0)return;shake=9;sfx.bell();burst(p.x,p.y,12,['#e6c15a','#c0302c','#fff'],4);
+    for(const e of foes())if(Math.abs(e.x-p.x)<125&&Math.abs(e.y-p.y)<110){smite(p,e,1.6);if(!e.boss&&!e.pl){e.kb=(Math.sign(e.x-p.x)||1)*7;e.stun=40}}}})},
+  // the whole village throws its torches
+  rise(p){text(p.x,p.y-60,'THE VILLAGE RISES!','#ffb04a');for(let i=0;i<11;i++)lob(p,{x:cam+(i%2?W+10:-10),y:150+i*9,vx:(i%2?-1:1)*(1.6+i*.42),vy:-3.6-(i%3),g:.16,t:200,upd:breaks(p,40,2.6,['#ff9a3d','#ffd96b','#c33'],sfx.fire),pic:'torch'})},
   ship(p){const s=p.face;tone(196,.8,'sawtooth',.16);tone(147,.8,'sawtooth',.14);text(p.x,p.y-60,'FREEDOM OR DEATH!','#ffd96b');
     lob(p,{x:s>0?-50:W+50,y:GY,vx:s*5,t:230,pic:'ship',upd:q=>{shake=Math.max(shake,2);if(tick%5===0)parts.push({x:q.x-s*10,y:GY-52,vx:-s*.6,vy:-.8,g:-.01,t:40,m:40,r:4,c:'#6d6a72'});
       for(const e of foes())if(!q.hits.has(e)&&Math.abs(e.x-q.x)<44+e.w&&e.y>GY-72){q.hits.add(e);smite(p,e,4);if(!e.boss&&!e.pl){e.kb=s*6;e.stun=50}}if(q.x<-60||q.x>W+60)q.dead=1}})},
@@ -129,6 +135,8 @@ const POWERS={
   quake(p){shake=22;for(const e of foes()){if(e.y>GY-30||e.boss)smite(p,e,2.2);if(!e.boss)e.stun=170}for(const s of[-1,1])for(let i=1;i<8;i++)burst(p.x+s*i*42,GY,7,['#a98','#dcb','#665'],3.5)}
 };
 const PICS={ // flying things, by name, so that they can also be sent to a friend
+  dance(s){const q=s.t%26/26;g.globalAlpha=q*.6;g.strokeStyle='#ffd96b';g.lineWidth=3;g.beginPath();g.ellipse(0,-2,125*(1-q),14*(1-q)+2,0,0,TAU);g.stroke();g.globalAlpha=1;for(let i=0;i<6;i++){const a=tick*.09+i*TAU/6,x=Math.cos(a)*34,y=-24+Math.sin(a)*9-(1-q)*6;poly('#8a6420',x-5,y+5,x-3,y-5,x+3,y-5,x+5,y+5);poly('#e6c15a',x-5,y+5,x-3,y-5,x,y-5,x-1,y+5)}},
+  torch(s){g.rotate(s.t*.25);rect(-2,-1.5,12,3,'#6b4526');circ(-3,0,6,'rgba(255,120,30,.45)');circ(-3,0,3.6,'#ffb04a');circ(-3,0,1.8,'#fff0a8')},
   ship(s){ // the steamship Radetzky, with its wheel on the side
     g.scale(s.vx<0?-1:1,1);poly('rgba(120,180,210,.5)',-60,0,-52,-7,50,-7,62,0);poly('#2a2430',-46,-20,54,-20,42,-2,-38,-2);rect(-46,-22,101,3,'#e6c15a');rect(-34,-36,56,14,'#efe6d2');for(let i=0;i<5;i++)rect(-30+i*10.5,-32,5.5,5.5,'#3a5a7a');rect(-36,-38,60,2.5,'#8a2a34');
     rect(-4,-60,9,23,'#23202a');rect(-4,-57,9,4,'#c33a3a');for(let i=0;i<3;i++)circ(-6-i*9,-66-i*5+Math.sin(tick*.1+i)*2,4+i*1.6,'rgba(190,186,196,.55)');line('#6b4526',1.6,36,-20,36,-58);poly('#ffffff',36,-58,20,-56,20,-52.6,36,-53.4);poly('#2f8a4a',36,-53.4,20,-52.6,20,-49.2,36,-49);poly('#c0303a',36,-49,20,-49.2,20,-45.6,36,-44.6);
@@ -143,6 +151,7 @@ const SKINS={
   aurelia:p=>{drawKnight({ph:p.ph,vx:p.vx,at:0,st:'idle',pal:EN.aurelia.pal,plume:EN.aurelia.plume,bare:true},true);return['#f3f6fa','#aebccb']},
   duke:p=>{drawKnight({ph:p.ph,vx:p.vx,at:0,st:'idle',pal:EN.duke.pal,crown:true,bare:true},true);return['#4a3a5c','#c89a3c']},
   dqkon:p=>{DRAW.dqkon({ph:p.ph,vx:p.vx,st:p.on?'idle':'air',bare:true});return['#2c4778','#f0c8a4']},
+  kuker:p=>{g.save();g.scale(.74,.74);DRAW.kuker({ph:p.ph,vx:p.vx,st:p.on?'idle':'air',bare:true});g.restore();return['#8a7862','#b98a62']},
   botev:p=>{DRAW.botev({ph:p.ph,vx:p.vx,st:p.on?'idle':'air',bare:true});return['#2f5a41','#e8bd98']},
   witch:p=>{g.save();g.scale(.84,.84);DRAW.witch({st:'idle'});g.restore();return['#2f5048','#a9cbb8']},
   marta:p=>{g.save();if(p.on&&Math.abs(p.vx)>.4)g.rotate(Math.sin(p.ph)*.07);drawPerson(NPCS.marta.look);g.restore();return['#8a3f5c','#e8b98f']},

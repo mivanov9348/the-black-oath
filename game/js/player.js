@@ -70,7 +70,7 @@ function updAttack(p,k){
     if(a.k==='e'&&a.f<10&&!a.up)p.vx=p.face*4;
     if(a.f===A.a){
       if(a.k==='w'){sfx.axe();if(p.on&&!a.up){shake=Math.max(shake,3);burst(p.x+p.face*26,p.y,5,['#a98','#dcb'],2)}if(SW[p.mel].flame)slash(p,p.face,3)}
-      if(a.k==='y'){shake=16;sfx.boom();burst(p.x,p.y-10,40,['#ffd96b','#ff8a3a','#fff'],6);if(p.power)POWERS[p.power](p);else{slash(p,1,bladeDmg(p)*3);slash(p,-1,bladeDmg(p)*3)}}
+      if(a.k==='y'){shake=16;sfx.boom();burst(p.x,p.y-10,40,['#ffd96b','#ff8a3a','#fff'],6);const w=p.power||(p.cls==='rebel'?'rise':'');if(w)POWERS[w](p);else{slash(p,1,bladeDmg(p)*3);slash(p,-1,bladeDmg(p)*3)}}
     }
     if(a.f>=A.a&&a.f<=A.b)strike(p,a,A);
     if(a.f>=A.t)p.atk=null;
