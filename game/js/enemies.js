@@ -1,0 +1,101 @@
+'use strict';
+// ───────────────────────── Enemies ─────────────────────────
+function ebox(e){return{x0:e.x-e.w,x1:e.x+e.w,y0:e.y-e.h,y1:e.y}}
+function boxHit(e,x,y,rx,ry){
+  if(e.gone||e.hidden)return false;
+  const b=ebox(e);if(x+rx>b.x0&&x-rx<b.x1&&y+ry>b.y0&&y-ry<b.y1)return true;
+  if(WINGED.has(e.t)){const h=dragonHead(e);return Math.abs(x-h.x)<18+rx&&Math.abs(y-h.y)<13+ry}
+  return false;
+}
+function spawn(t,x,y){
+  const d=EN[t],e={t,x,y,vx:0,vy:0,face:-1,hp:d.hp,max:d.hp,w:d.w,h:d.h,s:d.s,on:false,ph:rnd(0,6),cd:rnd(40,90)|0,at:0,fl:0,kb:0,stun:0,shield:t==='knight',by:y,st:'idle',tm:0,age:0};
+  ens.push(e);return e;
+}
+function damage(e,d,kind,dx,dy){
+  if(e.gone)return true;
+  if(e.boss&&bossIntro>0)return true;
+  if(e.shield&&e.at<=0&&kind!=='fire'&&dx*e.face<0&&Math.abs(dy)<=Math.abs(dx)*.6){
+    if(kind==='w'||kind==='y'||kind==='slash'){e.shield=false;sfx.clang();noise(.2,.3,2500);burst(e.x+e.face*12,e.y-22,18,['#8a2a34','#d6ad4a','#fff'],4);text(e.x,e.y-46,'Shield broken!')}
+    else{sfx.clang();burst(e.x+e.face*13,e.y-20,4,['#fff','#ffd36b'],2);
+      if(!G.tip||tick-G.tip>400){G.tip=tick;text(e.x,e.y-52,'Blocked! Break the shield with a heavy strike (W)')}
+      return true}
+  }
+  e.hp-=d;e.fl=5;sfx.hit();
+  if(e.hp<=0)kill(e);
+  return false;
+}
+function kill(e){
+  e.gone=true;G.score+=e.s;text(e.x,e.y-e.h-4,'+'+e.s);
+  const c=EN[e.t].cols||['#ff9a3d','#ffe08a','#c33'];dropGold(e.x,e.y-10,EN[e.t].gold||0);
+  burst(e.x,e.y-e.h/2,e.boss?90:16,c,e.boss?7:3.5);sfx.die();
+  if(e.t==='ogre'){shake=8;sfx.boom();items.push({k:'heart',x:e.x,y:e.y-22})}
+  if(e.boss){shake=26;sfx.boom();sfx.roar();clearT=1;G.kills++;bad.length=0;for(const o of ens)if(o!==e&&!o.gone){o.gone=true;burst(o.x,o.y-15,14,['#ccc','#888'])}}
+}
+// Attacks that cannot be knocked away with the sword
+const UNBLOCKABLE=new Set(['shock','wave','spike','bell']);
+const WINGED=new Set(['dragon','wyvern']);
+// Behaviour of extra enemies and bosses: AI.id = function(e, player, dx, distance, direction, speed)
+const AI={},BOSS_AI={};
+function eshot(x,y,vx,vy,kind,gr=0,r=5){if(boss&&(kind==='shock'||kind==='wave'))vx*=bpace();bad.push({x,y,vx,vy,g:gr,kind,r,t:260})}
+function aimed(e,x,y,s,kind,spread=0){const p=nearest(e);if(!p)return;const a=Math.atan2(p.y-18-y,p.x-x)+spread;eshot(x,y,Math.cos(a)*s,Math.sin(a)*s,kind)}
+function updEnemy(e){
+  e.age++;if(e.fl>0)e.fl--;const v=pace();
+  const p=nearest(e)||{x:e.x-100,y:GY};
+  const dx=p.x-e.x,ad=Math.abs(dx),dir=dx<0?-1:1;
+  if(e.boss)return updBoss(e,p,dx,ad,dir);
+  if(e.x<cam-60||e.y>H+60){e.gone=true;return}
+  if(e.kb){e.x+=e.kb;e.kb*=.8;if(Math.abs(e.kb)<.2)e.kb=0}
+  if(e.stun>0){e.stun--;if(e.t!=='garg'&&e.t!=='wizard'){e.vx=0;phys(e)}return}
+  if(AI[e.t]){AI[e.t](e,p,dx,ad,dir,v);return}
+  switch(e.t){
+    case'skel':case'wolf':{
+      const wolf=e.t==='wolf',sp=(wolf?2.5:1.1)*v;
+      if(e.turn>0)e.turn--;else if(e.on&&e.age%40===1)e.face=dir;
+      e.vx=e.face*(wolf&&!e.on?2.6:sp);e.ph+=sp*.12;
+      if(e.on&&!plats.some(q=>e.x+e.face*14>q.x&&e.x+e.face*14<q.x+q.w&&Math.abs(q.y-e.y)<2)&&e.y>=GY-1){if(wolf)e.vy=-6.8;else{e.vx=0;e.face*=-1;e.turn=rnd(90,220)|0}}
+      if(e.t==='wolf'&&e.on&&ad<85&&ad>30&&Math.random()<.06)e.vy=-5;
+      phys(e);break}
+    case'knight':{
+      if(e.at>0){
+        e.at--;e.vx=0;
+        if(e.at===12){sfx.sword();for(const q of alive())if((q.x-e.x)*e.face>-8&&(q.x-e.x)*e.face<38&&Math.abs(q.y-e.y)<34)hurtPlayer(q)}
+        if(e.at===0)e.cd=60/v|0;
+      }else{
+        if(e.turn>0)e.turn--;else if(e.age%30===1)e.face=dir;
+        const nx=e.x+e.face*16,ok=plats.some(q=>nx>q.x&&nx<q.x+q.w&&Math.abs(q.y-e.y)<2);
+        if(!ok&&e.on&&!e.turn){e.face*=-1;e.turn=rnd(90,200)|0}e.vx=ok&&(ad>24||e.turn>0)?e.face*.8*v:0;if(e.vx)e.ph+=.13*v;
+        if(e.cd>0)e.cd--;else if(ad<40&&Math.abs(p.y-e.y)<40){e.face=dir;e.turn=0;e.at=12+(22/v|0)}
+      }
+      phys(e);break}
+    case'archer':{
+      e.face=dir;e.vx=0;phys(e);
+      if(onScreen(e)&&--e.cd<=0){aimed(e,e.x+e.face*12,e.y-22,3.2*v,'arrow');e.cd=105/v|0;sfx.shoot()}break}
+    case'garg':{
+      e.ph+=.25;e.face=dir;
+      e.vx+=clamp(dx*.002,-.06,.06);e.vx=clamp(e.vx,-2*v,2*v);
+      const ty=ad<110?p.y-14:e.by+Math.sin(e.age*.05)*25;
+      e.vy+=clamp((ty-e.y)*.004,-.09,.09);e.vy=clamp(e.vy*.98,-2.2,2.2);e.x+=e.vx;e.y+=e.vy;break}
+    case'wizard':{
+      e.face=dir;e.ph+=.06;e.y=e.by+Math.sin(e.age*.04)*8;
+      const c=e.age%210;
+      if(c===80&&onScreen(e)){for(const s of[-.28,0,.28])aimed(e,e.x+e.face*14,e.y-28,2.6*v,'orb',s);tone(700,.3,'sine',.15,250)}
+      e.hidden=c>170;
+      if(c===171)burst(e.x,e.y-20,12,['#a55cff','#e0b8ff']);
+      if(c===195){e.x=clamp(p.x+(Math.random()<.5?-1:1)*rnd(130,200),cam+30,cam+W-30);e.by=rnd(190,250)}
+      if(c===209)burst(e.x,e.y-20,12,['#a55cff','#e0b8ff']);
+      break}
+    case'ogre':{
+      if(e.at>0){
+        e.at--;e.vx=0;
+        if(e.at===18){shake=7;sfx.boom();const x=e.x+e.face*30;burst(x,e.y,14,['#987','#654'],3);
+          for(const s of[-1,1])eshot(x,e.y-7,s*3*v,0,'shock',0,8)}
+        if(e.at===0)e.cd=70/v|0;
+      }else{
+        e.face=dir;const nx=e.x+dir*24;e.vx=groundAt(nx)&&ad>30?dir*.7*v:0;e.ph+=.08*v;
+        if(e.cd>0)e.cd--;else if(ad<150)e.at=18+(26/v|0);
+      }
+      phys(e);break}
+  }
+}
+const onScreen=e=>e.x>cam+5&&e.x<cam+W-5;
+
