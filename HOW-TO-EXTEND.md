@@ -82,11 +82,15 @@ powershell -ExecutionPolicy Bypass -File tools\build.ps1
 След като промените са качени с commit, качи и етикет с нов номер. GitHub сам сглобява `.exe` и го публикува в Releases.
 
 ```powershell
-git tag v3.6.0
+git tag v3.6.1
 ```
 
 ```powershell
-git push origin v3.6.0
+git push origin v3.6.1
 ```
 
 Играта проверява Releases при всяко пускане и пита играча дали да се обнови (`game/update.js`).
+
+## The glowing words in the menu
+
+They are in `game/data/quotes.js`: one line, one text. A line can have a condition, for example only at Christmas. The version in the corner comes from `game/package.json`.

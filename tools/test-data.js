@@ -25,4 +25,6 @@ for(const s of ALL){
 }
 for(const id in LETTERS)need(letters.filter(q=>q===id).length===1,'letter '+id+' must be placed exactly once');
 for(const e in ENDINGS)talk(ENDINGS[e].talk,'ending '+e);
+for(const q of QUOTES){const s=typeof q==='string'?q:q[0];need(s.length<46&&wrap(s,176,13.5,true).length<3,'too long for the menu: '+s);if(q[1]&&typeof q!=='string')q[1]()}
+need(new Set(QUOTES.map(String)).size===QUOTES.length,'the same quote twice');let was='';for(let i=0;i<300;i++){const s=pickQuote();need(s!==was,'the same quote twice in a row');was=s}
 return bad.length?'DATA PROBLEMS\n'+bad.join('\n'):'data ok: '+(STAGES.length+PRINCE.length+BLACK.length+REBEL.length)+' stages, 60 random trials, '+Object.keys(NPCS).length+' people, '+Object.keys(TALK).length+' dialogues, '+letters.length+' letters';

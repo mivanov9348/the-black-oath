@@ -19,6 +19,7 @@ async function run(w){
   const js=s=>w.webContents.executeJavaScript(s),until=async(s,ms=8000)=>{for(const t=Date.now();Date.now()-t<ms;await wait(40))if(await js(s))return true;return false},key=async k=>{await js(`hit['${k}']=1;0`);await wait(250)};
   const shot=async n=>{if(process.env.SHOTS)fs.writeFileSync(path.join(process.env.SHOTS,n+'.png'),Buffer.from((await js(`draw();cv.toDataURL('image/png')`)).split(',')[1],'base64'))};
   await js('window.requestAnimationFrame=()=>0;setInterval(()=>frame(performance.now()),16);muted=true;0');
+  ok(await js('gameVersion')===require('../game/package.json').version,'the menu knows the version');
   ok(await until(`state==='update'`),'the player is asked');await wait(500);await shot('u-ask');
   await key('ArrowDown');await key('Enter');ok(await js('state')==='menu'&&fs.readFileSync(exe,'utf8')==='old','Later: nothing changes');await wait(300);ok(await js('state')==='menu','asked only once');
   await js('askUpdate();0');await wait(500);await key('Enter');ok(await until('UPD.note'),'a wrong file is refused: '+await js('UPD.note'));ok(fs.readFileSync(exe,'utf8')==='old'&&!fs.existsSync(exe+'.new')&&!quits,'the old game stays');await shot('u-fail');

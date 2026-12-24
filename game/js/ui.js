@@ -33,6 +33,18 @@ const mainMenu=()=>{
 function menuBack(shade=.25){
   drawBG('forest',tick*.4);overlay(shade);rect(0,300,W,60,'#10161a');
 }
+// The glowing words of data/quotes.js: chosen once per start, never the same twice in a row
+function pickQuote(){
+  const last=store.get('quote'),all=QUOTES.map(q=>typeof q==='string'?[q]:q).filter(q=>q[0]!==last&&(!q[1]||q[1]())),own=all.filter(q=>q[1]);
+  const s=pickOf(Math.random,own.length&&Math.random()<.3?own:all)[0];store.set('quote',s);return s;
+}
+function drawQuote(s,x,y){
+  const l=wrap(s,176,13.5,true),k=1+Math.sin(tick*.07)*.035;
+  g.save();g.translate(x,y);g.rotate(-.13);g.scale(k,k);g.textAlign='center';g.font='bold 13.5px Georgia,"Times New Roman",serif';
+  for(let i=0;i<7;i++){const t=(tick*.012+i*.37)%1;g.globalAlpha=(1-t)*.8;circ(-80+i*27+Math.sin(tick*.04+i)*4,10-t*34,1.1,i%2?'#ffb04a':'#ff6a2a')}g.globalAlpha=1;
+  l.forEach((q,i)=>{const v=(i-(l.length-1)/2)*16;g.shadowColor='#ff5a1a';g.shadowBlur=14+Math.sin(tick*.07)*5;g.fillStyle='#ffb45a';g.fillText(q,0,v);g.shadowBlur=0;g.fillStyle='#ffe2a6';g.fillText(q,0,v)});
+  g.restore();
+}
 SCREENS.menu={
   step(){tick++;if(UPD.v&&!UPD.asked){askUpdate();return}ui.main=ui.main||{};menuStep(ui.main,mainMenu())},
   draw(){
@@ -41,6 +53,8 @@ SCREENS.menu={
     g.save();g.translate(530,300);g.scale(-2.17,2.17);drawKnight({ph:0,vx:0,st:'idle',at:0},true);g.restore();
     txt('THE BLACK OATH',W/2,84,46,'#f0d48a');txt('One knight against a cursed kingdom',W/2,107,13,'#d8d2c4','center',false);
     const l=mainMenu();menuDraw(ui.main||{},l,144-(l.length>8?6:0),l.length>7?19.5:22.5,l.length>7?15:16);
+    drawQuote(ui.quote||(ui.quote=pickQuote()),528,130);
+    if(window.gameVersion)txt('Version '+window.gameVersion,12,344,10.5,'#a8a294','left',false);
     if(best)txt('Best score: '+best,W/2,344,11,'#ffe9a8');
   }
 };
