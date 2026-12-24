@@ -5,7 +5,16 @@
 // service: 'shop' (needs wares), 'dice', 'cups', 'letters'
 // gift: given once, e.g. {potions:1, gold:20}
 const MARTA={skin:'#e8b98f',coat:'#8a3f5c',trim:'#e6c15a',hair:'#5b3420',hat:'cap',stall:'#b8434a'};
+const WREN={skin:'#d9a47c',coat:'#6b4a2e',trim:'#c9a86a',hair:'#3a241a',stall:'#7a5a34'};
 const NPCS={
+  edda:{name:'Grandmother Edda',look:{skin:'#e6bd98',coat:'#5a5470',trim:'#cfc4a8',hair:'#ddd',hat:'hood',hatc:'#7a6a8a'},gift:{potions:1},
+    talk:['Going out in that shirt? Listen, child. Q for a quick strike, Up to jump, and press U to drink this when it hurts.','If something is behind you, press the arrow and strike. You turn and hit at once. Your brother taught me that.']},
+  wren:{name:'Wren the Armourer',look:WREN,service:'shop',wares:['head1','hands1','body2','feet1','head2','hands2'],
+    talk:['You came through that forest in a shirt? I admire you, and I am a little worried about you.','Head, chest, hands and feet. Dress them all, and you will look like a knight.']},
+  wren2:{name:'Wren the Armourer',look:WREN,service:'shop',wares:['head2','body2','hands2','feet2','body3','head3'],
+    talk:['Better already! That dent there, was it the Black Knight? I am sorry. I heard.','Iron keeps you alive. Steel keeps you handsome.']},
+  wren3:{name:'Wren the Armourer',look:WREN,service:'shop',wares:['head3','body3','hands3','feet3'],
+    talk:['My best work. I made it for the king’s guard, before they stopped needing armour.','Go on. Come back with scratches on it.']},
   pip:{name:'Pip',look:{skin:'#f0c8a0',coat:'#5a7d3a',trim:'#d9c48a',hair:'#c9762e',small:true},
     talk:['Are you a real knight? Knights with shields only fear a heavy strike. That is W! I saw it from up a tree.','If a dragon ever roars at you, duck. Ctrl. My grandma ducked and she is ninety.','And jump twice if you want to reach high places. People hide letters up there!'],gift:{gold:15}},
   marta:{name:'Marta the Merchant',look:MARTA,service:'shop',wares:['arrows','potion','heart','tri','life'],

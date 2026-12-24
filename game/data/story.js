@@ -3,10 +3,28 @@
 // A dialogue is a list of [speaker, text]. Speakers and their portraits are in CAST (js/ui.js) or NPCS.
 // 'narrator' has no portrait.
 const TALK={
+ home_start:[
+  ['narrator','Ashford. Eleven houses, one well, and a boy who owns a shirt, a pair of trousers and a dagger for cutting cheese.'],
+  ['narrator','His brother Cedric is a knight. Tonight all knights are at the castle, for the winter feast of King Mordren.'],
+  ['rowan','He promised to send me a proper invitation. I should at least polish father’s sword.'],
+  ['narrator','But the wall above the fireplace is empty. Muddy boots have walked out through the back door.']],
+ home_mid:[
+  ['rowan','Rats and thieves on the same night. The whole valley is running away from something.'],
+  ['rowan','That is my father’s scabbard on the road. I am getting closer.']],
+ rook_before:[
+  ['rook','Look at that. A child with a cheese knife.'],
+  ['rowan','That is my father’s sword. Please give it back.'],
+  ['rook','He says please! Boy, the castle has gone mad. Tonight everyone takes what they can carry.']],
+ rook_after:[
+  ['rook','Fine! Take it! It is rusty anyway.'],
+  ['rook','You want a real monster? Go to the castle. The knights knelt down, and what stood up again was not them.'],
+  ['rowan','Cedric is at the castle.'],
+  ['narrator','You received your father’s Rusty Sword.']],
+
  forest_start:[
   ['narrator','On the night of the winter feast, every knight of the realm knelt before King Mordren and swore the Black Oath.'],
   ['narrator','By dawn, not one of them was human.'],
-  ['rowan','I was late. My father’s old sword needed sharpening, and the gates were shut when I came.'],
+  ['rowan','I was late. I ran all night with my father’s sword, and the gates were shut when I came.'],
   ['rowan','My brother Cedric was inside that hall.'],
   ['rowan','One rusty sword against a kingdom of monsters. Hold on, brother. I am coming.']],
  grum_before:[

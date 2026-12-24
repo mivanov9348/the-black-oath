@@ -8,6 +8,11 @@
 | Диалози, писма, текст на двата края | `game/data/story.js` |
 | Хора, какво казват, какво продават, подаръци | `game/data/npcs.js` |
 | Мечове, лъкове, удари, стоки и цени | `game/data/items.js` |
+| Вторият живот: Принцът и Black King | `game/data/lives.js` |
+| Trials: етажи, реликви, начални герои | `game/data/trials.js` |
+| Парчета за случайните нива | `CHUNKS` в `game/js/gen.js` |
+| Какво се отключва и как | `UNLOCKS` в `game/js/meta.js` |
+| Броня | `ARMOR` в `game/data/items.js` |
 | Живот, точки и злато на враговете и босовете | `game/data/enemies.js` |
 
 ## Чести промени
@@ -20,7 +25,17 @@
 
 **Нов диалог:** добави го в `TALK` и го посочи от етапа: `start` (начало), `talks` (на място x), `before` и `after` (около боса).
 
-**Нов враг или бос:** данни в `enemies.js`, поведение в `AI` или `BOSS_AI` и рисунка в `DRAW` (`game/js/foes.js`).
+**Нова реликва:** добави я в `RELICS` (`trials.js`). Ако просто дава нещо веднъж, стига `take(p)`. Ако действа постоянно, питай с `rel(p,'id')` там, където е нужно.
+
+**Нов бос, който се бие пеша:** само ред в `EN` (`enemies.js`) с `duel:[...]`. Удари: `dash`, `leap`, `wave`, `knives`, `volley`, `orbs`, `spikes`, `call`.
+
+**Нов обикновен враг:** ред в `EN` с `like:'skel'` (или `knight`, `archer`, `wizard`, `wolf`) взема готово поведение, иска само рисунка в `DRAW`.
+
+**Тайна стая:** `doors:[[x,y,'loot',['heart','purse']]]` в етапа. Други видове: `treasure`, `curse`, `dice`.
+
+**Още един живот след края:** нов списък в `lives.js`, добавен в `CAMPS` (`state.js`), и `next` към някой край в `ENDINGS` (`ui.js`).
+
+**Съвсем нов враг или бос:** данни в `enemies.js`, поведение в `AI` или `BOSS_AI` и рисунка в `DRAW` (`game/js/foes.js`).
 
 **Нова хазартна игра или услуга:** нов екран в `SCREENS` и функция в `SERVICES` (`game/js/ui.js`).
 
@@ -46,6 +61,8 @@ tools\node_modules\electron\dist\electron.exe tools\run-in-game.js tools\test-ru
 tools\node_modules\electron\dist\electron.exe tools\run-in-game.js tools\test-campaign.js break
 ```
 
+Вместо `break` може `crown`, `king`, `free`, `mercy`, `eternal`, `run`, `run-prince` или `run-black`.
+
 Нов `TheBlackOath.exe`:
 
 ```powershell
@@ -57,9 +74,9 @@ powershell -ExecutionPolicy Bypass -File tools\build.ps1
 След като промените са качени с commit, качи и етикет с нов номер. GitHub сам сглобява `.exe` и го публикува в Releases.
 
 ```powershell
-git tag v2.1.0
+git tag v3.1.0
 ```
 
 ```powershell
-git push origin v2.1.0
+git push origin v3.1.0
 ```

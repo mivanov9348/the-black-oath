@@ -1,7 +1,7 @@
 'use strict';
 // ───────────────────────── State, saving and stage loading ─────────────────────────
 let state='menu',G={lv:0,ps:[],letters:[],flags:{},seen:{}},freeze=0,frozen=false,tick=0,stateT=0;
-let L=STAGES[0],plats=[],ens=[],shots=[],bad=[],parts=[],items=[],texts=[],npcs=[],boss=null,cam=0,shake=0,spawnT=0,queue=[],bossIntro=0,clearT=0;
+let L=STAGES[0],plats=[],ens=[],shots=[],bad=[],parts=[],items=[],texts=[],npcs=[],doors=[],stains=[],stash=null,boss=null,cam=0,shake=0,spawnT=0,queue=[],bossIntro=0,clearT=0;
 const store={
   get(k){try{return JSON.parse(localStorage.getItem('blackoath_'+k))}catch(e){return null}},
   set(k,v){try{localStorage.setItem('blackoath_'+k,JSON.stringify(v))}catch(e){}},
@@ -9,44 +9,80 @@ const store={
 };
 let best=store.get('best')||0;
 muted=!!store.get('muted');
+const opts={blood:store.get('blood')!==false};
 function setState(s){state=s;stateT=0}
 
 // Everything the hero carries from stage to stage. Add a field here and in mkPlayer to have it saved.
-const GEAR=['mel','bow','ar','rage','gold','potions','maxH','sharp','lives'];
-const gearOf=p=>Object.fromEntries(GEAR.map(k=>[k,p[k]]));
+// cls: 'boy', 'prince' or 'black'. relics: list of relic ids
+const GEAR=['cls','mel','bow','ar','rage','gold','potions','maxH','sharp','lives','head','body','hands','feet','relics'];
+const gearOf=p=>Object.fromEntries(GEAR.map(k=>[k,Array.isArray(p[k])?p[k].slice():p[k]]));
+const rel=(p,id)=>p.relics.reduce((n,k)=>n+(k===id),0); // how many of a relic the hero has
 function mkPlayer(){return{x:60,y:GY-60,vx:0,vy:0,face:1,ax:1,ay:0,on:false,plat:null,crouch:false,inv:120,hearts:HP,cd:0,ph:0,drop:0,dead:0,out:false,recoil:0,coy:0,
   atk:null,buf:null,bt:0,rcd:0,dj:1,flip:0,
+  cls:'boy',head:0,body:0,hands:0,feet:0,relics:[],arm:0,souls:0,combo:0,
   mel:0,bow:null,ar:0,rage:0,gold:0,potions:0,maxH:HP,sharp:0,lives:5}}
 
-function newGame(){G={lv:0,score:0,kills:0,ps:[mkPlayer()],letters:[],flags:{},seen:{}};loadStage(0)}
-function saveGame(){store.set('save',{v:1,id:L.id,score:G.score,kills:G.kills,gear:gearOf(G.ps[0]),letters:G.letters,flags:G.flags,seen:G.seen})}
-function continueGame(){
-  const s=store.get('save');if(!s)return newGame();
-  G={lv:0,score:s.score||0,kills:s.kills||0,ps:[Object.assign(mkPlayer(),s.gear)],letters:s.letters||[],flags:s.flags||{},seen:s.seen||{}};
-  loadStage(Math.max(0,STAGES.findIndex(q=>q.id===s.id))); // by id, so new stages can be inserted later
+// ── Campaigns: lists of stages. A trial builds its own list.
+const CAMPS={main:STAGES,prince:PRINCE,black:BLACK};
+const stagesOf=()=>G.camp==='run'?G.run.stages:CAMPS[G.camp||'main'];
+const slot=()=>G.camp==='run'?'run':'save'; // the story and the Trials are saved separately
+const heroName=()=>G.name||'Rowan';
+const named=s=>s.replace(/Rowan/g,heroName());
+const freshGame=(camp,name)=>({camp,name,lv:0,score:0,kills:0,ps:[mkPlayer()],letters:[],flags:{},seen:{},stats:newStats()});
+function newGame(name='Rowan'){G=freshGame('main',name);career.games++;loadStage(0)}
+// Gear of a hero who starts a later life directly from the menu
+const LIFE_GEAR={
+  prince:{cls:'prince',mel:7,head:2,body:3,hands:2,feet:2,maxH:7,sharp:2,gold:120,potions:2},
+  black:{cls:'black',mel:8,head:2,body:3,hands:2,feet:2,maxH:6,sharp:2,gold:120,potions:1}
+};
+function newLife(camp,name){G=freshGame(camp,name);career.games++;Object.assign(G.ps[0],LIFE_GEAR[camp]);loadStage(0)}
+// Goes on after an ending with everything the hero has
+function nextLife(camp){
+  const p=G.ps[0],o=LIFE_GEAR[camp];p.cls=camp;p.mel=o.mel;p.out=false;p.dead=0;G.camp=camp;loadStage(0);
+}
+function saveGame(){store.set(slot(),{v:3,camp:G.camp,name:G.name,run:G.run,id:L.id,score:G.score,kills:G.kills,gear:gearOf(G.ps[0]),letters:G.letters,flags:G.flags,seen:G.seen,stats:G.stats})}
+function continueGame(key='save'){
+  const s=store.get(key);if(!s)return newGame();
+  if(!s.v||s.v<3){s.gear.mel++;Object.assign(s.gear,{head:1,body:2,hands:1,feet:1})} // saves from version 2
+  G={...freshGame(s.camp||'main',s.name||'Rowan'),run:s.run,score:s.score||0,kills:s.kills||0,ps:[Object.assign(mkPlayer(),s.gear)],letters:s.letters||[],flags:s.flags||{},seen:s.seen||{}};
+  if(s.stats)G.stats=s.stats;
+  loadStage(Math.max(0,stagesOf().findIndex(q=>q.id===s.id))); // by id, so new stages can be inserted later
 }
 function loadStage(i){
-  G.lv=i;L=STAGES[i];
+  G.lv=i;L=stagesOf()[i];stash=null;stains=[];
   plats=L.ground.map(a=>({x:a[0],y:GY,w:a[1]-a[0],gr:true})).concat((L.plats||[]).map(a=>({x:a[0],y:a[1],w:a[2]})));
   ens=[];shots=[];bad=[];parts=[];texts=[];boss=null;cam=0;shake=0;spawnT=300;bossIntro=0;clearT=0;mt=0;freeze=0;
-  G.bi=0;G.bowT=0;G.talked={};
+  G.bi=0;G.bowT=0;G.lt=0;G.at={...(G.stats?levelStat(G.stats):{})};G.talked={};
   queue=(L.en||[]).map(e=>({t:e[0],x:e[1],y:e[2]||GY})).sort((a,b)=>a.x-b.x);
   items=(L.items||[]).filter(a=>a[0]!=='letter'||!G.letters.includes(a[3])).map(a=>({k:a[0],x:a[1],y:a[2],id:a[3]}));
-  npcs=(L.npcs||[]).map(a=>({id:a[0],x:a[1],y:a[2]||GY,d:NPCS[a[0]]}));
+  npcs=(L.npcs||[]).map(npcAt);
+  doors=(L.doors||[]).map(a=>({x:a[0],y:a[1],kind:a[2],loot:a[3],open:false,used:false}));
   const p=G.ps[0],keep=gearOf(p);
-  Object.assign(p,mkPlayer(),keep,{lives:Math.max(keep.lives,5),hearts:keep.maxH});
+  Object.assign(p,mkPlayer(),keep,{lives:G.camp==='run'?keep.lives:Math.max(keep.lives,5),hearts:keep.maxH,arm:keep.body});
   G.start={score:G.score,kills:G.kills,gear:gearOf(p),flags:{...G.flags}};
-  saveGame();setState('card');
+  if(G.camp==='run'){meta.floor=Math.max(meta.floor,L.floor);checkUnlocks()}
+  saveGame();if(G.stats)saveStats();setState('card');
 }
-function nextStage(){saveBest();if(G.lv+1<STAGES.length)loadStage(G.lv+1);else setState('win')}
+const npcAt=a=>({id:a[0],x:a[1],y:a[2]||GY,d:NPCS[a[0]]});
+// Closes the books of a level: best time and unlocks
+function levelDone(){
+  for(const s of G.stats?[G.stats,career]:[]){const l=levelStat(s);l.clears++;if(!l.best||G.lt<l.best){if(s===career)G.record=l.best>0;l.best=G.lt}else if(s===career)G.record=false}
+  checkUnlocks();if(G.stats)saveStats();
+}
+function nextStage(){
+  saveBest();const more=G.lv+1<stagesOf().length,go=()=>loadStage(G.lv+1);
+  if(L.town)return go();
+  levelDone();openClear(G.camp!=='run'?go:more?()=>openBoon(go):winRun);
+}
 function retry(){
   const s=G.start;G.score=s.score;G.kills=s.kills;G.flags={...s.flags};
-  Object.assign(G.ps[0],mkPlayer(),s.gear);loadStage(G.lv);
+  Object.assign(G.ps[0],mkPlayer(),s.gear,{relics:s.gear.relics.slice()});loadStage(G.lv);
 }
 function saveBest(){if(G.score>best){best=G.score;store.set('best',best)}}
 
 // Enemies start slow and speed up with progress
 const pace=()=>(L.pace||1)+.12*cam/L.len;
+function gain(p,n){p.gold+=n;addStat('gold',n)}
 const alive=()=>G.ps.filter(p=>!p.dead&&!p.out);
 function nearest(){return alive()[0]||null}
 function dropGold(x,y,n){

@@ -1,15 +1,17 @@
 // A bot plays the whole campaign with ordinary key presses, from New Game to the ending.
-// Argument: 'break' or 'crown' for the ending
+// Argument: 'break' or 'crown' for the first story, 'king', 'free', 'mercy' or 'eternal' for the second life, 'run' for the Trials
 muted=true;window.requestAnimationFrame=()=>0;
 const log=[],press=k=>{hit[k]=1;K[k]=1},t0=performance.now();
 let f=0,stuck=0,mc=0,st=null,frames=0,deaths=0,retries=0,bossAt=0,shopStep=0,lastState='';
-const note=()=>{if(st)log.push(`${st.id}: ${(frames/60)|0}s, boss at ${(bossAt/60)|0}s, deaths ${deaths}, retries ${retries}, gold ${G.ps[0].gold}, sword ${G.ps[0].mel}+${G.ps[0].sharp}, hearts ${G.ps[0].maxH}, letters ${G.letters.length}`)};
+const note=()=>{if(st)log.push(`${st.id}: ${(frames/60)|0}s, boss at ${(bossAt/60)|0}s, deaths ${deaths}, retries ${retries}, gold ${G.ps[0].gold}, sword ${G.ps[0].mel}+${G.ps[0].sharp}, hearts ${G.ps[0].maxH}, letters ${G.letters.length}, armour ${SLOTS.map(s=>G.ps[0][s]).join('')}, rooms ${G.stats.total.doors}, relics ${G.ps[0].relics}`)};
 function play(){
   const p=G.ps[0];if(p.dead===79)deaths++;if(p.dead)return;
   if(p.hearts<=2&&p.potions)press('KeyU');
   if(L.town){
+    if(nearRelic()&&p.maxH>3){press('Enter');return}
     const n=npcs.find(n=>!st.met[n.id]);
     if(n){if(Math.abs(n.x-p.x)<20){st.met[n.id]=1;press('Enter')}else press(n.x>p.x?'ArrowRight':'ArrowLeft')}else press('ArrowRight');return}
+  const door=nearDoor();if(door){press('Enter');return}
   const n=nearNpc();if(n&&!st.met[n.id]){st.met[n.id]=1;press('Enter');return}
   const e=ens.filter(e=>!e.hidden&&(e.boss||e.y<p.y+45)&&e.x>cam&&e.x<cam+W&&Math.abs(e.x-p.x)<170).sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];let mv=1;
   const it=items.find(i=>i.k!=='coin'&&i.x>cam&&Math.abs(i.x-p.x)<14&&i.y<p.y-46);
@@ -35,23 +37,30 @@ function play(){
   if(bad.some(b=>Math.abs(b.x-p.x)<40&&Math.abs(b.y-p.y+20)<24)&&!p.atk)press('KeyQ');
   if(!p.on&&p.vy<0)K.ArrowUp=1;
 }
-newGame();
+meta={endings:{},chron:[],un:{},floor:0,letters:0};
+const want=ARG||'break',trial=want.startsWith('run');
+if(trial){for(const k in UNLOCKS)meta.un[k]=1;newTrial(want.split('-')[1]||'boy')}else if(ENDINGS[want].camp==='main')newGame('Tester');else newLife(ENDINGS[want].camp,'Tester');
 while(f<60*60*40&&performance.now()-t0<100000){
   for(const k in K)K[k]=0;
-  if(!st||st.id!==L.id){note();st={id:L.id,met:{}};frames=deaths=retries=bossAt=stuck=mc=0}
+  if(!L.room&&(!st||st.id!==L.id)){note();st={id:L.id,met:{}};frames=deaths=retries=bossAt=stuck=mc=0}
   if(state!==lastState){lastState=state;shopStep=0}
   if(state==='play'){play();frames++;if(cam>mc){mc=cam;stuck=0}else stuck++;if(boss&&!bossAt)bossAt=frames;if(frames>60*400){log.push('STUCK in '+L.id+' at x '+(G.ps[0].x|0)+' cam '+(cam|0)+' '+ens.map(e=>e.t+'@'+(e.x|0)+','+(e.y|0)));break}}
   else if(state==='shop'){ // buy hearts, sharpening and potions, then leave
-    const s=ui.shop,w=s.n.d.wares,p=G.ps[0],want=['sharpen','heart','potion','arrows'].filter(q=>w.includes(q)&&!WARES[q].no(p)&&p.gold>=priceOf(WARES[q],p)&&!(q==='arrows'&&p.ar>20));
+    const s=ui.shop,w=s.n.d.wares,p=G.ps[0],want=['sharpen','heart','body3','body2','head2','hands2','potion','arrows'].filter(q=>w.includes(q)&&!WARES[q].no(p)&&p.gold>=priceOf(WARES[q],p)&&!(q==='arrows'&&p.ar>20));
     if(f%8===0){if(!want.length)press('Escape');else if(w[s.i]===want[0])press('Enter');else press('ArrowDown')}}
   else if(state==='dice'){if(f%8===0)press(shopStep<3||ui.dice.phase!=='bet'?'Enter':'Escape');if(f%8===0&&ui.dice.phase==='bet'&&!ui.dice.spin)shopStep++}
   else if(state==='cups'){const s=ui.cups;if(f%8===0){if(s.phase==='bet')press(shopStep++<2?'Enter':'Escape');else if(s.phase==='pick')press(s.sel===s.pos[s.pea]?'Enter':s.sel<s.pos[s.pea]?'ArrowRight':'ArrowLeft')}}
-  else if(state==='choice'){if(stateT>40)press(Object.keys(ENDINGS)[ui.choice.i]===(ARG||'break')?'Enter':'ArrowRight')}
+  else if(state==='choice'){if(stateT>40)press(ui.choice.k[ui.choice.i]===want?'Enter':'ArrowRight')}
   else if(state==='over'){if(stateT>40){retries++;press('Enter')}}
-  else if(state==='win')break;
+  else if(state==='win'||state==='trialend')break;
   else if(f%8===0)press('Enter');
   step();f++;
   const p=G.ps[0];if([p.x,p.y,p.gold,p.hearts].some(v=>!Number.isFinite(v))){log.push('BAD NUMBER '+JSON.stringify(gearOf(p)));break}
 }
-note();log.push('END '+state+' ending '+(ui.ending&&ui.ending.title)+', score '+G.score+', '+((f/3600)|0)+' min of play, save left: '+!!store.get('save'));
+note();log.push('END '+state+' ending '+(ui.ending&&ui.ending.title)+', score '+G.score+', '+((f/3600)|0)+' min of play, save left: '+!!store.get(slot())+', next '+(store.get('save')||{}).camp+', '+((performance.now()-t0)/1000|0)+' s');
+// the books must balance
+const T=G.stats.total,sum=k=>Object.values(G.stats.levels).reduce((a,l)=>a+l[k],0);
+for(const k in T)if(Math.abs(T[k]-sum(k))>.01||!Number.isFinite(T[k]))log.push('BAD STATISTICS '+k);
+if(T.kills!==Object.values(G.stats.foes).reduce((a,b)=>a+b,0)||T.kills!==G.kills)log.push('BAD KILL COUNT');
+log.push('stats '+JSON.stringify(T)+' accuracy '+accuracy(T));
 return log.join('\n');

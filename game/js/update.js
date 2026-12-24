@@ -6,43 +6,84 @@ const say=(id,done)=>{ // plays a dialogue once per game
 };
 function pickUp(it,p){
   const note=(s,c)=>text(it.x,it.y-12,s,c);
-  if(it.k==='coin'){p.gold+=it.v;sfx.coin();return}
+  if(it.k==='coin'){gain(p,Math.round(it.v*(1+.5*rel(p,'coin'))));sfx.coin();return}
   sfx.pick();G.score+=50;
-  if(it.k==='heart'){if(p.hearts<p.maxH){p.hearts++;note('+1 heart','#ff8a8a')}else{p.gold+=5;note('+5 gold','#ffd24a')}}
-  else if(it.k==='purse'){p.gold+=20;note('+20 gold','#ffd24a')}
+  if(it.k==='heart'){if(p.hearts<p.maxH){p.hearts++;note('+1 heart','#ff8a8a')}else{gain(p,5);note('+5 gold','#ffd24a')}}
+  else if(it.k==='purse'){gain(p,20);note('+20 gold','#ffd24a')}
   else if(it.k==='potion'){p.potions++;note('Healing potion (U)','#ff8aa8')}
   else if(it.k==='letter'){G.letters.push(it.id);saveLetters();openLetter(it.id,()=>setState('play'))}
+  else if(it.k==='life'){p.lives++;note('+1 life','#ffe9a8')}
+  else if(it.k==='charm'){p.maxH=Math.min(MAX_HEARTS,p.maxH+1);p.hearts=p.maxH;note('+1 heart, forever','#ff8a8a')}
+  else if(isArmor(it.k))giveArmor(p,it.k.slice(0,-1),+it.k.slice(-1),it);
   else if(BOWS[it.k]){const w=BOWS[it.k];giveBow(p,it.k,w.ar);note(w.n+': '+w.ar+' arrows (T)',w.c)}
   else giveSword(p,+it.k[1],it);
 }
 function giveSword(p,n,it=p){
-  if(n>p.mel){p.mel=n;shake=5;burst(it.x,it.y,24,[SW[n].c,'#fff'],4);text(it.x,it.y-12,'New weapon: '+SW[n].n,SW[n].c)}else p.gold+=30;
+  if(n>p.mel){p.mel=n;shake=5;burst(it.x,it.y,24,[SW[n].c,'#fff'],4);text(it.x,it.y-12,'New weapon: '+SW[n].n,SW[n].c)}else{gain(p,30);text(it.x,it.y-12,'You have a better one: +30 gold','#ffd24a')}
 }
-function saveLetters(){const s=store.get('save');if(s){s.letters=G.letters;store.set('save',s)}} // letters stay found after a retry
+function giveArmor(p,s,n,it=p){
+  if(n>p[s]){p[s]=n;if(s==='body')p.arm=n;shake=3;burst(it.x,it.y,20,['#cdd6e0','#fff'],3.5);text(it.x,it.y-12,'You put on: '+ARMOR[s].n[n],'#dfe6ee')}
+  else{gain(p,15);text(it.x,it.y-12,'You have a better one: +15 gold','#ffd24a')}
+}
+function saveLetters(){meta.letters=Math.max(meta.letters,G.letters.length);checkUnlocks();const s=store.get('save');if(s&&G.camp!=='run'){s.letters=G.letters;store.set('save',s)}} // letters stay found after a retry
 function finishBoss(){
   const b=L.bosses[G.bi],p=G.ps[0];
   if(b.give)giveSword(p,+b.give[1]);
   say(b.after,()=>{
     G.bi++;clearT=0;boss=null;
     if(G.bi<L.bosses.length)setState('play');
-    else if(L.ending)openChoice();
+    else if(L.ending){levelDone();openChoice()}
     else nextStage();
   });
 }
 function nearNpc(){const p=G.ps[0];if(!p||!p.on||p.dead)return null;return npcs.find(n=>Math.abs(n.x-p.x)<30&&Math.abs(n.y-p.y)<30)||null}
+function nearDoor(){const p=G.ps[0];if(!p||!p.on||p.dead||boss||clearT)return null;return doors.find(d=>d.open&&!d.used&&Math.abs(d.x-p.x)<22&&Math.abs(d.y-p.y)<12)||null}
+function nearRelic(){const p=G.ps[0];if(!p||!p.on||p.dead)return null;return items.find(i=>i.k==='relic'&&!i.got&&Math.abs(i.x-p.x)<26)||null}
+// ── Secret rooms. The level waits outside while the hero is in the room.
+function enterRoom(d){
+  d.used=true;const p=G.ps[0];
+  stash={L,plats,ens,shots:[],bad:[],items,npcs,boss,cam,queue,spawnT,doors,stains,x:d.x,y:d.y};
+  L={id:L.id,name:L.name,theme:L.theme==='home'?'castle':L.theme,town:true,room:d.kind,len:W};plats=[{x:0,y:GY,w:W+100,gr:true}];
+  ens=[];shots=[];bad=[];parts=[];texts=[];items=[];npcs=[];doors=[];stains=[];boss=null;cam=0;p.x=60;p.y=GY;p.vx=p.vy=0;
+  const R=ROOMS[d.kind];R.fill(d);sfx.pick();text(W/2,90,R.n,'#f0d48a');
+}
+function leaveRoom(){
+  const p=G.ps[0],s=stash;stash=null;({L,plats,ens,shots,bad,items,npcs,boss,cam,queue,spawnT,doors,stains}=s);
+  parts=[];texts=[];Object.assign(p,{x:s.x,y:s.y,vx:0,vy:0,on:true});p.inv=Math.max(p.inv,60);
+}
+const ROOMS={
+  loot:{n:'A forgotten cellar',fill(d){(d.loot||[]).forEach((k,i,a)=>items.push({k,x:W/2+(i-(a.length-1)/2)*80,y:270}))}},
+  treasure:{n:'Treasure room: choose one',fill(){relicChoices(3).forEach((id,i)=>items.push({k:'relic',id,x:210+i*110,y:262}))}},
+  curse:{n:'Cursed altar: every relic costs one heart',fill(){relicChoices(2).forEach((id,i)=>items.push({k:'relic',id,cost:1,x:260+i*130,y:262}))}},
+  dice:{n:'Someone lives down here',fill(){npcs=[npcAt(['finn_cellar',330])]}}
+};
+function takeRelic(it){
+  const p=G.ps[0];if(it.cost){if(p.maxH<=it.cost){text(p.x,p.y-46,'You have no heart to spare','#ff8a8a');return}p.maxH-=it.cost;p.hearts=Math.min(p.hearts,p.maxH);bleed(p.x,p.y-20,0,20)}
+  items=items.filter(i=>i.k!=='relic');addRelic(p,it.id);
+}
+function addRelic(p,id){p.relics.push(id);addStat('relics');const r=RELICS[id];if(r.take)r.take(p);sfx.pick();shake=5;burst(p.x,p.y-20,26,[r.c,'#fff'],4);text(p.x,p.y-50,r.n+'!',r.c)}
+// ── The falcon hunts beside the Prince
+const hasFalcon=p=>p.cls==='prince'||rel(p,'falcon')>0;
+function updFalcon(p){
+  const f=G.fal=G.fal&&Math.abs(G.fal.x-p.x)<W?G.fal:{x:p.x-30,y:p.y-60,cd:60,vx:0};let tx=p.x-p.face*26,ty=p.y-62+Math.sin(tick*.07)*6;
+  if(f.cd>0)f.cd--;
+  if(!f.e&&f.cd<=0&&!bossIntro)f.e=ens.filter(e=>!e.gone&&!e.hidden&&onScreen(e)).sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];
+  if(f.e){const e=f.e;if(e.gone||e.hidden)f.e=null;else{tx=e.x;ty=e.y-e.h*.7;if(Math.hypot(f.x-tx,f.y-ty)<14){damage(e,bladeDmg(p)*(.8+.4*rel(p,'falcon')),'fire',Math.sign(tx-p.x)||1,0);f.e=null;f.cd=170}}}
+  const q=f.e?.16:.09;f.vx=(tx-f.x)*q;f.x+=f.vx;f.y+=(ty-f.y)*q;
+}
 
 function updPlay(){
   if(freeze>0){freeze--;frozen=true;return}
-  tick++;music(!!boss&&!clearT);
+  tick++;music(!!boss&&!clearT);G.lt++;addStat('t');if(tick%1800===0&&G.stats)saveStats();
   const p=G.ps[0];
-  updPlayer(p);
+  updPlayer(p);if(hasFalcon(p)&&!p.dead&&!L.town)updFalcon(p);
   if(!p.dead&&!p.out){const t=clamp(p.x-W*.42,0,L.len-W);if(L.town)cam+=(t-cam)*.12;else if(t>cam)cam+=Math.min((t-cam)*.12,4)}
-  if(hit.Enter){const n=nearNpc();if(n){talkTo(n);return}}
-  if(L.town){if(p.x>L.len-46){nextStage();return}}
+  if(hit.Enter){const n=nearNpc();if(n){talkTo(n);return}const d=nearDoor();if(d){enterRoom(d);return}const r=nearRelic();if(r){takeRelic(r);return}}
+  if(L.town){if(p.x>L.len-46){L.room?leaveRoom():nextStage();return}}
   else{
     for(const t of L.talks||[])if(p.x>t[0]&&p.on&&!G.seen[t[1]]){say(t[1],()=>setState('play'));return}
     if(cam>L.len-W-1&&!boss&&!clearT){
-      const t=L.bosses[G.bi].t;cam=L.len-W;boss=spawn(t,L.len-90,EN[t].fly?60:80);boss.boss=true;boss.tm=60;bossIntro=110;G.bowT=300;sfx.roar();queue=[];
+      const t=L.bosses[G.bi].t;cam=L.len-W;boss=spawn(t,L.len-90,EN[t].fly?60:80);boss.boss=true;if(L.bosses[G.bi].hp)boss.hp=boss.max=L.bosses[G.bi].hp;boss.tm=60;bossIntro=110;G.bowT=300;sfx.roar();queue=[];
     }
     if(bossIntro>0){
       bossIntro--;if(EN[boss.t].fly)boss.y+=((BOSS_Y[boss.t]||150)-boss.y)*.04;
@@ -61,20 +102,21 @@ function updPlay(){
       if(b.x1>q.x0+m&&b.x0<q.x1-m&&b.y1>q.y0+m&&b.y0<q.y1-m)hurtPlayer(p)}
     for(const it of items){
       if(it.fall&&it.age>25&&Math.abs(it.x-p.x)<60&&Math.abs(it.y-p.y)<50){it.x+=Math.sign(p.x-it.x)*3;it.y+=(p.y-8-it.y)*.15}
-      if(!it.got&&!(it.age<12)&&Math.abs(it.x-p.x)<18&&it.y>p.y-46&&it.y<p.y+8){it.got=1;pickUp(it,p)}
+      if(!it.got&&it.k!=='relic'&&!(it.age<12)&&Math.abs(it.x-p.x)<18&&it.y>p.y-46&&it.y<p.y+8){it.got=1;pickUp(it,p)}
     }
   }
   for(const it of items)if(it.fall){it.age++;phys(it);if(it.on)it.vx*=.8;if(it.y>H+20)it.got=1}
   updProjectiles();
-  for(const q of parts){q.vy+=q.g;q.x+=q.vx;q.y+=q.vy;q.t--}
+  for(const q of parts){const y=q.y;q.vy+=q.g;q.x+=q.vx;q.y+=q.vy;q.t--;
+    if(q.b&&q.vy>0)for(const w of plats)if(y<=w.y&&q.y>=w.y&&q.x>w.x&&q.x<w.x+w.w){q.t=0;stain(q.x,w.y,q.r,q.c);break}}
   for(const q of texts){q.y-=.45;q.t--}
   shots=shots.filter(s=>!s.dead);bad=bad.filter(s=>!s.dead);ens=ens.filter(e=>!e.gone);
-  parts=parts.filter(q=>q.t>0);if(parts.length>400)parts.splice(0,parts.length-400);
+  parts=parts.filter(q=>q.t>0);if(parts.length>600)parts.splice(0,parts.length-600);
   texts=texts.filter(q=>q.t>0);items=items.filter(i=>!i.got);
   if(shake>0)shake*=.88;if(shake<.3)shake=0;
   if(state!=='play')return;
   if(clearT&&++clearT>170&&!p.dead){finishBoss();return}
-  if(p.out){saveBest();setState('over')}
+  if(p.out){saveBest();G.camp==='run'?loseRun():setState('over')}
 }
 function updProjectiles(){
   for(const s of shots){
@@ -83,7 +125,7 @@ function updProjectiles(){
     if(s.y>GY&&groundAt(s.x)){s.dead=1;burst(s.x,GY,3,['#a98','#dcb'],1.5);continue}
     if(s.k==='fire'&&tick%2===0)parts.push({x:s.x,y:s.y,vx:0,vy:-.3,g:0,t:12,m:12,r:3,c:'#ff7a2a'});
     for(const e of ens)if(!s.dead&&!s.hits.has(e)&&boxHit(e,s.x,s.y,4,4)){
-      s.hits.add(e);const blocked=damage(e,s.d,s.k,s.vx,s.vy);
+      if(s.volley&&!s.volley.hit){s.volley.hit=true;addStat('ahits')}s.hits.add(e);const blocked=damage(e,s.d,s.k,s.vx,s.vy);
       burst(s.x,s.y,3,['#fff',s.k==='arrow'?'#d9c48a':'#ff9a3d'],2);
       if(blocked||s.k==='arrow'||e.boss)s.dead=1;
     }

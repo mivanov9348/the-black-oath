@@ -15,12 +15,13 @@ const TAU=Math.PI*2;
 
 // ───────────────────────── Keyboard ─────────────────────────
 const K={},hit={};
+let typed=''; // letters typed since the last step, for the name screen
 const KEYS={l:['ArrowLeft','KeyA'],r:['ArrowRight','KeyD'],d:['ControlLeft','ControlRight','ArrowDown'],jump:['ArrowUp']};
 const ATTACKS='qwerty';
 addEventListener('keydown',e=>{
   if(e.altKey||e.metaKey||/^F\d+$/.test(e.code))return;
   e.preventDefault(); // also stops Ctrl+W, Ctrl+R and Ctrl+T while crouching
-  if(!e.repeat){hit[e.code]=1;K[e.code]=1;initAudio()}
+  if(!e.repeat){hit[e.code]=1;K[e.code]=1;if(e.key&&e.key.length===1)typed+=e.key;initAudio()}
 });
 addEventListener('keyup',e=>{K[e.code]=0});
 addEventListener('blur',()=>{for(const k in K)K[k]=0;if(state==='play')setState('pause')});
@@ -82,7 +83,7 @@ let mt=0;
 function music(boss){
   const town=L.town,sp=town?13:boss?7:10;
   if(mt%sp===0){
-    const s=mt/sp|0,k=town?1:[1,.944,.891,1.06,.841,.794][G.lv%6];
+    const s=mt/sp|0,k=town?1:[1,.944,.891,1.06,.841,.794][(G.lv||0)%6];
     if(s%2===0)tone((town?[131,165,196,165,110,131,165,131][(s>>1)%8]:BASS[(s>>1)%16]*k),.22,'triangle',town?.14:.22);
     const m=(town?TOWN_MEL:MEL)[s%32];if(m&&(s>>5)%4!==3)tone(m*k*(boss?1.5:1),town?.26:.18,town?'triangle':'square',town?.09:.035);
     if(!town){if(s%4===0)noise(.05,.12,250);if(s%4===2)noise(.03,.05,5000)}

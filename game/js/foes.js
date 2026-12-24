@@ -45,6 +45,30 @@ DRAW.lancer=e=>{
   g.save();g.translate(3,-22);g.rotate(ch?0:-.75);rect(-12,-1.2,42,2.4,'#6b4526');poly('#eafaff',29,-3.5,42,0,29,3.5);line(a,4,-3,0,5,0);g.restore();
 };
 
+// ── Bosses that fight on foot. Their moves are listed in EN[..].duel. Every fourth time they need to catch their breath.
+BOSS_AI.duel=(e,p,dx,ad,dir,rage,A0,A1)=>{
+  const D=EN[e.t],c=t=>go(e,'idle',t||(rage?34:56));
+  switch(e.st){
+    case'idle':e.face=dir;e.vx=ad>60?dir*1.35*bpace():0;if(e.vx)e.ph+=.16;
+      if(e.tm<=0){e.n=(e.n||0)+1;let m=D.duel[Math.random()*D.duel.length|0];if(m===e.lm)m=D.duel[Math.random()*D.duel.length|0];e.lm=m;
+        if(e.n%4===0){go(e,'tired',rage?80:110);text(e.x,e.y-e.h-12,'OUT OF BREATH! STRIKE!','#9dff8a')}
+        else if(m==='dash')go(e,'wind',rage?26:36);
+        else if(m==='leap'){e.vy=-8.5;e.y-=1;e.vx=clamp(dx/47,-4.5,4.5);go(e,'air',999);sfx.jump()}
+        else go(e,m,{wave:rage?64:50,knives:rage?70:56,volley:60,orbs:56,spikes:80,call:44}[m])}break;
+    case'tired':e.vx=0;if(e.tm<=0)c();break;
+    case'wind':e.vx=0;e.face=dir;if(e.tm<=0){go(e,'dash',40);sfx.sword()}break;
+    case'dash':e.vx=e.face*6*(.55+.45*bpace());e.ph+=.3;if(e.tm<=0||e.x<=A0||e.x>=A1){e.vx=0;c()}break;
+    case'air':if(e.on){e.vx=0;shake=7;sfx.boom();for(const s of[-1,1])eshot(e.x+s*18,e.y-7,s*3.2,0,'shock',0,8);c()}break;
+    case'wave':e.vx=0;e.face=dir;if(e.tm===30||(rage&&e.tm===8)){eshot(e.x+e.face*26,Math.random()<.5?e.y-10:e.y-32,e.face*4.3,0,'wave',0,9);sfx.sword()}if(e.tm<=0)c();break;
+    case'knives':e.vx=0;e.face=dir;if(e.tm%20===10){aimed(e,e.x+e.face*14,e.y-26,3.4*bpace(),'arrow');sfx.sword()}if(e.tm<=0)c();break;
+    case'volley':e.vx=0;e.face=dir;if(e.tm===26){for(const s of[-.3,0,.3])aimed(e,e.x+e.face*14,e.y-28,3.3,'arrow',s);sfx.shoot()}if(e.tm<=0)c();break;
+    case'orbs':e.vx=0;e.face=dir;if(e.tm===28||(rage&&e.tm===8)){for(const s of[-.45,-.15,.15,.45])aimed(e,e.x,e.y-46,2.5,'orb',s);tone(600,.3,'sine',.15,220)}if(e.tm<=0)c();break;
+    case'spikes':e.vx=0;if(e.tm%26===10){for(const s of rage?[-55,0,55]:[-28,28])spike(clamp(p.x+p.vx*12+s,cam+20,cam+W-20),52);sfx.axe()}if(e.tm<=0)c();break;
+    case'call':e.vx=0;if(e.tm===20&&D.adds&&ens.length<3){sfx.bell();for(const x of rage?[cam+24,cam+W-24]:[e.x>cam+W/2?cam+24:cam+W-24]){const a=spawn(D.adds[Math.random()*D.adds.length|0],x,GY);a.hp=a.max=a.hp*.5}}if(e.tm<=0)c();break;
+  }
+  phys(e);
+};
+
 // ── The Bell Witch
 BOSS_AI.witch=(e,p,dx,ad,dir,rage)=>{
   const c=()=>go(e,'idle',rage?45:75);

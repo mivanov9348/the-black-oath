@@ -23,40 +23,159 @@ const soundLabel=()=>'Sound: '+(muted?'off':'on');
 
 // ── Main menu
 const mainMenu=()=>{
-  const l=[],s=store.get('save');
-  if(s)l.push(['Continue',continueGame]);
-  l.push([ui.sure?'Erase the save and start over?':'New Game',()=>{if(s&&!ui.sure){ui.sure=true;return}ui.sure=false;newGame()}]);
-  l.push(['Controls',()=>openControls('menu')],[soundLabel(),toggleSound],['Quit',()=>window.close()]);
+  const l=[],s=store.get('save'),r=store.get('run');
+  if(s)l.push(['Continue: '+(s.name||'Rowan'),()=>continueGame()]);
+  if(r)l.push(['Continue the Trials: floor '+((r.run.stages.find(q=>q.id===r.id)||{}).floor||1),()=>continueGame('run')]);
+  l.push(['New Game',()=>{ui.pick={};setState('newgame')}],['Statistics',()=>openStats('menu')],['Chronicle',()=>{ui.chron={p:0,top:0};setState('chronicle')}],
+    ['Controls',()=>openControls('menu')],['Options',()=>{ui.opt={};ui.back='menu';setState('options')}],['Quit',()=>window.close()]);
   return l;
 };
+function menuBack(shade=.25){
+  drawBG('forest',tick*.4);overlay(shade);rect(0,300,W,60,'#10161a');
+}
 SCREENS.menu={
-  step(){tick++;ui.main=ui.main||{};const i=ui.main.i;menuStep(ui.main,mainMenu());if(ui.main.i!==i)ui.sure=false},
+  step(){tick++;ui.main=ui.main||{};menuStep(ui.main,mainMenu())},
   draw(){
-    drawBG('forest',tick*.4);overlay(.25);rect(0,300,W,60,'#10161a');
-    g.save();g.translate(110,300);g.scale(2.6,2.6);const w=mock.mel;mock.mel=3;drawHero(mock);mock.mel=w;g.restore();
+    menuBack();
+    g.save();g.translate(110,300);g.scale(2.6,2.6);drawHero(dressMock(ui.menuHero||(ui.menuHero=(store.get('save')||{}).gear||{cls:'boy',mel:0,head:0,body:0,hands:0,feet:0})));g.restore();
     g.save();g.translate(530,300);g.scale(-2.17,2.17);drawKnight({ph:0,vx:0,st:'idle',at:0},true);g.restore();
-    txt('THE BLACK OATH',W/2,92,46,'#f0d48a');txt('One knight against a cursed kingdom',W/2,116,13,'#d8d2c4','center',false);
-    menuDraw(ui.main||{},mainMenu(),168);
-    if(best)txt('Best score: '+best,W/2,338,11,'#ffe9a8');
+    txt('THE BLACK OATH',W/2,84,46,'#f0d48a');txt('One knight against a cursed kingdom',W/2,107,13,'#d8d2c4','center',false);
+    menuDraw(ui.main||{},mainMenu(),144,22.5,16);
+    if(best)txt('Best score: '+best,W/2,344,11,'#ffe9a8');
   }
+};
+function toMenu(){if(G.stats)saveStats();ui.main={};ui.menuHero=null;setState('menu')}
+// ── Which life to live
+const LIVES=()=>[
+  ['The Black Oath',()=>askName('main'),'The story from the beginning. A boy, a dagger and a stolen sword.',!!store.get('save')],
+  ['Life of the Prince',()=>askName('prince'),meta.endings.break?'The crown is broken. Now the living want the throne.':'Locked. Break the Black Oath at the end of the story.',!!store.get('save'),!meta.endings.break],
+  ['Life of the Black King',()=>askName('black'),meta.endings.crown?'You kept the crown. Not everybody kneels.':'Locked. Take the crown at the end of the story.',!!store.get('save'),!meta.endings.crown],
+  ['Trials of the Oath',()=>{ui.cls={i:0};setState('trialhero')},'Six floors that change every time. One life, strange relics, no saving yourself.',!!store.get('run')],
+  ['Back',toMenu,'']];
+SCREENS.newgame={
+  step(){tick++;const l=LIVES(),i=ui.pick.i;if(ESC()){toMenu();return}
+    if(OK()&&l[i||0][3]&&!l[i||0][4]&&!ui.pick.sure){ui.pick.sure=true;sfx.menu();return}
+    menuStep(ui.pick,l.map(q=>[q[0],q[1],q[4]]));if(ui.pick.i!==i)ui.pick.sure=false},
+  draw(){menuBack(.6);txt('NEW GAME',W/2,80,30,'#f0d48a');const l=LIVES(),q=l[ui.pick.i||0];menuDraw(ui.pick,l.map(q=>[q[0],0,q[4]]),136,30,18);
+    txt(ui.pick.sure?'This replaces the saved '+(q[0].startsWith('Trials')?'run':'story')+'. Press Enter again to start.':q[2],W/2,306,12.5,ui.pick.sure?'#ff9a8a':'#d9cfae','center',false)}
+};
+// ── The name of the hero
+function askName(camp){ui.name={camp,v:store.get('name')||''};typed='';setState('name')}
+SCREENS.name={
+  step(){
+    tick++;const n=ui.name;if(ESC()){setState('newgame');return}
+    if(hit.Backspace){n.v=n.v.slice(0,-1);sfx.menu()}
+    for(const c of typed)if(/[\p{L}\p{N}'\-]/u.test(c)&&n.v.length<12){n.v+=c;sfx.blip()}
+    if((hit.Enter||hit.NumpadEnter)&&stateT>5){const v=n.v?n.v[0].toUpperCase()+n.v.slice(1):'Rowan';store.set('name',v);ui.menuHero=null;sfx.pick();n.camp==='main'?newGame(v):newLife(n.camp,v)}
+  },
+  draw(){menuBack(.55);txt('WHAT IS YOUR NAME?',W/2,92,28,'#f0d48a');
+    g.save();g.translate(W/2,196);g.scale(2.2,2.2);drawHero(dressMock(ui.name.camp==='main'?mkPlayer():LIFE_GEAR[ui.name.camp]));g.restore();
+    panel(W/2-130,214,260,44);txt((ui.name.v||'')+((tick>>4)%2?'|':' '),W/2,243,20,'#fff');
+    txt(ui.name.v?'Enter: begin     Esc: back':'Type a name, or press Enter to be called Rowan',W/2,290,12,'#ffd96b')}
+};
+// ── Options
+const optMenu=()=>[[soundLabel(),toggleSound],['Blood: '+(opts.blood?'on':'off'),toggleBlood],['Back',()=>setState(ui.back)]];
+function toggleBlood(){opts.blood=!opts.blood;store.set('blood',opts.blood);if(!opts.blood)stains=[]}
+SCREENS.options={
+  step(){tick++;if(ESC()){sfx.menu();setState(ui.back);return}menuStep(ui.opt,optMenu())},
+  draw(){menuBack(.6);txt('OPTIONS',W/2,100,30,'#f0d48a');menuDraw(ui.opt,optMenu(),168,32,18);txt('F11: full screen on or off',W/2,306,11.5,'#bdb6a8','center',false)}
+};
+// ── Statistics: this game or all time, three pages
+const STAT_PAGES=['Overview','Levels','Enemies'];
+function openStats(back){ui.stats={back,p:0,top:0,all:back==='menu'};setState('stats')}
+const statScope=()=>ui.stats.all?career:(ui.stats.back==='menu'?(store.get('save')||{}).stats:G.stats)||newStats();
+SCREENS.stats={
+  step(){
+    tick++;const u=ui.stats;if(ESC()){sfx.menu();setState(u.back);return}
+    if(LEFT()||RIGHT()){u.p=(u.p+(LEFT()?2:1))%3;u.top=0;sfx.menu()}
+    if(OK()&&stateT>5){u.all=!u.all;u.top=0;u.c=null;sfx.menu()}
+    const n=u.p===1?Object.keys(statScope().levels).length:0;if(UP())u.top=Math.max(0,u.top-1);if(DOWN())u.top=Math.max(0,Math.min(n-9,u.top+1));
+  },
+  draw(){
+    const u=ui.stats,s=statScope(),T=s.total;menuBack(.66);panel(24,18,W-48,324);
+    txt('STATISTICS',46,48,20,'#f0d48a','left');txt(u.all?'All time':'This story',W-46,48,14,'#9dff8a','right');
+    STAT_PAGES.forEach((q,i)=>{txt(q,W/2+(i-1)*110,74,13,u.p===i?'#ffd96b':'#8d8790');if(u.p===i)rect(W/2+(i-1)*110-34,79,68,1.5,'#ffd96b')});
+    if(u.p===0){
+      const P=v=>Math.round(v)+'',l=[['Time played',fmtTime(T.t)],['Enemies defeated',P(T.kills)],['Bosses defeated',P(T.bosses)],['Times fallen',P(T.deaths)],['Hits taken',P(T.taken)],['Damage dealt',P(T.dealt)],['Accuracy',accuracy(T)],['Strikes made',P(T.swings)],['Arrows shot',P(T.arrows)]],
+        r=[['Jumps',P(T.jumps)],['Potions drunk',P(T.potions)],['Gold earned',P(T.gold)],['Gold spent',P(T.spent)],['Won at dice and cups',P(T.won)],['Lost at dice and cups',P(T.lost)],['Hidden rooms found',P(T.doors)],...(u.all?[['Stories begun',P(career.games)],['Trials won',career.trialWins+' of '+career.trials]]:[['Relics',P(T.relics)]])];
+      [l,r].forEach((c,k)=>c.forEach((q,i)=>{const x=k?338:50,y=108+i*22.5;txt(q[0],x,y,12.5,'#d9cfae','left',false);txt(q[1],x+250,y,13,'#fff','right')}));
+    }else if(u.p===1){
+      const l=Object.values(s.levels).sort((a,b)=>a.o-b.o),X=[258,318,368,416,462,518,590];
+      txt('Level',46,102,10.5,'#8d8790','left');['Time','Best','Kills','Fallen','Accuracy','Gold'].forEach((q,i)=>txt(q,X[i+1],102,10.5,'#8d8790','right'));
+      l.slice(u.top,u.top+9).forEach((q,i)=>{const y=124+i*21;txt(q.n.length>30?q.n.slice(0,29)+'…':q.n,46,y,12,'#f3eee2','left');[fmtTime(q.t),q.best?fmtTime(q.best):'-',q.kills,q.deaths,accuracy(q),Math.round(q.gold)].forEach((v,k)=>txt(v+'',X[k+1],y,12,k===1?'#9dff8a':'#fff','right',false))});
+      if(!l.length)txt('Nothing here yet.',W/2,190,14,'#bdb6a8');if(l.length>9)txt('Up / Down: more levels ('+(u.top+1)+'-'+Math.min(l.length,u.top+9)+' of '+l.length+')',W/2,316,10,'#bdb6a8','center',false);
+    }else{
+      const l=Object.entries(s.foes).sort((a,b)=>b[1]-a[1]),nm=t=>ENEMY_NAMES[t]||(EN[t]&&EN[t].name?EN[t].name.toLowerCase().replace(/(^|[ -])[a-z]/g,c=>c.toUpperCase()):t);
+      l.slice(0,33).forEach((q,i)=>{const x=46+(i/11|0)*186,y=106+(i%11)*18.5;txt(nm(q[0]).slice(0,24),x,y,11,'#d9cfae','left',false);txt(q[1]+'',x+172,y,11.5,'#fff','right')});
+      if(!l.length)txt('Nobody has fallen yet.',W/2,190,14,'#bdb6a8');
+    }
+    txt('Left / Right: page     Enter: '+(u.all?'this story':'all time')+'     Esc: back',W/2,334,10.5,'#ffd96b');
+  }
+};
+// ── Chronicle: finished lives and what can be unlocked
+SCREENS.chronicle={
+  step(){tick++;const u=ui.chron;if(ESC()){toMenu();return}if(LEFT()||RIGHT()){u.p^=1;u.top=0;sfx.menu()}
+    if(UP())u.top=Math.max(0,u.top-1);if(DOWN())u.top=Math.max(0,Math.min((u.p?0:meta.chron.length)-6,u.top+1))},
+  draw(){const u=ui.chron;menuBack(.66);panel(24,18,W-48,324);txt('CHRONICLE',46,48,20,'#f0d48a','left');
+    ['Lives lived','Unlocked'].forEach((q,i)=>{txt(q,W-200+i*110,48,13,u.p===i?'#ffd96b':'#8d8790')});
+    if(!u.p){const l=meta.chron.slice().reverse();if(!l.length)txt('The pages are still empty. Finish a story to write the first one.',W/2,180,13,'#bdb6a8','center',false);
+      l.slice(u.top,u.top+6).forEach((q,i)=>{const y=88+i*38;txt((l.length-u.top-i)+'.',62,y,14,'#c9a86a','right');txt(q.n+' '+q.page+'.',74,y,13.5,'#f3eee2','left');txt(fmtTime(q.t)+' played, '+q.k+' enemies, '+q.d,74,y+15,10.5,'#a8a294','left',false)})}
+    else Object.entries(UNLOCKS).forEach(([k,q],i)=>{const y=80+i*21.5,on=meta.un[k];txt(on?'✔':'·',58,y,13,'#9dff8a');txt(q.n,74,y,12.5,on?'#f3eee2':'#8d8790','left');txt(on?'unlocked':q.how,W-46,y,11.5,on?'#9dff8a':'#d9cfae','right',false)});
+    txt('Left / Right: page     Esc: back',W/2,334,10.5,'#ffd96b')}
+};
+// ── After a level
+function openClear(done){ui.clear={done,n:L.name,news:news.splice(0),rec:G.record,t:G.lt,at:G.at,c:{...levelStat(G.stats)},b:career.levels[L.id].best};setState('clear')}
+SCREENS.clear={
+  step(){tick++;if(stateT>20&&OK())ui.clear.done()},
+  draw(){const c=ui.clear,d=k=>c.c[k]-(c.at[k]||0),x={swings:d('swings'),arrows:d('arrows'),landed:d('landed'),ahits:d('ahits')};drawPlay(true);overlay(.72);panel(150,40,W-300,280);
+    txt(c.n,W/2,76,19,'#f0d48a');txt('Completed',W/2,95,11.5,'#d8d2c4','center',false);
+    [['Time',fmtTime(c.t)],['Best time',fmtTime(c.b)+(c.rec?'  NEW!':'')],['Enemies defeated',d('kills')],['Hits taken',d('taken')],['Times fallen',d('deaths')],['Accuracy',accuracy(x)],['Gold earned',Math.round(d('gold'))]].forEach((q,i)=>{const y=122+i*20;txt(q[0],186,y,12.5,'#d9cfae','left',false);txt(q[1]+'',454,y,13,q[0]==='Best time'&&c.rec?'#9dff8a':'#fff','right')});
+    c.news.slice(0,2).forEach((q,i)=>txt('Unlocked! '+q,W/2,268+i*15,11.5,'#9dff8a'));
+    if((stateT>>5)%2)txt('Press Enter',W/2,308,12,'#ffd96b')}
+};
+// ── Trials: hero, reward after every boss, the end
+SCREENS.trialhero={
+  step(){tick++;const k=Object.keys(TRIAL_HEROES),u=ui.cls;if(ESC()){ui.pick={i:3};setState('newgame');return}
+    if(LEFT()){u.i=(u.i+2)%3;sfx.menu()}if(RIGHT()){u.i=(u.i+1)%3;sfx.menu()}
+    if(OK()&&stateT>5){const c=k[u.i];if(c!=='boy'&&!meta.un[c]){sfx.clang();return}sfx.pick();newTrial(c)}},
+  draw(){menuBack(.62);txt('WHO WALKS INTO THE DREAM?',W/2,70,24,'#f0d48a');
+    Object.entries(TRIAL_HEROES).forEach(([k,h],i)=>{const x=W/2+(i-1)*180,on=ui.cls.i===i,un=k==='boy'||meta.un[k];panel(x-82,96,164,170,on?'#ffd96b':'#4a4452');
+      g.save();g.globalAlpha=un?1:.25;g.translate(x,200);g.scale(2,2);drawHero(dressMock({...mkPlayer(),...h.gear}));g.restore();
+      txt(un?h.n:'Locked',x,222,14,on?'#ffd96b':'#bdb6a8');wrap(un?h.d:UNLOCKS[k].how+' to unlock.',146,10.5).forEach((q,j)=>txt(q,x,239+j*12,10.5,'#d9cfae','center',false))});
+    txt('Left / Right: choose     Enter: begin     Esc: back',W/2,300,11,'#bdb6a8');txt('You have one life. The game is saved at the start of every floor.',W/2,322,10.5,'#d9cfae','center',false)}
+};
+function openBoon(done){ui.boon={done,l:relicChoices(3),i:1};setState('boon')}
+SCREENS.boon={
+  step(){tick++;const u=ui.boon,n=u.l.length;if(!n){u.done();return}u.i=Math.min(u.i,n-1);
+    if(LEFT()){u.i=(u.i+n-1)%n;sfx.menu()}if(RIGHT()){u.i=(u.i+1)%n;sfx.menu()}if(OK()&&stateT>15){addRelic(G.ps[0],u.l[u.i]);u.done()}},
+  draw(){drawPlay(true);overlay(.74);txt('CHOOSE A RELIC',W/2,82,28,'#f0d48a');const u=ui.boon;
+    u.l.forEach((id,i)=>{const r=RELICS[id],x=W/2+(i-(u.l.length-1)/2)*186,on=u.i===i;panel(x-86,108,172,152,on?'#ffd96b':'#4a4452');drawRelicAt(x,146,id,1.25);txt(r.n,x,214,14,on?'#ffd96b':'#f3eee2');wrap(r.d,150,11).forEach((q,j)=>txt(q,x,231+j*13,11,'#d9cfae','center',false))});
+    txt('Left / Right: choose     Enter: take it',W/2,292,11,'#bdb6a8')}
+};
+SCREENS.trialend={
+  step(){tick++;if(stateT>40){if(OK()){ui.cls={i:Object.keys(TRIAL_HEROES).indexOf(G.run.cls)};setState('trialhero')}else if(ESC())toMenu()}},
+  draw(){const u=ui.trial;drawBG(u.won?'dawn':'throne',tick*.2);overlay(.6);txt(u.won?'YOU WOKE UP':'THE DREAM CLOSES',W/2,92,34,u.won?'#ffd96b':'#e2485a');
+    txt(u.won?'All six floors are behind you.':'You reached floor '+u.floor+' of '+FLOORS.length+'.',W/2,122,14,'#f3eee2');txt('Time: '+fmtTime(u.t)+'     Enemies: '+G.stats.total.kills+'     Best floor: '+meta.floor,W/2,150,12.5,'#d8d2c4');
+    u.relics.slice(0,12).forEach((id,i,a)=>{g.save();g.beginPath();drawRelicAt(W/2+(i-(a.length-1)/2)*36,196,id,.8);g.restore()});
+    u.news.slice(0,3).forEach((q,i)=>txt('Unlocked! '+q,W/2,246+i*17,13,'#9dff8a'));txt('Enter: try again     Esc: main menu',W/2,316,12.5,'#ffd96b')}
 };
 // ── Controls
 const CONTROLS=[
   ['Left / Right','move'],['Up','jump, press twice to jump higher'],['Ctrl','crouch, with Up: drop down'],
   ['Q','quick strike'],['W','heavy strike, breaks shields'],['E','thrust forward'],['R','whirlwind, hits both sides'],['T','shoot the bow'],['Y','rage, when the bar is full'],['U','drink a healing potion'],
-  ['Enter','talk, choose, continue'],['P or Esc','pause'],['F11','full screen on or off']];
+  ['Enter','talk, choose, continue'],['P or Esc','pause'],['Back + strike','turn around and hit at once'],['F11','full screen on or off']];
 function openControls(back){ui.back=back;setState('controls')}
 SCREENS.controls={
   step(){tick++;if(OK()||ESC()){sfx.menu();setState(ui.back)}},
   draw(){drawBG('forest',tick*.4);overlay(.62);txt('CONTROLS',W/2,46,26,'#f0d48a');
-    CONTROLS.forEach((c,i)=>{txt(c[0],W/2-62,76+i*18.5,12.5,'#ffd96b','right');txt(c[1],W/2-44,76+i*18.5,12.5,'#f3eee2','left',false)});
+    CONTROLS.forEach((c,i)=>{txt(c[0],W/2-62,72+i*17.6,12.5,'#ffd96b','right');txt(c[1],W/2-44,72+i*17.6,12.5,'#f3eee2','left',false)});
     txt('Strikes and arrows go upward by themselves when the enemy is above you.',W/2,322,10.5,'#bdb6a8','center',false);txt('Enter: back',W/2,344,11,'#ffd96b')}
 };
 // ── Pause
-const pauseMenu=()=>[['Resume',()=>setState('play')],['Controls',()=>openControls('pause')],['Letters ('+G.letters.length+' of '+Object.keys(LETTERS).length+')',()=>{ui.lett={};setState('letters')}],[soundLabel(),toggleSound],['Save and go to the main menu',()=>{ui.main={};setState('menu')}]];
+const pauseMenu=()=>[['Resume',()=>setState('play')],['Controls',()=>openControls('pause')],['Letters ('+G.letters.length+' of '+Object.keys(LETTERS).length+')',()=>{ui.lett={};setState('letters')}],['Statistics',()=>openStats('pause')],['Options',()=>{ui.opt={};ui.back='pause';setState('options')}],['Save and go to the main menu',toMenu]].filter(q=>G.camp!=='run'||!q[0].startsWith('Letters'));
 SCREENS.pause={
   step(){ui.pause=stateT===1?{}:ui.pause||{};if(stateT>1&&(ESC()||hit.KeyP)){setState('play');return}menuStep(ui.pause,pauseMenu())},
-  draw(){drawPlay();overlay(.68);txt('PAUSED',W/2,108,34,'#ffd96b');menuDraw(ui.pause||{},pauseMenu(),156,26);txt('The game is saved at the start of every stage.',W/2,306,10.5,'#bdb6a8','center',false)}
+  draw(){drawPlay();overlay(.68);txt('PAUSED',W/2,108,34,'#ffd96b');relicRow(W/2,322);menuDraw(ui.pause||{},pauseMenu(),148,25);txt('The game is saved at the start of every stage.',W/2,300,10.5,'#bdb6a8','center',false)}
 };
 // ── Letters
 SCREENS.letters={
@@ -69,17 +188,23 @@ SCREENS.letter={
   draw(){drawPlay();overlay(.6);const l=LETTERS[ui.letter.id];
     g.save();g.translate(W/2,176);g.rotate(-.012);rect(-190,-112,380,224,'#d8c79a');rect(-186,-108,372,216,'#f1e6c8');g.textAlign='center';
     g.fillStyle='#6b2430';g.font='bold 17px Georgia,serif';g.fillText(l.t,0,-78);g.fillStyle='#3a2c1c';
-    const t=wrap(l.x,320,14.5);t.forEach((s,i)=>{g.font='italic 14.5px Georgia,serif';g.fillText(s,0,-42+i*21)});
+    const t=wrap(named(l.x),320,14.5);t.forEach((s,i)=>{g.font='italic 14.5px Georgia,serif';g.fillText(s,0,-42+i*21)});
     circ(0,88,9,'#b3202c');circ(0,88,5.5,'#8a1420');g.restore();
     txt('Letter '+G.letters.length+' of '+Object.keys(LETTERS).length+'     Enter: put it away',W/2,318,11,'#ffd96b')}
 };
 // ── Chapter card
 SCREENS.card={
-  step(){tick++;if(stateT>15&&OK())say(L.start,()=>setState('play'))},
+  step(){tick++;if(stateT>15&&OK())storyStart()},
   draw(){drawBG(L.theme,300+stateT*.4);overlay(.6);txt(L.label,W/2,138,14,'#d8d2c4');txt(L.name,W/2,176,34,'#f0d48a');rect(W/2-90,192,180,1,'#8a7440');if((stateT>>5)%2)txt('Press Enter',W/2,250,13,'#ffd96b')}
 };
+// A new story remembers how the last one ended
+function storyStart(){
+  const go=()=>say(L.start,()=>setState('play')),c=meta.chron.filter(q=>!q.trial).pop();
+  if(L.id==='home'&&c&&!G.seen.next_life){G.seen.next_life=1;startTalk(TALK.next_life.map(q=>[q[0],q[1].replace('a hero who {page}',c.n+', who '+c.page)]),go)}else go();
+}
+function relicRow(x,y){const r=G.ps[0].relics;r.slice(0,14).forEach((id,i,a)=>{g.save();drawRelicAt(x+(i-(a.length-1)/2)*30,y,id,.62);g.restore()})}
 // ── Dialogue. backdrop: optional function that replaces the world behind the text
-function startTalk(lines,done,backdrop){ui.talk={lines,i:0,c:0,done,backdrop};setState('talk')}
+function startTalk(src,done,backdrop){const lines=src.map(q=>[q[0],named(q[1])]);ui.talk={src,lines,i:0,c:0,done,backdrop};setState('talk')}
 SCREENS.talk={
   step(){
     const t=ui.talk,s=t.lines[t.i][1];tick++;
@@ -109,7 +234,7 @@ function talkTo(n){
   const lines=[[n.id,line]];
   if(first){
     G.flags['gift:'+n.id]=1;const got=[];
-    for(const q in d.gift){p[q]+=d.gift[q];got.push(q==='gold'?d.gift[q]+' gold':q==='potions'?(d.gift[q]>1?d.gift[q]+' healing potions':'a healing potion'):q==='lives'?'an extra life':q)}
+    for(const q in d.gift){q==='gold'?gain(p,d.gift[q]):p[q]+=d.gift[q];got.push(q==='gold'?d.gift[q]+' gold':q==='potions'?(d.gift[q]>1?d.gift[q]+' healing potions':'a healing potion'):q==='lives'?'an extra life':q)}
     lines.push(['narrator','You received '+got.join(' and ')+'.']);sfx.pick();
   }
   const open=SERVICES[d.service];
@@ -123,7 +248,7 @@ const SERVICES={
   letters(n){
     const fresh=G.letters.filter(id=>!G.flags['sold:'+id]),all=Object.keys(LETTERS).length;
     if(!fresh.length){startTalk([[n.id,G.letters.length<all?'You have shown me '+G.letters.length+' of '+all+' letters. There are more out there.':'All of them. The whole story, in their own hand. Thank you, knight.']],()=>setState('play'));return}
-    for(const id of fresh)G.flags['sold:'+id]=1;const pay=fresh.length*35;G.ps[0].gold+=pay;sfx.coin();
+    for(const id of fresh)G.flags['sold:'+id]=1;const pay=fresh.length*35;gain(G.ps[0],pay);sfx.coin();
     startTalk([[n.id,fresh.length>1?'Letters! '+fresh.length+' of them! Let me copy them down.':'A letter! Let me copy it down. You can keep the original.'],['narrator','You received '+pay+' gold.']],()=>setState('play'));
   }
 };
@@ -136,7 +261,7 @@ SCREENS.shop={
       if(s.i===w.length){setState('play');return}
       const q=WARES[w[s.i]],c=priceOf(q,p),no=q.no(p);
       if(no){s.msg=no+'.';sfx.clang()}else if(p.gold<c){s.msg='You need '+(c-p.gold)+' more gold.';sfx.clang()}
-      else{p.gold-=c;q.buy(p);s.msg='Sold! '+q.n+'.';sfx.coin();sfx.pick()}
+      else{p.gold-=c;addStat('spent',c);q.buy(p);s.msg='Sold! '+q.n+'.';sfx.coin();sfx.pick()}
     }
   },
   draw(){
@@ -147,7 +272,8 @@ SCREENS.shop={
     txt(s.msg||(on?'':WARES[w[s.i]].desc),W/2,290,12.5,s.msg?'#9dff8a':'#d9cfae','center',false);txt('Up / Down: choose     Enter: buy     Esc: leave',W/2,314,10,'#bdb6a8')
   }
 };
-const priceOf=(q,p)=>typeof q.price==='function'?q.price(p):q.price;
+// Friends of the Prince sell cheaper, fear of the Black King has its price
+const priceOf=(q,p)=>{const c=typeof q.price==='function'?q.price(p):q.price,k=G.camp;return Math.round(c*(k==='prince'?.75:k==='black'?1.25:1))};
 // ── Dice: three dice, one re-roll. Three of a kind beats a pair, a pair beats the sum.
 const BETS=[5,10,25,50,100];
 function betStep(s,start){
@@ -174,7 +300,7 @@ SCREENS.dice={
     }else if(s.phase==='foe'){s.foe=foeRolls()[1];s.spinning=[0,0,0];s.foeSpin=1;s.phase='result';s.spin=40}
     else if(s.phase==='result'){
       s.foeSpin=0;const a=handOf(s.me),b=handOf(s.foe),bet=BETS[s.bet];
-      if(a.v>b.v){p.gold+=bet*2;s.msg='You win '+bet+' gold with '+a.n+'!';sfx.pick();sfx.coin()}else if(a.v<b.v){s.msg='You lose. '+s.n.d.name.split(' ')[0]+' has '+b.n+'.';sfx.hurt()}else{p.gold+=bet;s.msg='A draw. You get your bet back.'}
+      if(a.v>b.v){p.gold+=bet*2;addStat('won',bet);checkUnlocks();s.msg='You win '+bet+' gold with '+a.n+'!';sfx.pick();sfx.coin()}else if(a.v<b.v){addStat('lost',bet);s.msg='You lose. '+s.n.d.name.split(' ')[0]+' has '+b.n+'.';sfx.hurt()}else{p.gold+=bet;s.msg='A draw. You get your bet back.'}
       s.phase='bet';
     }
   },
@@ -201,7 +327,7 @@ SCREENS.cups={
     else if(s.phase==='mix'){if(++s.t>=s.dur){const q=s.pos[s.a];s.pos[s.a]=s.pos[s.b];s.pos[s.b]=q;if(--s.left>0)nextSwap(s);else{s.phase='pick';s.sel=1;s.msg='Which cup?'}}}
     else if(s.phase==='pick'){
       if(LEFT()){s.sel=Math.max(0,s.sel-1);sfx.menu()}if(RIGHT()){s.sel=Math.min(2,s.sel+1);sfx.menu()}
-      if(OK()){const won=s.pos[s.pea]===s.sel,b=BETS[s.bet];if(won){p.gold+=b*2;s.streak++;s.msg='Sharp eyes! You win '+b+' gold.';sfx.pick();sfx.coin()}else{s.streak=0;s.msg='Empty! The pea was somewhere else.';sfx.hurt()}s.phase='open';s.t=75}
+      if(OK()){const won=s.pos[s.pea]===s.sel,b=BETS[s.bet];if(won){p.gold+=b*2;addStat('won',b);checkUnlocks();s.streak++;s.msg='Sharp eyes! You win '+b+' gold.';sfx.pick();sfx.coin()}else{addStat('lost',b);s.streak=0;s.msg='Empty! The pea was somewhere else.';sfx.hurt()}s.phase='open';s.t=75}
     }else if(s.phase==='open'&&--s.t<=0)s.phase='bet';
   },
   draw(){
@@ -220,19 +346,33 @@ SCREENS.cups={
 };
 function nextSwap(s){s.t=0;s.a=Math.random()*3|0;s.b=(s.a+1+(Math.random()*2|0))%3;sfx.sword()}
 // ── The final choice and the endings
+// camp: campaign it belongs to, page: line in the chronicle, next: campaign that continues the life
 const ENDINGS={
-  break:{label:'Break the Oath',hint:'Everyone is free. Everyone goes.',talk:'end_break',title:'THE OATH IS BROKEN',scene:'dawn'},
-  crown:{label:'Take the Crown',hint:'Nobody has to leave. Not ever.',talk:'end_crown',title:'LONG LIVE THE BLACK KING',scene:'crown'}
+  break:{camp:'main',label:'Break the Oath',hint:'Everyone is free. Everyone goes.',talk:'end_break',title:'THE OATH IS BROKEN',scene:'dawn',page:'broke the Black Oath and let everyone go',next:'prince',nextLabel:'Live on as the Prince'},
+  crown:{camp:'main',label:'Take the Crown',hint:'Nobody has to leave. Not ever.',talk:'end_crown',title:'LONG LIVE THE BLACK KING',scene:'crown',page:'put on the crown and became the Black King',next:'black',nextLabel:'Live on as the Black King'},
+  king:{camp:'prince',label:'Wear the crown of wheat',hint:'They asked. That is the difference.',talk:'end_king',title:'THE KING WHO WAS LATE',scene:'dawn',page:'ruled for forty-one years with the windows open'},
+  free:{camp:'prince',label:'Give the crown back',hint:'A kingdom that needs no king.',talk:'end_free',title:'NOBODY’S PRINCE',scene:'dawn',page:'gave the crown away and walked the roads with a falcon'},
+  mercy:{camp:'black',label:'Give Pip the crown',hint:'Let him win the last round.',talk:'end_mercy',title:'THE LAST ROUND',scene:'dawn',page:'gave up the crown and walked into the snow with a brother'},
+  eternal:{camp:'black',label:'Keep the crown',hint:'Nobody leaves.',talk:'end_eternal',title:'THE LONGEST WINTER',scene:'crown',page:'kept the crown, and it is still winter there'}
 };
-function openChoice(){ui.choice={i:0};setState('choice')}
+const CHOICE_TITLE={main:'THE CROWN IS IN YOUR HANDS',prince:'THE PEOPLE ARE WAITING',black:'THE CROWN IS IN YOUR HANDS AGAIN'};
+function openChoice(){ui.choice={i:0,k:L.ending};setState('choice')}
+function finishStory(k){
+  const e=ENDINGS[k];ui.ending=e;meta.endings[k]=1;meta.chron.push({n:heroName(),page:e.page,t:G.stats?G.stats.total.t:0,k:G.kills,d:new Date().toISOString().slice(0,10)});if(meta.chron.length>60)meta.chron.shift();
+  checkUnlocks();ui.news=news.splice(0);saveBest();dressMock();
+  if(e.next){ // the save moves on to the next life, so it can also be continued later from the menu
+    const p=G.ps[0],o=LIFE_GEAR[e.next],s=store.get('save')||{};store.set('save',{...s,v:3,camp:e.next,name:G.name,run:null,id:CAMPS[e.next][0].id,score:G.score,kills:G.kills,gear:{...gearOf(p),cls:e.next,mel:o.mel},letters:G.letters,flags:G.flags,seen:G.seen,stats:G.stats});
+    store.set('meta',meta);store.set('stats',career)}
+  else{saveStats();store.del('save')}
+  setState('win');
+}
 SCREENS.choice={
-  step(){tick++;const k=Object.keys(ENDINGS);if(LEFT()||RIGHT()){ui.choice.i^=1;sfx.menu()}
-    if(OK()&&stateT>30){const e=ENDINGS[k[ui.choice.i]];ui.ending=e;sfx.boom();
-      const end=()=>{saveBest();store.del('save');setState('win')};
-      startTalk(TALK[e.talk],()=>G.letters.length>=Object.keys(LETTERS).length?startTalk(TALK.secret,end,()=>scene('snow')):end(),()=>scene(e.scene))}},
-  draw(){drawPlay(true);overlay(.7);txt('THE CROWN IS IN YOUR HANDS',W/2,92,24,'#f0d48a');
-    g.save();g.translate(W/2,150);g.scale(2.4,2.4);poly('#5a5560',-14,8,-16,-10,-7,0,0,-14,7,0,16,-10,14,8);line('#ff3a4a',1,-3,8,0,0,-2,-5);g.restore();
-    Object.values(ENDINGS).forEach((e,i)=>{const on=ui.choice.i===i,x=W/2+(i?130:-130);panel(x-115,202,230,66,on?'#ffd96b':'#4a4452');txt(e.label,x,231,17,on?'#ffd96b':'#bdb6a8');txt(e.hint,x,252,11,on?'#f3eee2':'#7d7886','center',false)});
+  step(){tick++;const k=ui.choice.k;if(LEFT()||RIGHT()){ui.choice.i^=1;sfx.menu()}
+    if(OK()&&stateT>30){const id=k[ui.choice.i],e=ENDINGS[id];sfx.boom();dressMock();const end=()=>finishStory(id);
+      startTalk(TALK[e.talk],()=>e.camp==='main'&&G.letters.length>=Object.keys(LETTERS).length?startTalk(TALK.secret,end,()=>scene('snow')):end(),()=>scene(e.scene))}},
+  draw(){drawPlay(true);overlay(.7);txt(CHOICE_TITLE[G.camp]||CHOICE_TITLE.main,W/2,92,24,'#f0d48a');
+    g.save();g.translate(W/2,150);g.scale(2.4,2.4);const [a,b]=G.camp==='prince'?['#e6c15a','#8a6a2a']:['#5a5560','#ff3a4a'];poly(a,-14,8,-16,-10,-7,0,0,-14,7,0,16,-10,14,8);line(b,1,-3,8,0,0,-2,-5);g.restore();
+    ui.choice.k.forEach((k,i)=>{const e=ENDINGS[k],on=ui.choice.i===i,x=W/2+(i?130:-130);panel(x-120,202,240,66,on?'#ffd96b':'#4a4452');txt(e.label,x,231,16,on?'#ffd96b':'#bdb6a8');txt(e.hint,x,252,11,on?'#f3eee2':'#7d7886','center',false)});
     txt('Left / Right: choose     Enter: decide',W/2,304,11,'#bdb6a8')}
 };
 function scene(k){
@@ -245,15 +385,19 @@ function scene(k){
   if(snow){for(const [x,s,c] of [[270,1.9,CEDRIC],[372,1.25,{skin:'#f0c8a0',coat:'#9c2330',trim:'#cdd6e0',hair:'#8a5a34',small:true}]]){g.save();g.translate(x,306);g.scale(x>320?-s:s,s);drawPerson(c,x);g.restore()}weather('snow',0)}
   else{g.save();g.translate(180,306);g.scale(1.8,1.8);drawHero(mock);g.restore();for(let i=0;i<14;i++){g.globalAlpha=.5+.4*Math.sin(tick*.05+i);circ(300+hash(i)*300,280-((tick*.4+hash(i+9)*200)%220),2.4,'#fff6d0')}g.globalAlpha=1}
 }
+const winMenu=()=>{const e=ui.ending||ENDINGS.break,l=[];if(e.next)l.push([e.nextLabel,()=>nextLife(e.next)]);l.push(['Main menu',toMenu]);return l};
 SCREENS.win={
-  step(){tick++;if(stateT>60&&OK()){ui.main={};setState('menu')}},
-  draw(){const e=ui.ending||ENDINGS.break,n=Object.keys(LETTERS).length;scene(e.scene);overlay(.55);txt(e.title,W/2,104,32,'#ffd96b');
-    txt('Score: '+G.score,W/2,154,17,'#f3eee2');txt('Enemies defeated: '+G.kills,W/2,180,14,'#d8d2c4');txt('Letters found: '+G.letters.length+' of '+n,W/2,202,14,'#d8d2c4');
-    if(G.letters.length<n)txt('Find every letter to see one more scene.',W/2,230,12,'#bfe6ff','center',false);
-    txt('There is another ending.',W/2,250,12,'#bfe6ff','center',false);txt('Press Enter for the menu',W/2,304,13,'#ffd96b')}
+  step(){tick++;ui.win=stateT===1?{}:ui.win||{};if(stateT>40)menuStep(ui.win,winMenu())},
+  draw(){const e=ui.ending||ENDINGS.break,n=Object.keys(LETTERS).length;scene(e.scene);overlay(.55);txt(e.title,W/2,84,30,'#ffd96b');
+    txt(heroName()+' '+e.page+'.',W/2,110,13,'#d8d2c4','center',false);
+    txt('Time: '+fmtTime(G.stats?G.stats.total.t:0)+'     Score: '+G.score+'     Enemies: '+G.kills,W/2,142,14,'#f3eee2');
+    if(e.camp==='main')txt('Letters found: '+G.letters.length+' of '+n+(G.letters.length<n?'. Find every letter to see one more scene.':''),W/2,166,12,'#bfe6ff','center',false);
+    const o=Object.keys(ENDINGS).find(k=>ENDINGS[k].camp===e.camp&&ENDINGS[k]!==e);if(!meta.endings[o])txt('There is another ending.',W/2,186,12,'#bfe6ff','center',false);
+    (ui.news||[]).slice(0,3).forEach((q,i)=>txt('Unlocked! '+q,W/2,210+i*16,12,'#9dff8a'));
+    menuDraw(ui.win||{},winMenu(),278,28,17)}
 };
 SCREENS.over={
-  step(){if(stateT>30){if(hit.Enter||hit.NumpadEnter)retry();else if(ESC()){ui.main={};setState('menu')}}},
+  step(){if(stateT>30){if(hit.Enter||hit.NumpadEnter)retry();else if(ESC())toMenu()}},
   draw(){drawPlay();overlay(.68);txt('YOU HAVE FALLEN',W/2,148,36,'#e2485a');txt('Score: '+G.score,W/2,180,16,'#ffe9a8');txt('Enter: try this stage again     Esc: main menu',W/2,212,13,'#f3eee2')}
 };
 // ── The game itself
@@ -262,15 +406,20 @@ function drawPlay(noHud){
   drawBG(L.theme,cam);
   g.save();g.translate(-cam+(shake?rnd(-shake,shake)*.5:0),shake?rnd(-shake,shake)*.5:0);
   drawWorld();for(const n of npcs)if(n.x>cam-80&&n.x<cam+W+80)drawNpc(n);
+  for(const q of stains)if(q.x>cam-10&&q.x<cam+W+10){g.globalAlpha=.8;g.fillStyle=q.c;g.beginPath();g.ellipse(q.x,q.y+1.2,q.w,1.5,0,0,TAU);g.fill()}g.globalAlpha=1;
+  for(const d of doors)drawDoor(d);
   if(L.town)drawSign(L.len-52);
   for(const i of items)if(i.x>cam-30&&i.x<cam+W+30)drawItem(i);
   for(const e of ens)drawEnemy(e);
   for(const p of G.ps)drawHero(p);
-  if(G.seen.village_start&&L.id!=='market')drawWisp();
+  if((G.camp==='black'||G.camp==='main'&&G.seen.village_start)&&!L.room)drawWisp();
+  if(G.fal&&hasFalcon(G.ps[0])&&!L.town&&!G.ps[0].dead)drawFalcon(G.fal,G.ps[0].face);
   for(const s of shots)drawShot(s);for(const b of bad)drawBad(b);
   for(const q of parts){g.globalAlpha=clamp(q.t/q.m*1.4,0,1);circ(q.x,q.y,q.r,q.c)}g.globalAlpha=1;
   for(const q of texts){g.globalAlpha=clamp(q.t/25,0,1);txt(q.s,clamp(q.x,cam+90,cam+W-90),q.y,11,q.c)}g.globalAlpha=1;
   const n=state==='play'&&nearNpc();if(n)txt('Enter: talk to '+n.d.name,clamp(n.x,cam+90,cam+W-90),n.y-(n.d.look.stall?92:56),11,'#ffe9a8');
+  if(state==='play'&&!n){const d=nearDoor(),r=nearRelic();if(d)txt('Enter: go inside',clamp(d.x,cam+90,cam+W-90),d.y-48,11,'#ffe9a8');
+    if(r){const q=RELICS[r.id];txt(q.n,r.x,r.y-46,13,q.c);txt(q.d,clamp(r.x,150,W-150),r.y-31,10.5,'#f3eee2','center',false);txt('Enter: take it'+(r.cost?' for one heart':''),r.x,r.y-18,10.5,'#ffe9a8')}}
   g.restore();if(!noHud)hud();
 }
 // Elena follows the hero as a small light
@@ -279,19 +428,22 @@ function drawSign(x){rect(x,240,4,60,'#4a3020');poly('#8a5f38',x-30,238,x+24,238
 function hud(){
   const p=G.ps[0];
   for(let i=0;i<p.maxH;i++)heart(18+i*16,17,1.15,i<p.hearts&&!p.dead?'#e8374a':'rgba(0,0,0,.55)');
-  txt('×'+p.lives,p.maxH*16+20,21,11,'#fff','left');
+  for(let i=0;i<p.body;i++)heart(18+(p.maxH+i)*16,17,1.15,i<p.arm&&!p.dead?'#aebccb':'rgba(0,0,0,.45)');
+  txt('×'+p.lives,(p.maxH+p.body)*16+20,21,11,'#fff','left');
   txt(SW[p.mel].n+(p.sharp?' +'+p.sharp:''),12,39,11,SW[p.mel].c,'left');
   if(p.ar>0)txt(BOWS[p.bow].n+': '+p.ar+' arrows',12,53,10,BOWS[p.bow].c,'left');
   txt(String(G.score).padStart(6,'0'),W-12,18,13,'#ffe9a8','right');
   circ(W-17,31,5,'#8a5a14');circ(W-17,31,3.8,'#ffd24a');txt(p.gold+'',W-27,35,12,'#ffd24a','right');
+  if(p.relics.length)p.relics.slice(-12).forEach((id,i)=>poly(RELICS[id].c,W-18-i*13,44,W-13-i*13,49,W-18-i*13,57,W-23-i*13,49));
+  if(p.cls==='black')txt('Fallen: '+p.souls+' of '+(12/(1+rel(p,'leech'))),12,p.ar>0?66:53,9.5,'#ff8a9a','left');
   // attack bar
   if(!L.town)[...ATTACKS,'u'].forEach((c,i)=>{
-    const x=8+i*21,y=H-25,ok=c==='t'?p.ar>0:c==='r'?p.rcd<=0:c==='y'?p.rage>=100:c==='u'?p.potions>0:true,f=c==='r'?1-p.rcd/150:c==='y'?p.rage/100:ok?1:0;
+    const x=8+i*21,y=H-25,ok=c==='t'?p.ar>0:c==='r'?p.rcd<=0:c==='y'?p.rage>=100||p.cls==='black'&&p.hearts>1:c==='u'?p.potions>0:true,f=c==='r'?1-p.rcd/150:c==='y'?p.rage/100:ok?1:0;
     rect(x,y,19,19,'rgba(8,6,12,.82)');rect(x,y+19-19*f,19,19*f,c==='y'?(ok&&(tick>>3)%2?'#ffb03a':'#8a3a1c'):c==='u'?'#8a2a48':ok?'#4d5a78':'#333845');
     if(p.atk&&p.atk.k===c)rect(x,y,19,19,'#d6ad4a');
     txt(c.toUpperCase(),x+9.5,y+13.5,11,ok?'#fff':'#8d8d95');if(c==='u'&&p.potions)txt(p.potions+'',x+17,y+2,8,'#ffd0da');
   });
   if(boss&&!clearT){const w=340,x=(W-w)/2+20;rect(x-2,H-19,w+4,11,'#000');rect(x,H-17,w,7,'#3a1015');rect(x,H-17,w*Math.max(0,boss.hp/boss.max),7,'#d8303f');txt(EN[boss.t].name,x+w/2,H-23,10,'#ffd9b0')}
   if(bossIntro>0&&(bossIntro>>3)%2)txt('⚔  BEWARE  ⚔',W/2,130,26,'#ff5a45');
-  if(clearT>40)txt('VICTORY!',W/2,150,40,'#ffd96b');
+  if(clearT>40&&!L.town)txt('VICTORY!',W/2,150,40,'#ffd96b');
 }

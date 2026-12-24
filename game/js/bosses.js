@@ -9,6 +9,7 @@ function updBoss(e,p,dx,ad,dir){
   if(rage&&!e.raged){e.raged=1;text(e.x,e.y-e.h-14,'ENRAGED!','#ff6a4a');sfx.roar();shake=12;
     if(e.t==='black'){spawn('skel',cam+20,GY);spawn('skel',cam+W-20,GY)}}
   if(BOSS_AI[e.t])BOSS_AI[e.t](e,p,dx,ad,dir,rage,A0,A1);
+  else if(EN[e.t].duel)BOSS_AI.duel(e,p,dx,ad,dir,rage,A0,A1);
   else if(e.t==='troll'){
     switch(e.st){
       case'idle':e.face=dir;e.vx=ad>40?dir*(rage?1.3:.8):0;e.ph+=.08;

@@ -2,8 +2,9 @@
 // ───────────────────────── Main loop ─────────────────────────
 function step(){
   stateT++;frozen=false;
-  if(hit.KeyM)toggleSound();
+  if(hit.KeyM&&state!=='name')toggleSound();
   SCREENS[state].step();
+  typed='';
   if(!frozen)for(const k in hit)delete hit[k]; // keep key presses during hit-stop
 }
 function draw(){g.setTransform(SC,0,0,SC,0,0);SCREENS[state].draw()}

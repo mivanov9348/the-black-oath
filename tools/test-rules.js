@@ -6,13 +6,13 @@ newGame();let p=G.ps[0];
 // letters
 for(const s of STAGES)for(const [k,x,y,id] of s.items||[])if(k==='letter'){
   at(s.id);const t=L.plats.find(q=>x>=q[0]&&x<=q[0]+q[2]&&q[1]>y&&q[1]-y<45),low=L.plats.filter(q=>q[0]+q[2]<=t[0]&&q[1]>t[1]).sort((a,b)=>b[0]-a[0])[0];let got=false;
-  for(let tries=0;tries<12&&!got;tries++){queue=[];ens=[];bad=[];spawnT=1e9;p.dead=0;p.hearts=5;p.x=low[0]+20;p.y=low[1];p.vx=p.vy=0;cam=Math.max(0,p.x-250);
+  for(let tries=0;tries<12&&!got;tries++){queue=[];ens=[];bad=[];spawnT=1e9;p.dead=0;p.hearts=5;p.x=low[0]+20;p.atk=null;p.y=low[1];p.vx=p.vy=0;cam=Math.max(0,p.x-250);
     for(let i=0;i<140&&state==='play';i++){const edge=low[0]+low[2]-14+tries;if(p.on&&p.x>edge&&p.x<low[0]+low[2]+6)hit.ArrowUp=1;if(!p.on&&p.vy>-1&&p.dj)hit.ArrowUp=1;run(1,{ArrowRight:p.x<x-3?1:0,ArrowUp:p.vy<0?1:0})}got=state==='letter'}
   ok(got&&G.letters.includes(id),'letter '+id+' in '+s.id+' can be reached');
 }
 // save, continue, retry
 at('camp');p.gold=321;p.maxH=7;p.mel=3;loadStage(G.lv);const before=JSON.stringify([L.id,gearOf(p),G.letters]);
-G={lv:0,ps:[mkPlayer()],letters:[],flags:{},seen:{}};continueGame();p=G.ps[0];ok(JSON.stringify([L.id,gearOf(p),G.letters])===before,'continue restores the stage, gear and letters');
+G={lv:0,ps:[mkPlayer()],letters:[],flags:{},seen:{},stats:newStats()};continueGame();p=G.ps[0];ok(JSON.stringify([L.id,gearOf(p),G.letters])===before,'continue restores the stage, gear and letters');
 at('pass');p.gold=0;p.bow='tri';p.ar=3;retry();ok(p.gold===321&&p.ar===0&&L.id==='pass','retry restores the gear from the start of the stage');
 // shop
 at('market');p.gold=100;SERVICES.shop({id:'marta',d:NPCS.marta});run(10);const h=p.maxH;tap('ArrowDown');tap('ArrowDown');const price=priceOf(WARES.heart,p);tap('Enter');ok(price>100?p.maxH===h&&p.gold===100:p.maxH===h+1,'cannot buy without enough gold (price '+price+')');
@@ -27,10 +27,36 @@ p.gold=100;SERVICES.dice({id:'finn',d:NPCS.finn});run(10);let good=true;for(let 
 p.gold=0;tap('Enter');ok(p.gold===0&&ui.dice.phase==='bet','no betting without gold');
 p.gold=100;SERVICES.cups({id:'silvia',d:NPCS.silvia});good=true;run(10);for(let i=0;i<12;i++){p.gold=100;tap('Enter');for(let q=0;q<900&&ui.cups.phase!=='pick';q++)run(1);while(ui.cups.sel!==ui.cups.pos[ui.cups.pea])tap(ui.cups.sel<ui.cups.pos[ui.cups.pea]?'ArrowRight':'ArrowLeft');tap('Enter');if(p.gold!==110)good=false;run(90)}ok(good,'following the pea always wins');
 // menus
-setState('menu');ui.main={};run(2);const n=mainMenu().length;ok(n===5&&mainMenu()[0][0]==='Continue','main menu offers Continue');tap('ArrowDown');tap('Enter');ok(state==='menu'&&ui.sure,'New Game asks before erasing the save');tap('ArrowDown');ok(!ui.sure,'moving away cancels it');tap('Enter');ok(state==='controls','Controls open from the menu');run(3);tap('Escape');ok(state==='menu','and close again');
+const type=t=>{typed=t;run(1)},menuAt=t=>mainMenu().findIndex(q=>q[0].startsWith(t));
+setState('menu');ui.main={};run(2);ok(mainMenu()[0][0]==='Continue: Rowan','main menu offers Continue with the name');
+ui.main.i=menuAt('New Game');tap('Enter');run(3);ok(state==='newgame','New Game opens the choice of lives');tap('Enter');ok(state==='newgame'&&ui.pick.sure,'it asks before replacing the save');tap('Enter');ok(state==='name','then it asks for a name');
+run(10);type('mmaks-Ивo!? 123456');ok(ui.name.v==='mmaks-Ивo123','letters, digits and hyphens, 12 at most: '+ui.name.v);tap('Backspace');run(3);tap('Enter');ok(G.name==='Mmaks-Ивo12'&&L.id==='home'&&!muted===false,'the story starts with that name');
+p=G.ps[0];ok(p.mel===0&&!p.head&&!p.body&&!p.hands&&!p.feet,'a boy with a dagger and no armour');
+run(20);tap('Enter');ok(state==='talk'&&!ui.talk.lines.some(q=>/Rowan/.test(q[1])),'dialogues use the chosen name');
+setState('menu');ui.main={i:menuAt('Controls')};tap('Enter');ok(state==='controls','Controls open from the menu');run(3);tap('Escape');ok(state==='menu','and close again');
 at('forest');run(5);tap('KeyP');run(2);ok(state==='pause','P pauses');tap('KeyP');ok(state==='play','P resumes');
+// turn and strike
+const arena=()=>{at('forest');p=G.ps[0];queue=[];ens=[];bad=[];spawnT=1e9;p.x=200;p.y=GY;run(3);p.inv=1e9;p.face=1;return spawn('ogre',165,GY)};
+let e=arena();e.hp=1e6;run(1,{ArrowLeft:1,KeyQ:1});p.face=1;p.atk=null;p.vx=0;hit.KeyQ=1;let h0=e.hp;for(let i=0;i<12;i++)run(1,{ArrowLeft:1});ok(e.hp<h0&&p.face===-1,'arrow back + strike hits the enemy behind');
+e=arena();e.hp=1e6;h0=e.hp;tap('KeyW');run(8);ok(p.face===1&&p.atk.k==='w','a heavy strike to the right is on its way');hit.KeyQ=1;run(1,{ArrowLeft:1});ok(p.face===-1&&p.atk.k==='q','a strike in the other direction replaces it at once');run(10,{ArrowLeft:1});ok(e.hp<h0,'and it hits');
+// blood
+opts.blood=true;e=arena();stains=[];parts=[];p.face=-1;tap('KeyQ');for(let i=0;i<70;i++)run(1);ok(stains.length>0,'blood leaves stains: '+stains.length);
+opts.blood=false;e=arena();stains=[];parts=[];p.face=-1;tap('KeyQ');let red=0;for(let i=0;i<70;i++){run(1);red+=parts.filter(q=>q.b).length}ok(!stains.length&&!red,'no blood when it is switched off');opts.blood=true;
+// armour
+at('forest');p.body=0;giveArmor(p,'body',2);ok(p.body===2&&p.arm===2,'chain mail gives two grey hearts');const hh=p.hearts;p.inv=0;hurtPlayer(p);p.inv=0;hurtPlayer(p);ok(p.hearts===hh&&p.arm===0,'they take the first two hits');p.inv=0;hurtPlayer(p);ok(p.hearts===hh-1,'the third one hurts');
+const g0=p.gold;giveArmor(p,'body',1);ok(p.body===2&&p.gold===g0+15,'worse armour turns into gold');const d0=bladeDmg(p);giveArmor(p,'hands',3);ok(bladeDmg(p)>d0,'gauntlets add damage');
+// secret rooms
+at('forest');queue=[];ens=[];spawnT=1e9;let d=doors[0];p=G.ps[0];p.x=d.x-10;p.y=d.y;cam=p.x-200;run(3);ok(!nearDoor(),'a secret door is closed at first');p.face=1;tap('KeyW');run(30);ok(d.open,'a strike opens it');run(10);tap('Enter');ok(L.room==='loot','Enter leads inside');const cam0=stash.cam;for(let i=0;i<320&&L.room;i++)run(1,{ArrowRight:1});ok(L.id==='forest'&&!L.room&&Math.abs(cam-cam0)<5&&doors[0].used&&G.stats.total.doors===1,'and back to the same place');
+// relics and trials
+for(const k in UNLOCKS)meta.un[k]=1;newTrial('boy');p=G.ps[0];ok(p.lives===1&&p.maxH===5&&stagesOf().length===8,'a trial has one life, six floors and two markets');let every=true;for(const k in RELICS){try{addRelic(p,k)}catch(q){every=false}}setState('play');run(200,{ArrowRight:1});ok(every&&p.relics.length===Object.keys(RELICS).length,'all relics work together');
+newTrial('boy');p=G.ps[0];p.gold=77;addRelic(p,'whet');loadStage(1);const r0=JSON.stringify([L,gearOf(p)]);G={ps:[mkPlayer()],stats:newStats()};continueGame('run');p=G.ps[0];ok(JSON.stringify([L,gearOf(p)])===r0,'a saved trial continues with the same floor, relics and gold');
+p.relics=['phoenix'];p.lives=1;p.hearts=1;p.arm=0;p.inv=0;setState('play');hurtPlayer(p);ok(p.hearts===3&&!p.dead&&!p.relics.length,'the Phoenix Feather saves once');p.hearts=1;p.inv=0;p.arm=0;hurtPlayer(p);run(120);ok(state==='trialend'&&!store.get('run'),'death ends the trial and removes its save');
+// old saves
+store.set('save',{v:1,id:'pass',score:5,kills:1,gear:{mel:3,bow:null,ar:0,rage:0,gold:9,potions:1,maxH:7,sharp:1,lives:5},letters:['l1'],flags:{},seen:{}});continueGame();p=G.ps[0];ok(L.id==='pass'&&SW[p.mel].n==='Cedric’s Sword'&&p.body===2&&G.name==='Rowan','a save from version 2 still works');
 // secret scene
-G.letters=Object.keys(LETTERS);openChoice();run(40);tap('Enter');run(20);hit.Escape=1;run(1);ok(ui.talk.lines===TALK.secret,'all letters unlock the extra scene');run(20);hit.Escape=1;run(1);ok(state==='win'&&!store.get('save'),'the ending clears the save');
+G.letters=Object.keys(LETTERS);G.camp='main';loadStage(STAGES.length-1);G.letters=Object.keys(LETTERS);openChoice();run(40);tap('Enter');run(20);hit.Escape=1;run(1);ok(ui.talk.src===TALK.secret,'all letters unlock the extra scene');run(20);hit.Escape=1;run(1);ok(state==='win'&&store.get('save').camp==='prince','after the ending the save waits at the next life');ok(meta.endings.break&&meta.chron.length>0,'the chronicle has a new page');
+run(60);tap('Enter');ok(G.camp==='prince'&&L.id==='p_road'&&G.ps[0].cls==='prince','the life goes on as the Prince');G.lv=3;loadStage(3);openChoice();run(40);tap('Enter');run(20);hit.Escape=1;run(1);ok(state==='win'&&!store.get('save'),'the second ending finishes the story');
+G.name='Wwwwwwwwwwww';// the widest name
 // text must fit its box
-const long=[];for(const t in TALK)for(const [w,s] of TALK[t])if(wrap(s,w==='narrator'?578:510,14).length>(w==='narrator'?4:3))long.push(t);for(const q in NPCS)for(const s of NPCS[q].talk)if(wrap(s,510,14).length>3)long.push(q);for(const q in LETTERS)if(wrap(LETTERS[q].x,320,14.5).length>5)long.push(q);ok(!long.length,'all texts fit '+long);
+const long=[];for(const t in TALK)for(const [w,s] of TALK[t])if(wrap(named(s),w==='narrator'?578:510,14).length>(w==='narrator'?4:3))long.push(t);for(const q in NPCS)for(const s of NPCS[q].talk)if(wrap(s,510,14).length>3)long.push(q);for(const q in LETTERS)if(wrap(named(LETTERS[q].x),320,14.5).length>5)long.push(q);ok(!long.length,'all texts fit '+long);
 return out.join('\n');

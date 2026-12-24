@@ -8,7 +8,7 @@ function boxHit(e,x,y,rx,ry){
   return false;
 }
 function spawn(t,x,y){
-  const d=EN[t],e={t,x,y,vx:0,vy:0,face:-1,hp:d.hp,max:d.hp,w:d.w,h:d.h,s:d.s,on:false,ph:rnd(0,6),cd:rnd(40,90)|0,at:0,fl:0,kb:0,stun:0,shield:t==='knight',by:y,st:'idle',tm:0,age:0};
+  const d=EN[t],k=d.like||t,hp=d.hp*(L.hpx||1),e={t,k,x,y,vx:0,vy:0,face:-1,hp,max:hp,w:d.w,h:d.h,s:d.s,on:false,ph:rnd(0,6),cd:rnd(40,90)|0,at:0,fl:0,kb:0,stun:0,pal:d.pal,crown:d.crown,shield:k==='knight',by:y,st:'idle',tm:0,age:0};
   ens.push(e);return e;
 }
 function damage(e,d,kind,dx,dy){
@@ -20,16 +20,22 @@ function damage(e,d,kind,dx,dy){
       if(!G.tip||tick-G.tip>400){G.tip=tick;text(e.x,e.y-52,'Blocked! Break the shield with a heavy strike (W)')}
       return true}
   }
-  e.hp-=d;e.fl=5;sfx.hit();
+  addStat('dealt',Math.min(d,Math.max(0,e.hp)));e.hp-=d;e.fl=5;sfx.hit();bleed(clamp(e.x-Math.sign(dx)*e.w*.4,cam,cam+W),e.y-Math.min(e.h*.55,40),Math.sign(dx),kind==='w'||kind==='y'?14:7,EN[e.t].blood);
   if(e.hp<=0)kill(e);
   return false;
 }
 function kill(e){
   e.gone=true;G.score+=e.s;text(e.x,e.y-e.h-4,'+'+e.s);
   const c=EN[e.t].cols||['#ff9a3d','#ffe08a','#c33'];dropGold(e.x,e.y-10,EN[e.t].gold||0);
-  burst(e.x,e.y-e.h/2,e.boss?90:16,c,e.boss?7:3.5);sfx.die();
-  if(e.t==='ogre'){shake=8;sfx.boom();items.push({k:'heart',x:e.x,y:e.y-22})}
-  if(e.boss){shake=26;sfx.boom();sfx.roar();clearT=1;G.kills++;bad.length=0;for(const o of ens)if(o!==e&&!o.gone){o.gone=true;burst(o.x,o.y-15,14,['#ccc','#888'])}}
+  burst(e.x,e.y-e.h/2,e.boss?60:8,c,e.boss?7:3.5);bleed(e.x,e.y-e.h/2,0,e.boss?90:26,EN[e.t].blood);sfx.die();
+  G.kills++;addStat('kills');addFoe(e.t);reapSoul(e);
+  if(e.k==='ogre'){shake=8;sfx.boom();items.push({k:'heart',x:e.x,y:e.y-22})}
+  if(e.boss){shake=26;sfx.boom();sfx.roar();clearT=1;addStat('bosses');bad.length=0;for(const o of ens)if(o!==e&&!o.gone){o.gone=true;burst(o.x,o.y-15,14,['#ccc','#888'])}}
+}
+// The Black Knight and the Vampire Tooth drink from the fallen
+function reapSoul(e){
+  const p=G.ps[0],n=(p.cls==='black')+rel(p,'leech');if(!n||p.dead)return;
+  p.souls++;if(p.souls>=12/n){p.souls=0;if(p.hearts<p.maxH){p.hearts++;text(p.x,p.y-46,'+1 heart from the fallen','#ff5a6a');burst(p.x,p.y-20,12,['#7a1a2c','#ff5a6a'],2)}}
 }
 // Attacks that cannot be knocked away with the sword
 const UNBLOCKABLE=new Set(['shock','wave','spike','bell']);
@@ -45,15 +51,15 @@ function updEnemy(e){
   if(e.boss)return updBoss(e,p,dx,ad,dir);
   if(e.x<cam-60||e.y>H+60){e.gone=true;return}
   if(e.kb){e.x+=e.kb;e.kb*=.8;if(Math.abs(e.kb)<.2)e.kb=0}
-  if(e.stun>0){e.stun--;if(e.t!=='garg'&&e.t!=='wizard'){e.vx=0;phys(e)}return}
-  if(AI[e.t]){AI[e.t](e,p,dx,ad,dir,v);return}
-  switch(e.t){
+  if(e.stun>0){e.stun--;if(e.k!=='garg'&&e.k!=='wizard'){e.vx=0;phys(e)}return}
+  if(AI[e.k]){AI[e.k](e,p,dx,ad,dir,v);return}
+  switch(e.k){
     case'skel':case'wolf':{
-      const wolf=e.t==='wolf',sp=(wolf?2.5:1.1)*v;
+      const wolf=e.k==='wolf',sp=(wolf?2.5:1.1)*v;
       if(e.turn>0)e.turn--;else if(e.on&&e.age%40===1)e.face=dir;
       e.vx=e.face*(wolf&&!e.on?2.6:sp);e.ph+=sp*.12;
       if(e.on&&!plats.some(q=>e.x+e.face*14>q.x&&e.x+e.face*14<q.x+q.w&&Math.abs(q.y-e.y)<2)&&e.y>=GY-1){if(wolf)e.vy=-6.8;else{e.vx=0;e.face*=-1;e.turn=rnd(90,220)|0}}
-      if(e.t==='wolf'&&e.on&&ad<85&&ad>30&&Math.random()<.06)e.vy=-5;
+      if(wolf&&e.on&&ad<85&&ad>30&&Math.random()<.06)e.vy=-5;
       phys(e);break}
     case'knight':{
       if(e.at>0){

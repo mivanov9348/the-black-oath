@@ -9,7 +9,7 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("The Black Oath")]
 [assembly: AssemblyProduct("The Black Oath")]
-[assembly: AssemblyVersion("2.0.0.0")]
+[assembly: AssemblyVersion("3.0.0.0")]
 
 // One file that holds the whole game. The first start unpacks it for the current user,
 // later starts only launch it. No browser and no installation needed.

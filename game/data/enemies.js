@@ -14,11 +14,34 @@ const EN={
   drowned:{hp:5,w:10,h:35,s:200,gold:5,cols:['#5f9a8c','#2f5a55']},
   lancer:{hp:8,w:11,h:38,s:350,gold:10,cols:['#8fb4cc','#3a5a78']},
 
+  // like: uses the behaviour of another enemy
+  rat:{hp:.7,w:10,h:12,s:40,gold:2,like:'skel',cols:['#6d5a4a','#a33']},
+  thief:{hp:1.4,w:9,h:34,s:80,gold:5,like:'skel',cols:['#5a4a3a','#a33']},
+  rebel:{hp:6,w:9,h:34,s:220,gold:6,like:'skel',cols:['#8a5a2a','#a33']},
+  xbow:{hp:5,w:9,h:34,s:240,gold:7,like:'archer',cols:['#8a5a2a','#a33']},
+  sworn:{hp:11,w:11,h:38,s:420,gold:11,like:'knight',pal:['#a8874a','#6e5426','#7a2430'],cols:['#a8874a','#7a2430']},
+  militia:{hp:6,w:9,h:34,s:220,gold:6,like:'skel',cols:['#4a6a8a','#a33']},
+  hunter:{hp:5,w:9,h:34,s:240,gold:7,like:'archer',cols:['#4a6a8a','#a33']},
+  guard:{hp:11,w:11,h:38,s:420,gold:11,like:'knight',pal:['#dfe6ee','#93a2b5','#2f5fa8'],cols:['#dfe6ee','#2f5fa8']},
+  priest:{hp:9,w:10,h:38,s:420,gold:12,like:'wizard',cols:['#fff3c4','#e6c15a']},
+
+  // duel: moves of a boss that fights on foot, see BOSS_AI.duel. adds: helpers it calls. fig: drawn like the hero with this gear
+  rook:{hp:17,w:11,h:40,s:1500,gold:30,name:'ROOK, THE THIEF KING',duel:['dash','knives','leap'],fig:{mel:1,head:1,body:1,feet:1,cls:'thief'}},
+  harrow:{hp:300,w:17,h:58,s:9000,gold:90,name:'LORD HARROW',duel:['dash','call','leap','wave'],adds:['rebel'],pal:['#a8874a','#6e5426','#7a2430'],plume:'#e0394a'},
+  vane:{hp:340,w:14,h:50,s:10000,gold:100,name:'CAPTAIN VANE',duel:['dash','knives','volley','leap'],adds:['rebel'],fig:{mel:5,head:2,body:2,feet:2,hands:2,cls:'thief'}},
+  duke:{hp:460,w:17,h:58,s:16000,gold:0,name:'DUKE VARRIC',duel:['dash','wave','spikes','call','orbs'],adds:['sworn','xbow'],pal:['#4a3a5c','#2a2038','#c89a3c'],crown:true},
+  tomas_b:{hp:300,w:16,h:56,s:9000,gold:90,name:'TOMAS, WHO STOOD UP',duel:['dash','leap','call','volley'],adds:['militia'],pal:['#7f8b9b','#4b5361','#2f5fa8'],plume:'#8fb4e8'},
+  aurelia:{hp:350,w:16,h:56,s:11000,gold:100,name:'AURELIA, THE WHITE SHIELD',duel:['dash','orbs','spikes','wave'],adds:['guard'],pal:['#f3f6fa','#aebccb','#e6c15a'],plume:'#ffe9a0'},
+  pip_b:{hp:470,w:14,h:52,s:20000,gold:0,name:'PIP, LATE TO THE FEAST',duel:['dash','leap','knives','volley','wave'],adds:['militia','guard'],fig:{mel:1,head:0,body:2,feet:2,hands:1,cls:'pip'}},
+
   troll:{hp:75,w:34,h:92,s:5000,gold:60,name:'GRUM, THE FOREST TROLL'},
   witch:{hp:100,w:15,h:52,s:6000,gold:70,fly:true,name:'THE BELL WITCH'},
   black:{hp:125,w:17,h:58,s:8000,gold:80,name:'THE BLACK KNIGHT'},
   wyvern:{hp:190,w:50,h:52,s:10000,gold:90,fly:true,name:'SKADRA, THE FROST WYVERN'},
-  dragon:{hp:260,w:50,h:52,s:15000,gold:120,fly:true,name:'AZHDRAK, THE FIRE DRAGON'},
-  mordren:{hp:230,w:17,h:60,s:15000,gold:0,name:'KING MORDREN'},
-  shade:{hp:330,w:36,h:96,s:25000,gold:0,fly:true,name:'THE BLACK OATH'}
+  dragon:{hp:290,w:50,h:52,s:15000,gold:120,fly:true,name:'AZHDRAK, THE FIRE DRAGON'},
+  mordren:{hp:280,w:17,h:60,s:15000,gold:0,name:'KING MORDREN'},
+  shade:{hp:420,w:36,h:96,s:25000,gold:0,fly:true,name:'THE BLACK OATH'}
 };
+// What comes out when they are hit. Everything else bleeds red. 'bone' are splinters.
+for(const [t,c] of Object.entries({skel:'bone',archer:'bone',garg:'#5a3f7a',wizard:'#7a3cc0',drowned:'#2f6a58',troll:'#7a2418',ogre:'#7a2418',wyvern:'#2f6f9f',shade:'#3a0a20'}))EN[t].blood=c;
+const ENEMY_NAMES={rat:'Rats',thief:'Thieves',skel:'Skeletons',knight:'Cursed knights',archer:'Bone archers',wolf:'Wolves',garg:'Gargoyles',wizard:'Wizards',ogre:'Ogres',drowned:'The drowned',lancer:'Lancers',rebel:'Rebels',xbow:'Crossbowmen',sworn:'Sworn swords',militia:'Militia',hunter:'Hunters',guard:'White guards',priest:'Priests'};
