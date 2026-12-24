@@ -2,6 +2,8 @@
 
 A medieval side-scrolling action game for Windows. One knight against a cursed kingdom: six chapters, three towns with merchants and games of chance, hidden letters and two endings.
 
+**[Download the game](https://github.com/mivanov9348/the-black-oath/releases/latest)**: get `TheBlackOath.exe` and double-click it.
+
 ## Controls
 
 | Key | Action |

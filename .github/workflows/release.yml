@@ -1,0 +1,36 @@
+# Pushing a tag such as v2.1.0 builds TheBlackOath.exe and publishes it as a Release
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install Electron
+        working-directory: tools
+        run: |
+          npm ci
+          if ($LASTEXITCODE) { exit 1 }
+          node node_modules/electron/install.js
+          if ($LASTEXITCODE) { exit 1 }
+      - name: Test
+        run: |
+          $e = 'tools\node_modules\electron\dist\electron.exe'
+          $data = & $e tools\run-in-game.js tools\test-data.js | Out-String
+          $rules = & $e tools\run-in-game.js tools\test-rules.js | Out-String
+          $data; $rules
+          if ($data -notmatch 'data ok' -or $rules -notmatch '(?m)^ok' -or $rules -match 'FAIL') { throw 'tests failed' }
+      - name: Build
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tools\build.ps1
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          $hash = (Get-FileHash TheBlackOath.exe).Hash
+          gh release create $env:TAG TheBlackOath.exe --verify-tag --title "The Black Oath $env:TAG" --notes "Download TheBlackOath.exe and double-click it. Windows 64-bit, no installation needed. The first start unpacks the game for a few seconds.`n`nSHA-256: $hash"

@@ -51,3 +51,15 @@ tools\node_modules\electron\dist\electron.exe tools\run-in-game.js tools\test-ca
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools\build.ps1
 ```
+
+## Нова версия в GitHub
+
+След като промените са качени с commit, качи и етикет с нов номер. GitHub сам сглобява `.exe` и го публикува в Releases.
+
+```powershell
+git tag v2.1.0
+```
+
+```powershell
+git push origin v2.1.0
+```
