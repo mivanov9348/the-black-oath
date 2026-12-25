@@ -2,7 +2,7 @@
 // ───────── What is new in every version, newest first. The player sees it once after an update (js/news.js) ─────────
 // Add a page for every version before it is published: the tests stop a version without one.
 const NEWS=[
-  {v:'5.1.2',t:'News after every update',l:[
+  {v:'5.1.3',t:'News after every update',l:[
     'After an update the game now tells you what has changed. You are reading it.',
     'If you have skipped a few versions, you see the news of all of them.']},
   {v:'5.1.0',t:'Rare gear',l:[
