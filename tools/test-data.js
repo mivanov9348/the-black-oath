@@ -35,4 +35,7 @@ for(const h of['prince','black','rebel'])need(missionsOf(h).length===5&&TALK['en
 for(const e in ENDINGS)talk(ENDINGS[e].talk,'ending '+e);
 for(const q of QUOTES){const s=typeof q==='string'?q:q[0];need(s.length<46&&wrap(s,176,13.5,true).length<3,'too long for the menu: '+s);if(q[1]&&typeof q!=='string')q[1]()}
 need(new Set(QUOTES.map(String)).size===QUOTES.length,'the same quote twice');let was='';for(let i=0;i<300;i++){const s=pickQuote();need(s!==was,'the same quote twice in a row');was=s}
+for(const q of NEWS){let y=144;for(const s of q.l)y+=wrap(s,430,13.5).length*18+8;need(q.t&&q.l.length&&y<=286,'the news of '+q.v+' do not fit')}
+need(NEWS.every((q,i)=>!i||verNum(NEWS[i-1].v)>verNum(q.v)),'the news must start with the newest version');
+{const u=(a,b,c)=>unread(a,b,c).map(q=>q.v).join();need(u('5.1.0','4.2.0',true)==='5.1.0,5.0.0'&&u('5.1.0','5.1.0',true)===''&&u('5.1.0',null,true)==='5.1.0'&&u('5.1.0',null,false)==='','unread news')}
 return bad.length?'DATA PROBLEMS\n'+bad.join('\n'):'data ok: '+(ALL.length-60*buildRun().length)+' stages, 60 random trials, '+Object.keys(NPCS).length+' people, '+Object.keys(TALK).length+' dialogues, '+letters.length+' letters, things '+JSON.stringify(lively);

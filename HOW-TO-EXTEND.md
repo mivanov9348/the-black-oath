@@ -124,14 +124,16 @@ powershell -ExecutionPolicy Bypass -File tools\build.ps1
 
 ## Нова версия в GitHub
 
+Първо напиши новото в `game/data/news.js`, най-отгоре и на английски. Играчът го вижда веднъж след обновяването. Без него тестовете спират версията.
+
 След като промените са качени с commit, качи и етикет с нов номер. GitHub сам сглобява `.exe` и го публикува в Releases.
 
 ```powershell
-git tag v5.1.0
+git tag v5.1.1
 ```
 
 ```powershell
-git push origin v5.1.0
+git push origin v5.1.1
 ```
 
 Играта проверява Releases при всяко пускане и пита играча дали да се обнови (`game/update.js`).

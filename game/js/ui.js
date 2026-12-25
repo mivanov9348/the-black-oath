@@ -45,7 +45,7 @@ function drawQuote(s,x,y){
   g.restore();
 }
 SCREENS.menu={
-  step(){tick++;if(UPD.v&&!UPD.asked){askUpdate();return}ui.main=ui.main||{};menuStep(ui.main,mainMenu())},
+  step(){tick++;if(newsLeft.n){openNews();return}if(UPD.v&&!UPD.asked){askUpdate();return}ui.main=ui.main||{};menuStep(ui.main,mainMenu())},
   draw(){
     menuBack();
     g.save();g.translate(110,300);g.scale(2.6,2.6);drawHero(dressMock(ui.menuHero||(ui.menuHero=mine(heroGear(who)))));g.restore();

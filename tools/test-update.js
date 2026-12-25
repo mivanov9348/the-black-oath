@@ -20,9 +20,16 @@ async function run(w){
   const shot=async n=>{if(process.env.SHOTS)fs.writeFileSync(path.join(process.env.SHOTS,n+'.png'),Buffer.from((await js(`draw();cv.toDataURL('image/png')`)).split(',')[1],'base64'))};
   await js('window.requestAnimationFrame=()=>0;setInterval(()=>frame(performance.now()),16);muted=true;0');
   ok(await js('gameVersion')===require('../game/package.json').version,'the menu knows the version');
-  ok(await until(`state==='update'`),'the player is asked');await wait(500);await shot('u-ask');
+  ok(await js('NEWS[0].v')===require('../game/package.json').version,'this version has its news');
+  ok(await until(`state==='update'`),'the player is asked');ok(await js('store.get("version")===gameVersion&&!ui.news'),'a new player sees no news');await wait(500);await shot('u-ask');
   await key('ArrowDown');await key('Enter');ok(await js('state')==='menu'&&fs.readFileSync(exe,'utf8')==='old','Later: nothing changes');await wait(300);ok(await js('state')==='menu','asked only once');
   await js('askUpdate();0');await wait(500);await key('Enter');ok(await until('UPD.note'),'a wrong file is refused: '+await js('UPD.note'));ok(fs.readFileSync(exe,'utf8')==='old'&&!fs.existsSync(exe+'.new')&&!quits,'the old game stays');await shot('u-fail');
   mode='slow';await key('Enter');ok(await until('UPD.part>0'),'progress');await key('Escape');ok(await until('UPD.part<0'),'the download can be stopped');await wait(200);ok(fs.readFileSync(exe,'utf8')==='old'&&!fs.existsSync(exe+'.new'),'nothing is left behind');
   mode='good';await key('Enter');await until('UPD.part>20');await shot('u-part');ok(await until('UPD.done'),'downloaded');await wait(600);ok(fs.readFileSync(exe).equals(good),'the new file has the place and the name of the old one');ok(quits===1,'the old game closes');
+  // the same player starts the game after an update
+  const again=async()=>{await Promise.all([new Promise(r=>w.webContents.once('did-finish-load',r)),w.webContents.reload()]);await js('window.requestAnimationFrame=()=>0;setInterval(()=>frame(performance.now()),16);muted=true;UPD.asked=true;0');await wait(700)};
+  await js('store.del("version");0');await again();ok(await js("state==='news'&&ui.news.n===unread(gameVersion,null,true).length"),'after an update from an older version the news are shown');await shot('u-news');
+  while(await js('ui.news.p<ui.news.n-1')){await key('Enter')}await shot('u-news2');await key('Enter');ok(await js("state==='menu'"),'and closed with Enter');
+  await again();ok(await js("state==='menu'"),'only once');
+  await js('store.set("version","4.2.0");0');await again();ok(await js("state==='news'&&ui.news.n>2"),'news of every skipped version');await key('Escape');ok(await js("state==='menu'&&store.get('version')===gameVersion"),'Esc closes them');
 }
