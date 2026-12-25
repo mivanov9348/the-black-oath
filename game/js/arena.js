@@ -28,7 +28,8 @@ const BOSS_EVERY=7200;
 let A=null; // the fight that is going on
 const arenaStage=(place='old')=>({id:'arena',name:'The Arena',label:'',theme:'castle',arena:true,len:W,ground:[[-120,W+120]],plats:[[85,242,110],[265,188,110],[445,242,110]],pace:.8,bpace:.9,hpx:.8,bosses:[],...PLACES[place].stage}); // see places.js
 CAMPS.arena=[arenaStage()];
-function arenaStore(){return Object.assign({h:0,l:2,p:0,top:{}},store.get('arena'))}
+// h: the last fighter by his number. nf: how many fighters there were then, because the own hero always comes after the last one
+function arenaStore(){const s=Object.assign({h:0,l:2,p:0,top:{}},store.get('arena')),n=s.nf||15;if(n!==HERO_AT){if(s.h>=n)s.h=HERO_AT;s.nf=HERO_AT}return s}
 function fighter(id){const F=FIGHTERS[id];return Object.assign(mkPlayer(),F.gear,{parry:F.parry||0,relics:(F.gear.relics||[]).slice(),perks:(F.gear.perks||[]).slice(),wear:(F.gear.wear||[]).slice(),skin:F.skin,tool:F.tool,power:F.power})}
 // With the best weapon, except for the own hero, who brings what he has
 function armed(id){const p=fighter(id);return p.own?p:Object.assign(p,{mel:id==='black'?8:7,sharp:4,potions:3})}
@@ -77,10 +78,10 @@ function syncDuel(){
 }
 function duelHit(e,n,dx){
   const p=e.pl,by=actor;if(own(e)||p.dead||p.out||p.inv>0)return true;
-  const h0=p.hearts,a0=p.arm;for(let i=(n>1)+(!!by&&worn(by,'glass'));i>0;i--){if(p.arm>0)p.arm--;else if(p.hearts>1)p.hearts--}
+  const h0=p.hearts,a0=p.arm;for(let i=(n>1)+(!!by&&(worn(by,'glass')||by.carved>0));i>0;i--){if(p.arm>0)p.arm--;else if(p.hearts>1)p.hearts--}
   if(by){by.landed++;if(by!==p)by.chain++;by.bestChain=Math.max(by.bestChain,by.chain)}
   if(hurtPlayer(p,false,by)){p.hearts=h0;p.arm=a0;return true}
-  if(p.dead){if(by&&by!==p)by.kills++}else{p.inv=42;p.vx=(Math.sign(dx)||1)*4.5;p.vy=-2.6;p.rage=Math.min(100,p.rage+6)}
+  if(p.dead){if(by&&by!==p)by.kills++}else{p.inv=42;p.vx=(Math.sign(dx)||1)*(by&&by.shove?9:4.5);p.vy=-2.6;p.rage=Math.min(100,p.rage+6)}
   return false;
 }
 function wield(p,i){if(p.mel===i)return;p.mel=i;p.atk=null;sfx.sword();text(p.x,p.y-46,SW[i].n,SW[i].c)}
@@ -215,9 +216,9 @@ function topTable(l,x,y,gap,mark){
 }
 function drawFighter(id,x,y,s){g.save();g.translate(x,y);g.scale(s,s);drawHero(Object.assign(armed(id),{x:0,y:0,on:true,inv:0}));g.restore()}
 // colour(i): colour of the frame around a fighter, or nothing
-const COLS=8,cell=i=>{const n=N_FIGHTERS,r=i/COLS|0,k=Math.min(COLS,n-r*COLS);return[W/2+(i%COLS-(k-1)/2)*78,68+r*104]};
+const COLS=10,cell=i=>{const n=N_FIGHTERS,r=i/COLS|0,k=Math.min(COLS,n-r*COLS);return[W/2+(i%COLS-(k-1)/2)*62.5,68+r*104]};
 const rowMove=(i,n)=>i<COLS?Math.min(i+COLS,n-1):i-COLS;
-function fighterGrid(colour){[...Object.keys(FIGHTERS),'h0'].forEach((k,i)=>{const [x,y]=cell(i),c=colour(i);panel(x-38,y,76,98,c||(k==='h0'?'#3f7a4a':'#4a4452'));if(!canPick(i)){txt('?',x,y+58,40,'#5d5962');txt('Your hero',x,y+90,10.5,'#6d6872');return}g.save();g.beginPath();g.rect(x-34,y+4,68,74);g.clip();drawFighter(k,x-6,y+76,1.35);g.restore();txt(FIGHTERS[k].s||FIGHTERS[k].n,x,y+90,10.5,c||'#bdb6a8')})}
+function fighterGrid(colour){[...Object.keys(FIGHTERS),'h0'].forEach((k,i)=>{const [x,y]=cell(i),c=colour(i);panel(x-30,y,60,98,c||(k==='h0'?'#3f7a4a':'#4a4452'));if(!canPick(i)){txt('?',x,y+58,40,'#5d5962');txt(k==='h0'?'Your hero':'Locked',x,y+90,10,'#6d6872');return}g.save();g.beginPath();g.rect(x-28,y+4,56,74);g.clip();drawFighter(k,x-6,y+76,1.35);g.restore();txt(FIGHTERS[k].s||FIGHTERS[k].n,x,y+90,(FIGHTERS[k].s||FIGHTERS[k].n).length>9?8.6:10,c||'#bdb6a8')})}
 SCREENS.arena={
   step(){
     tick++;const u=ui.arena,n=N_FIGHTERS;
@@ -239,7 +240,7 @@ SCREENS.arena={
     if(u.step===0){
       txt('THE ARENA',W/2,40,28,'#f0d48a');txt('Choose your fighter',W/2,58,11.5,'#d8d2c4','center',false);
       fighterGrid(i=>i===u.i?'#ffd96b':'');
-      const b=(u.s.top[recordId(id)]||[])[0];if(!canPick(u.i))txt('Your own hero fights here. Make one first: main menu, Play.',W/2,304,12.5,'#9dff8a');else txt(F.n+'. '+F.d,W/2,296,12,'#f3eee2');if(canPick(u.i))txt('Y: '+F.y+'.'+(b?'     Best score: '+b.s:''),W/2,314,11.5,'#ffb04a','center',false);txt('Arrows: choose     Enter: next     Esc: back',W/2,340,11,'#bdb6a8');
+      const b=(u.s.top[recordId(id)]||[])[0];if(!canPick(u.i))txt(whyNot(u.i),W/2,304,12.5,'#9dff8a');else txt(F.n+'. '+F.d,W/2,296,12,'#f3eee2');if(canPick(u.i))txt('Y: '+F.y+'.'+(b?'     Best score: '+b.s:''),W/2,314,11.5,'#ffb04a','center',false);txt('Arrows: choose     Enter: next     Esc: back',W/2,340,11,'#bdb6a8');
     }else if(u.step===2){txt('WHERE?',W/2,40,26,'#f0d48a');placeGrid(u.p);txt('Arrows: choose     Enter: fight     Esc: back',W/2,345,11,'#bdb6a8');
     }else{
       txt('HOW MANY LIVES?',W/2,46,26,'#f0d48a');

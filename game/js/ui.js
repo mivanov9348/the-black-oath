@@ -65,6 +65,7 @@ const LIVES=()=>[
   ['Life of the Black King',()=>startStory('black'),meta.endings.crown?'You kept the crown. Not everybody kneels.':'Locked. Take the crown at the end of the story.',!!store.get('save'),!meta.endings.crown],
   ['Life of the Rebel',()=>startStory('rebel'),meta.endings.eternal?'The Black King never left his throne. A child, Robin, takes a sword from the wall.':'Locked. Keep the crown at the end of the Black King’s life.',!!store.get('save'),!meta.endings.eternal],
   ['The Thousand and First',()=>startStory('last'),lastOpen()?'Every life ends at the same table. One chair is still empty.':'Locked. Finish the life of the Prince and the life of the Black King.',!!store.get('save'),!lastOpen()],
+  ['The Names on the Wall',()=>startStory('names'),namesOpen()?'Somebody is knocking on the wall with the names. From the inside.':'Locked. Finish any story first.',!!store.get('save'),!namesOpen()],
   ['Back',openCamp,'']];
 SCREENS.newgame={
   step(){tick++;const l=LIVES(),i=ui.pick.i;if(ESC()){openCamp();return}
@@ -74,11 +75,19 @@ SCREENS.newgame={
     txt(ui.pick.sure?'This replaces the story you are in. Your hero stays. Press Enter again to start.':q[2],W/2,316,12.5,ui.pick.sure?'#ff9a8a':'#d9cfae','center',false)}
 };
 // ── Options
-const optMenu=()=>[[soundLabel(),toggleSound],['Blood: '+(opts.blood?'on':'off'),toggleBlood],['Back',()=>setState(ui.back)]];
+const optMenu=()=>[[soundLabel(),toggleSound],['Blood: '+(opts.blood?'on':'off'),toggleBlood],...(ui.back==='menu'&&copies().length?[['Bring back the old saves',()=>{ui.sure=0;setState('oldsaves')}]]:[]),['Back',()=>setState(ui.back)]];
 function toggleBlood(){opts.blood=!opts.blood;store.set('blood',opts.blood);if(!opts.blood)stains=[]}
 SCREENS.options={
   step(){tick++;if(ESC()){sfx.menu();setState(ui.back);return}menuStep(ui.opt,optMenu())},
   draw(){menuBack(.6);txt('OPTIONS',W/2,100,30,'#f0d48a');menuDraw(ui.opt,optMenu(),168,32,18);txt('F11: full screen on or off',W/2,306,11.5,'#bdb6a8','center',false)}
+};
+// The copy that every new version makes of the saves
+SCREENS.oldsaves={
+  step(){tick++;if(ESC()){sfx.menu();setState('options');return}
+    if(OK()&&stateT>20){if(!ui.sure){ui.sure=1;stateT=0;sfx.clang();return}ME=null;G={lv:0,ps:[],letters:[],flags:{},seen:{}};if(bringBack())location.reload()}},
+  draw(){menuBack(.6);const c=copies()[0];if(!c)return;panel(90,96,W-180,150,'#e2485a');txt(ui.sure?'Are you quite sure?':'Bring back the old saves?',W/2,132,22,'#ffd96b');
+    txt('Before version '+c.v+' was started for the first time, the game made a copy.',W/2,162,12.5,'#f3eee2','center',false);txt('It is from '+new Date(c.at).toISOString().slice(0,10)+'. Everything you have done since then would be lost.',W/2,180,12.5,'#ffb0a0','center',false);
+    txt('Enter: '+(ui.sure?'yes, bring them back':'bring them back')+'     Esc: no',W/2,222,13,'#ffd96b')}
 };
 // ── Statistics: this game or all time, three pages
 const STAT_PAGES=['Overview','Levels','Enemies'];
@@ -163,7 +172,7 @@ SCREENS.trialend={
 // ── Controls
 const CONTROLS=[
   ['Left / Right','move'],['Up','jump, press twice to jump higher'],['Ctrl','crouch, with Up: drop down'],['Space','roll. Nothing can hit you while you roll'],['In the air: Down + Q','dive with the point of the sword down, bounce off an enemy'],
-  ['Q','quick strike'],['W','heavy strike, breaks shields'],['E','thrust forward'],['R','whirlwind, hits both sides'],['T','shoot the bow'],['Y','rage, when the bar is full'],['U','drink a healing potion'],
+  ['Q','quick strike'],['W','heavy strike, breaks shields'],['E','thrust forward'],['R','whirlwind, hits both sides'],['T','shoot the bow'],['Y','your oath, when the bar of rage is full. Change it in the camp'],['U','drink a healing potion'],
   ['Enter','talk, choose, continue, set a captive free'],['1-9, X, C','in the Arena: change the weapon, the bow. 0: the blades of your hero'],['H','in the Arena: mock the enemy. It fills your rage, if nobody hits you'],['Q in time','parry: stand calm, strike just as the blow lands'],['P or Esc','pause'],['Back + strike','turn around and hit at once'],['F11','full screen on or off']];
 function openControls(back){ui.back=back;setState('controls')}
 SCREENS.controls={
@@ -365,13 +374,13 @@ const endingsNow=()=>L.ending.filter(k=>!ENDINGS[k].ok||ENDINGS[k].ok());
 function openChoice(){const k=endingsNow();if(k.length===1)playEnding(k[0]);else{ui.choice={i:0,k};setState('choice')}}
 function playEnding(id){
   const e=ENDINGS[id];sfx.boom();dressMock();const end=()=>finishStory(id);
-  startTalk(TALK[e.talk],()=>e.camp==='main'&&G.letters.length>=Object.keys(LETTERS).length?startTalk(TALK.secret,end,()=>scene('snow')):end(),()=>scene(e.scene));
+  startTalk(TALK[e.talk],()=>e.camp==='names'&&id!=='hammer'&&G.flags.face==='yes'?startTalk(TALK.n_face_back,end,()=>scene(e.scene)):e.camp==='main'&&G.letters.length>=Object.keys(LETTERS).length?startTalk(TALK.secret,end,()=>scene('snow')):end(),()=>scene(e.scene));
 }
 function finishStory(k){
-  const was=[lastOpen(),...BOARD_TABS.map(q=>heroOpen(q[0]))];
+  const oathsWere=Object.keys(OATHS).filter(knows),namesWere=namesOpen(),was=[lastOpen(),...BOARD_TABS.map(q=>heroOpen(q[0]))];
   if(k==='eternal'){const p=G.ps[0];meta.king={n:heroName(),maxH:p.maxH,sharp:p.sharp,head:p.head,body:p.body,hands:p.hands,feet:p.feet,bow:p.bow||'',look:p.look}} // waits for the Rebel
-  const e=ENDINGS[k];ui.ending=e;meta.endings[k]=1;if(ME)ME.fin[e.camp]=1;meta.chron.push({n:heroName(),page:e.page,t:G.stats?G.stats.total.t:0,k:G.kills,d:new Date().toISOString().slice(0,10)});if(meta.chron.length>60)meta.chron.shift();
-  checkUnlocks();checkBlades();if(ME&&inPower())ME.gear={...gearOf(G.ps[0]),cls:'boy',relics:[]};saveHero();if(!was[0]&&lastOpen())news.unshift('A new story: The Thousand and First');BOARD_TABS.forEach((q,i)=>{if(!was[i+1]&&heroOpen(q[0]))news.unshift('The Notice Board: missions for '+q[1].replace('The','the'))});
+  const e=ENDINGS[k];ui.ending=e;meta.endings[k]=1;if(ME)ME.fin[e.camp]=1;if(e.done)e.done();meta.chron.push({n:heroName(),page:e.page,t:G.stats?G.stats.total.t:0,k:G.kills,d:new Date().toISOString().slice(0,10)});if(meta.chron.length>60)meta.chron.shift();
+  checkUnlocks();checkBlades();for(const k in OATHS)if(!oathsWere.includes(k)&&knows(k))news.unshift('An oath: '+OATHS[k].n+' (Y)');{const was=openNow;openFighters();for(const k in openNow)if(!was[k])news.push('In the Arena: '+FIGHTERS[k].n)}if(!namesWere&&namesOpen())news.unshift('A new story: The Names on the Wall');if(ME&&inPower())ME.gear={...gearOf(G.ps[0]),cls:'boy',relics:[]};saveHero();if(!was[0]&&lastOpen())news.unshift('A new story: The Thousand and First');BOARD_TABS.forEach((q,i)=>{if(!was[i+1]&&heroOpen(q[0]))news.unshift('The Notice Board: missions for '+q[1].replace('The','the'))});
   ui.news=news.splice(0);saveBest();dressMock();
   if(e.next){ // the save moves on to the next life, so it can also be continued later from the menu
     const p=G.ps[0],o=LIFE_GEAR[e.next],s=store.get('save')||{};store.set('save',{...s,v:3,camp:e.next,name:o.other||G.name,run:null,id:CAMPS[e.next][0].id,score:G.score,kills:G.kills,gear:gearFor(e.next,p),letters:G.letters,flags:G.flags,seen:G.seen,stats:G.stats,ng:G.ng});
@@ -383,12 +392,12 @@ SCREENS.choice={
   step(){tick++;const c=ui.choice,n=c.k.length;if(LEFT()||RIGHT()){c.i=(c.i+(LEFT()?n-1:1))%n;sfx.menu()}
     if(OK()&&stateT>30)playEnding(c.k[c.i])},
   draw(){drawPlay(true);overlay(.7);txt(CHOICE_TITLE[G.camp]||CHOICE_TITLE.main,W/2,92,24,'#f0d48a');
-    g.save();g.translate(W/2,150);g.scale(2.4,2.4);const [a,b]=G.camp==='prince'?['#e6c15a','#8a6a2a']:['#5a5560','#ff3a4a'];poly(a,-14,8,-16,-10,-7,0,0,-14,7,0,16,-10,14,8);line(b,1,-3,8,0,0,-2,-5);g.restore();
+    g.save();g.translate(W/2,150);if(G.camp==='names')g.globalAlpha=0;g.scale(2.4,2.4);const [a,b]=G.camp==='prince'?['#e6c15a','#8a6a2a']:['#5a5560','#ff3a4a'];poly(a,-14,8,-16,-10,-7,0,0,-14,7,0,16,-10,14,8);line(b,1,-3,8,0,0,-2,-5);g.restore();
     ui.choice.k.forEach((k,i)=>{const e=ENDINGS[k],on=ui.choice.i===i,n=ui.choice.k.length,x=W/2+(i-(n-1)/2)*(n>2?206:260),w=n>2?100:120;panel(x-w,202,w*2,66,on?'#ffd96b':'#4a4452');txt(e.label,x,231,16,on?'#ffd96b':'#bdb6a8');txt(e.hint,x,252,11,on?'#f3eee2':'#7d7886','center',false)});
     txt('Left / Right: choose     Enter: decide',W/2,304,11,'#bdb6a8')}
 };
 function scene(k){
-  if(k==='feast'){sceneFeast();return}
+  if(k==='feast'){sceneFeast();return}if(k.startsWith('wall_')){sceneWall(k);return}
   if(k==='crown'){drawBG('throne',200+tick*.1);rect(0,300,W,60,'#15080b');poly('#2a1216',250,300,262,120,320,84,378,120,390,300);rect(270,236,100,64,'#1d0c10');
     g.save();g.translate(320,300);g.scale(2.3,2.3);drawKnight({ph:0,vx:0,at:0,st:'idle',pal:['#4a4652','#25212c','#7c1426'],crown:true},true);g.restore();return}
   const snow=k==='snow',q=g.createLinearGradient(0,0,0,H);(snow?['#8fa8c0','#c9d8e4','#f0f4f8']:['#5a7fb0','#f0b27a','#ffe3a8']).forEach((c,i)=>q.addColorStop(i/2,c));g.fillStyle=q;g.fillRect(0,0,W,H);
@@ -418,12 +427,12 @@ SCREENS.play={step(){if(hit.KeyP||hit.Escape)pauseGame();else if(NET.role)lanPla
 function drawPlay(noHud){
   drawBG(L.theme,cam);if(L.stands)drawStands();if(L.props)drawMist();
   g.save();g.translate(-cam+(shake?rnd(-shake,shake)*.5:0),shake?rnd(-shake,shake)*.5:0);
-  if(L.hold&&wild)drawHoldBack();drawWorld();if(L.props)drawProps();if(L.arena)drawPlaceBack();for(const n of npcs)if(n.x>cam-80&&n.x<cam+W+80)drawNpc(n);
+  if(L.hold&&wild)drawHoldBack();drawNamesBack();drawWorld();if(L.props)drawProps();if(L.arena)drawPlaceBack();for(const n of npcs)if(n.x>cam-80&&n.x<cam+W+80)drawNpc(n);
   for(const q of stains)if(q.x>cam-10&&q.x<cam+W+10){g.globalAlpha=.8;g.fillStyle=q.c;g.beginPath();g.ellipse(q.x,q.y+1.2,q.w,1.5,0,0,TAU);g.fill()}g.globalAlpha=1;
   for(const d of doors)drawDoor(d);
   if(L.town||L.bosses&&!L.bosses.length&&!L.arena)drawSign(L.len-52);
   for(const i of items)if(i.x>cam-30&&i.x<cam+W+30)drawItem(i);
-  drawBodies();for(const e of ens){drawEnemy(e);if(e.ice>0){g.save();g.translate(0,0);drawStatus(e);g.restore()}}if(L.props)drawHunter();drawMates();
+  drawBodies();for(const e of ens){drawEnemy(e);if(e.ice>0){g.save();g.translate(0,0);drawStatus(e);g.restore()}}if(L.props)drawHunter();drawMates();drawNames();
   for(const p of G.ps)drawHero(p);if(L.arena&&G.ps.length>1)drawTags();
   if((G.camp==='black'||G.camp==='last'||G.camp==='main'&&G.seen.village_start&&!L.as)&&!L.room)drawWisp();
   for(const a of allies)drawAlly(a);
@@ -454,7 +463,7 @@ function hud(){
   if(p.cls==='black')txt('Fallen: '+p.souls+' of '+(12/(1+rel(p,'leech'))),12,p.ar>0?66:53,9.5,'#ff8a9a','left');
   // attack bar
   if(!L.town)[...ATTACKS,'u'].forEach((c,i)=>{
-    const x=8+i*21,y=H-25,ok=c==='t'?p.ar>0:c==='r'?p.rcd<=0:c==='y'?p.rage>=100||p.cls==='black'&&p.hearts>1:c==='u'?p.potions>0:true,f=c==='r'?1-p.rcd/150:c==='y'?p.rage/100:ok?1:0;
+    const x=8+i*21,y=H-25,ok=c==='t'?p.ar>0:c==='r'?p.rcd<=0:c==='y'?p.rage>=100||(p.cls==='black'||p.power==='o_harvest')&&p.hearts>1:c==='u'?p.potions>0:true,f=c==='r'?1-p.rcd/150:c==='y'?p.rage/100:ok?1:0;
     rect(x,y,19,19,'rgba(8,6,12,.82)');rect(x,y+19-19*f,19,19*f,c==='y'?(ok&&(tick>>3)%2?'#ffb03a':'#8a3a1c'):c==='u'?'#8a2a48':ok?'#4d5a78':'#333845');
     if(p.atk&&p.atk.k===c)rect(x,y,19,19,'#d6ad4a');
     txt(c.toUpperCase(),x+9.5,y+13.5,11,ok?'#fff':'#8d8d95');if(c==='u'&&p.potions)txt(p.potions+'',x+17,y+2,8,'#ffd0da');

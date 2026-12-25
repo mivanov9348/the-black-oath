@@ -3,7 +3,7 @@
 // The same level always gets the same things. A stage can choose for itself: props:[...] by hand (js/wild.js),
 // moment:'herd', 'flood', 'snow', 'fire', 'shadow' (they chase the hero), 'lift', 'gate' or 'none'. Towns, short levels and levels without fighting stay quiet.
 // Style of a level: what the traps look like and which ones it uses
-const styleOf=th=>({forest:'wood',dawn:'wood',home:'farm',town:'farm',bridge:'farm',castle:'castle',throne:'castle',cave:'cave',village:'water',fire:'fire',ice:'ice'})[th]||'wood';
+const styleOf=th=>({forest:'wood',dawn:'wood',home:'farm',town:'farm',bridge:'farm',castle:'castle',throne:'castle',cave:'cave',village:'water',fire:'fire',ice:'ice',under:'cave',mirror:'castle',hall:'castle'})[th]||'wood';
 const KIT={
   wood:['rope','swing','barrel','thorns','bush','rope','thorns','bush'],
   farm:['rope','barrel','bush','thorns','barrel','swing','bush'],
@@ -15,8 +15,8 @@ const KIT={
 };
 const MOMENTS={wood:['gate','herd'],farm:['gate','flood'],castle:['lift','gate','shadow'],cave:['fire'],water:['flood','gate'],fire:['fire'],ice:['snow','gate']};
 // The levels of the stories have their own. When there is no room for a chase, it becomes a gate
-const MOMENT={village:'flood',pass:'snow',lair:'fire',fortress:'lift',throne:'shadow',p_road:'herd',p_bridge:'flood',p_harbour:'gate',p_voices:'gate',p_keep:'lift',p_count:'shadow',b_march:'flood',b_abbey:'snow',b_guest:'gate',b_road:'gate',b_river:'herd',b_fire:'fire',b_throne:'lift',r_home:'snow',r_road:'gate',r_throne:'shadow',l_chair:'lift',l_hall:'gate',l_suit:'shadow'};
-const DARK=new Set(['lair','p_count','b_guest','r_throne','m_bats']),CHASES=new Set(['herd','flood','snow','fire','shadow']);
+const MOMENT={village:'flood',pass:'snow',lair:'fire',fortress:'lift',throne:'shadow',p_road:'herd',p_bridge:'flood',p_harbour:'gate',p_voices:'gate',p_keep:'lift',p_count:'shadow',b_march:'flood',b_abbey:'snow',b_guest:'gate',b_road:'gate',b_river:'herd',b_fire:'fire',b_throne:'lift',r_home:'snow',r_road:'gate',r_throne:'shadow',l_chair:'lift',l_hall:'gate',l_suit:'shadow',n_road:'shadow',n_mirror:'lift',n_table:'gate'};
+const DARK=new Set(['lair','p_count','b_guest','r_throne','m_bats','n_road']),CHASES=new Set(['herd','flood','snow','fire','shadow']);
 const kindOf=t=>EN[t].like||t;
 function enliven(s){
   if(s.props||s.town||s.arena||s.calm||s.len<2400||!s.ground)return;

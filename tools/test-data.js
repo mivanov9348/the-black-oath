@@ -4,7 +4,7 @@ const who=t=>{for(const [w,s] of TALK[t]||[])need(w==='narrator'||CAST[w]||NPCS[
 const talk=(t,w)=>{if(t)need(TALK[t],`${w}: missing dialogue ${t}`)};
 for(const t in TALK)who(t);
 const ids=new Set(),letters=[];
-const ALL=[...STAGES,...PRINCE,...BLACK,...REBEL,...LAST,...MISSIONS.map(m=>m.stage)];
+const ALL=[...STAGES,...PRINCE,...BLACK,...REBEL,...LAST,...NAMES,...MISSIONS.map(m=>m.stage)];
 for(let i=0;i<60;i++)ALL.push(...buildRun().map(s=>({...s,id:s.id+'#'+i}))); // many random trials
 const lively={};for(const s of ALL)enliven(s);
 const item=k=>k==='thing'||BOWS[k]||PICTURE[k]||k==='heart'||isArmor(k)||(/^m\d$/.test(k)&&SW[+k[1]]);
@@ -18,7 +18,7 @@ for(const s of ALL){
   for(const [id,x,y=GY] of s.npcs||[]){const n=NPCS[id];need(n,s.id+': unknown npc '+id);if(!n)continue;need(y===GY||s.plats.some(p=>x>p[0]&&x<p[0]+p[2]&&p[1]===y),s.id+': npc in the air '+id);
     need(!n.service||SERVICES[n.service],id+': unknown service');for(const w of n.wares||[])need(WARES[w],id+': unknown ware '+w)}
   for(const b of s.bosses||[])need(EN[b.t]&&EN[b.t].name,s.id+': unknown boss '+b.t),talk(b.before,s.id),talk(b.after,s.id);
-  for(const b of s.bosses||[])need(!EN[b.t]||b.t in DRAW||/^(troll|black|dragon)$/.test(b.t),'boss without a picture '+b.t),need(!(EN[b.t]||{}).duel||EN[b.t].duel.every(m=>/^(dash|leap|wave|knives|volley|orbs|spikes|call|fade|ship|dance|bells|cut|guard|banner|bats)$/.test(m)),'unknown move of '+b.t);
+  for(const b of s.bosses||[])need(!EN[b.t]||b.t in DRAW||/^(troll|black|dragon)$/.test(b.t),'boss without a picture '+b.t),need(!(EN[b.t]||{}).duel||EN[b.t].duel.every(m=>/^(dash|leap|wave|knives|volley|orbs|spikes|call|fade|ship|dance|bells|cut|guard|banner|bats)$/.test(m)||MOVES[m]&&MOVE_T[m]),'unknown move of '+b.t);
   for(const [x,y,k,l] of s.doors||[]){need(ROOMS[k],s.id+': unknown room '+k);for(const i of l||[])need(item(i),s.id+': unknown item in a room '+i);need(y===GY?s.ground.some(q=>x>q[0]+15&&x<q[1]-15):s.plats.some(p=>x>p[0]&&x<p[0]+p[2]&&p[1]===y),s.id+': door in the air at '+x);need(x<s.len-60,s.id+': door too far')}
   for(const q of s.props||[])need(PIC[q[0]]&&q.slice(1).every(v=>v!==undefined),s.id+': unknown prop '+q[0]),need(q[0]==='lamp'||q[0]==='crumble'||q[0]==='swing'||q[0]==='statue'&&s.plats.some(a=>q[1]>a[0]&&q[1]<a[0]+a[2]&&q[2]===a[1])||s.ground.some(a=>q[1]>=a[0]&&q[1]<=a[1]),s.id+': prop over a pit '+q);
   if(s.props&&s.id!=='home'){const k=new Set(s.props.map(q=>q[0]));for(const q of k)lively[q]=(lively[q]||0)+1;need(s.props.length>(s.id.includes('#')?3:6)&&k.size>2,s.id+': too quiet, '+s.props.length+' things of '+k.size+' kinds');need(s.chase||s.hold||s.find||s.as||s.moment==='none',s.id+': no big moment');

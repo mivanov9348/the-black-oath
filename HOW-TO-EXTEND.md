@@ -69,13 +69,19 @@
 
 **Нов рядък предмет:** ред в `RARES` (`game/data/rares.js`) със `slot` и `ok()`. Ефектът е в `game/js/rares.js` с питане `worn(p,'id')`, рисунките са там в `drawRareHead`, `drawRareBody`, `drawRareFeet`, `HAND_C` и `drawRareFace`. Колко се носят наведнъж е в `MAX_WEAR`. Проверка: `tools\test-rares.js`.
 
+**Нова клетва (умението на Y за собствения герой):** ред в `OATHS` (`game/data/oaths.js`) и действие `o_id` в `POWERS` (`game/js/oaths.js`). `ok()` казва кога се научава, `boss` е ходът на отражението в The House of Mirrors. Действието трябва да работи и в историята, и в арената, затова ползва `cam`, `addFx` и `smite`.
+
+**Копие на записите:** при първо пускане на нова версия `copySaves` (`game/js/state.js`) прави копие на всички записи, преди играта да е записала нещо. Пазят се последните две. Връща се от Options в главното меню. Ново поле на героя се слага в `newHero` със стойност по подразбиране: старите герои я получават сами. Никога не сменяй `id` на ниво, меч или предмет.
+
+**Заключен боец в арената:** `how` и `open(hero,meta)` в реда му в `FIGHTERS` (виж края на `game/js/names.js`). Веднъж отключен, остава отключен. Нов ход на бос: `MOVES.id` и `MOVE_T.id`.
+
 **Ново умение:** ред в `PERKS` и питане с `perk(p,'id')` там, където действа.
 
 **Нов помощник:** ред в `MATES`, поведение в `mateStep` и рисунка в `drawMate` (`game/js/mate.js`). Във всяко ниво с битки има по един пленник, мястото му се избира само.
 
 **Героят в арената:** `game/js/champion.js`. Картата, която идва от приятеля, винаги минава през `cleanCard`.
 
-Проверка: `tools\node_modules\electron\dist\electron.exe tools\run-in-game.js tools\test-hero.js`.
+Проверка: `tools\node_modules\electron\dist\electron.exe tools\run-in-game.js tools\test-hero.js`, а за клетвите, новата история и старите записи `test-names.js`.
 
 ## Живи нива (капани, засади, голям момент)
 
@@ -114,7 +120,7 @@ tools\node_modules\electron\dist\electron.exe tools\run-in-game.js tools\test-ar
 tools\node_modules\electron\dist\electron.exe tools\run-in-game.js tools\test-campaign.js break
 ```
 
-Вместо `break` може `crown`, `king`, `free`, `mercy`, `eternal`, `run`, `run-prince` или `run-black`.
+Вместо `break` може `crown`, `king`, `free`, `mercy`, `eternal`, `home`, `rest`, `hammer`, `run`, `run-prince` или `run-black`.
 
 Нов `TheBlackOath.exe`:
 
@@ -129,11 +135,11 @@ powershell -ExecutionPolicy Bypass -File tools\build.ps1
 След като промените са качени с commit, качи и етикет с нов номер. GitHub сам сглобява `.exe` и го публикува в Releases.
 
 ```powershell
-git tag v5.1.3
+git tag v5.2.0
 ```
 
 ```powershell
-git push origin v5.1.3
+git push origin v5.2.0
 ```
 
 Играта проверява Releases при всяко пускане и пита играча дали да се обнови (`game/update.js`).

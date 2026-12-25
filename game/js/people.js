@@ -1,6 +1,7 @@
 'use strict';
 // ───────────────────────── Townsfolk, spirits and portraits ─────────────────────────
 function drawPerson(k,seed=0){
+  if(k.fig){DRAW[k.fig]({st:'idle',ph:0,vx:0,bare:0});return}
   const bob=Math.sin(tick*.05+seed)*.7;
   g.save();if(k.small)g.scale(.76,.76);
   rect(-6,-3,6,3,'#2d2018');rect(1,-3,6,3,'#2d2018');

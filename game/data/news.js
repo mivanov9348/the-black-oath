@@ -2,6 +2,11 @@
 // ───────── What is new in every version, newest first. The player sees it once after an update (js/news.js) ─────────
 // Add a page for every version before it is published: the tests stop a version without one.
 const NEWS=[
+  {v:'5.2.0',t:'The Names on the Wall',l:[
+    'Choose your oath: eight powers for the Y key of your own hero. Change it in the camp.',
+    'A new story in three levels, with three bosses and three endings. It opens after your first ending.',
+    'Four new fighters for the Arena, hidden in the new story.',
+    'A copy of your old saves is kept. See the options.']},
   {v:'5.1.3',t:'News after every update',l:[
     'After an update the game now tells you what has changed. You are reading it.',
     'If you have skipped a few versions, you see the news of all of them.']},

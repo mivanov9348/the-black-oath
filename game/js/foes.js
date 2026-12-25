@@ -45,9 +45,11 @@ DRAW.lancer=e=>{
   g.save();g.translate(3,-22);g.rotate(ch?0:-.75);rect(-12,-1.2,42,2.4,'#6b4526');poly('#eafaff',29,-3.5,42,0,29,3.5);line(a,4,-3,0,5,0);g.restore();
 };
 
+// More moves: MOVES.id=(e,p,dx,dir,rage,done,A0,A1), MOVE_T.id: how long it takes. See js/names.js
+const MOVES={},MOVE_T={};
 // ── Bosses that fight on foot. Their moves are listed in EN[..].duel. Every fourth time they need to catch their breath.
 BOSS_AI.duel=(e,p,dx,ad,dir,rage,A0,A1)=>{
-  const D=EN[e.t],duel=D.duel,c=t=>go(e,'idle',t||(rage?34:56));
+  const D=EN[e.t],duel=D.duel,c=t=>go(e,'idle',t||(rage?34:56)*(D.slow||1));
   switch(e.st){
     case'idle':e.face=dir;e.vx=ad>60?dir*1.35*bpace():0;if(e.vx)e.ph+=.16;
       if(e.tm<=0){e.n=(e.n||0)+1;let m=duel[Math.random()*duel.length|0];if(m===e.lm)m=duel[Math.random()*duel.length|0];e.lm=m;
@@ -55,7 +57,8 @@ BOSS_AI.duel=(e,p,dx,ad,dir,rage,A0,A1)=>{
         else if(m==='dash')go(e,'wind',rage?26:36);
         else if(m==='bats'){go(e,'bats',150);e.face=dir;sfx.roar();burst(e.x,e.y-26,24,['#1a1420','#5a1020','#8d8790'],4);text(e.x,e.y-e.h-12,'BATS! DUCK!','#ff6a4a')}
         else if(m==='leap'){e.vy=-8.5;e.y-=1;e.vx=clamp(dx/47,-4.5,4.5);go(e,'air',999);sfx.jump();if(D.roar)text(e.x,e.y-e.h-12,D.roar,'#ffd96b')}
-        else go(e,m,{wave:rage?64:50,knives:rage?70:56,volley:60,orbs:56,spikes:80,call:44,fade:54,ship:86,dance:rage?120:92,bells:100,cut:22,guard:rage?62:76,banner:120}[m])}break;
+        else go(e,m,{wave:rage?64:50,knives:rage?70:56,volley:60,orbs:56,spikes:80,call:44,fade:54,ship:86,dance:rage?120:92,bells:100,cut:22,guard:rage?62:76,banner:120}[m]||MOVE_T[m])}break;
+    default:if(MOVES[e.st]){e.vx=0;MOVES[e.st](e,p,dx,dir,rage,c,A0,A1)}break;
     case'rise':e.vx=0;if(e.tm%6===0)parts.push({x:e.x+rnd(-12,12),y:e.y,vx:0,vy:-2,g:-.02,t:40,m:40,r:3.4,c:'#ffb04a'});if(e.tm<=0)c();break;
     // two quick cuts, one after the other, the second one in the direction of the hero
     case'cut':e.vx=0;if(e.tm>4)e.face=dir;if(e.tm<=0){e.cuts=(e.cuts||0)+1;go(e,'slice',15);sfx.sword()}break;

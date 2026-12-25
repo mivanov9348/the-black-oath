@@ -88,16 +88,16 @@ function updPlay(){
     actor=q;updPlayer(q);if(hasFalcon(q)&&!q.dead&&!q.out&&!L.town)updFalcon(q);
     for(const s of shots)if(!s.by)s.by=q; // whose arrow it is
   }
-  updAllies(p);mateStep(p);actor=null;
+  updAllies(p);mateStep(p);namesStep(p);actor=null;
   if(!p.dead&&!p.out){let t=clamp(p.x-W*.42,0,L.len-W);
     if(L.find)for(const i of items)if(i.k==='thing'){t=Math.min(t,i.x-70);if(p.x>cam+W-40&&tick%110===0&&i.x<cam+W)text(i.x,i.y-26,'Do not forget this!','#ffe9a8')} // nothing is left behind
     if(L.town)cam+=(t-cam)*.12;else if(t>cam)cam+=Math.min((t-cam)*.12,4)}
   if(L.props)wildStep(p);
-  if(hit.Enter){if(nearCaptive()){freeCaptive();return}const n=nearNpc();if(n){talkTo(n);return}const d=nearDoor();if(d){enterRoom(d);return}const r=nearRelic();if(r){takeRelic(r);return}}
+  if(hit.Enter){if(nearCaptive()){freeCaptive();return}const q=nearGuest();if(q){wakeGuest(q);return}const n=nearNpc();if(n){talkTo(n);return}const d=nearDoor();if(d){enterRoom(d);return}const r=nearRelic();if(r){takeRelic(r);return}}
   if(L.arena)updArena(p);
   else if(L.town){if(p.x>L.len-46){L.room?leaveRoom():nextStage();return}}
   else{
-    for(const t of L.talks||[])if(p.x>t[0]&&p.on&&!G.seen[t[1]]){say(t[1],()=>setState('play'));return}
+    for(const t of L.talks||[])if(p.x>t[0]&&p.on&&!G.seen[t[1]]){const c=t[2];say(t[1],()=>c&&!G.flags[c.flag]?decide(c,()=>{if(c.flag==='song'&&G.flags.song==='yes'){for(const d of doors)if(d.kind==='samodiva')d.used=true;setState('play');enterRoom({x:G.ps[0].x,y:G.ps[0].y,kind:'samodiva'})}else setState('play')}):setState('play'));return}
     if(!L.bosses.length&&p.x>L.len-50){nextStage();return}
     if(cam>L.len-W-1&&!boss&&!clearT&&L.bosses.length){
       const B=L.bosses[G.bi],t=B.t;cam=L.len-W;boss=spawn(t,L.len-90,EN[t].fly?60:80);boss.boss=true;if(B.hp)boss.hp=boss.max=B.hp*foeScale();boss.name=B.name;boss.tm=60;bossIntro=110;G.bowT=300;sfx.roar();queue=[];
@@ -117,7 +117,7 @@ function updPlay(){
   // contact
   for(const p of alive()){
     const b=pbox(p);
-    for(const e of ens){if(e.gone||e.pl||e.hidden||e.stun>0||e.st==='land'||(e.boss&&bossIntro>0))continue;const q=ebox(e),m=e.boss?6:3;
+    for(const e of ens){if(e.gone||e.pl||e.hidden||e.calm||e.stun>0||e.st==='land'||(e.boss&&bossIntro>0))continue;const q=ebox(e),m=e.boss?6:3;
       if(b.x1>q.x0+m&&b.x0<q.x1-m&&b.y1>q.y0+m&&b.y0<q.y1-m)hurtPlayer(p,false,e)}
     for(const it of items){
       if(it.fall&&it.age>25&&Math.abs(it.x-p.x)<60&&Math.abs(it.y-p.y)<50){it.x+=Math.sign(p.x-it.x)*3;it.y+=(p.y-8-it.y)*.15}

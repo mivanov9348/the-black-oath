@@ -6,6 +6,7 @@ const stageName=s=>{const q=s&&(CAMPS[s.camp]||[]).find(q=>q.id===s.id);return q
 function campScene(shade=.35){
   drawBG('forest',120+Math.sin(tick*.002)*30);overlay(.42);rect(0,296,W,64,'#141210');rect(0,296,W,2,'#2c2620');
   poly('#4a3a2c',18,298,70,226,122,298);poly('#6b5238',70,226,122,298,96,298);poly('#120d0a',58,298,70,250,82,298);line('#2c2018',2,70,226,70,218);
+  if(ME&&ME.tree)drawTree(30,298);
   const f=Math.sin(tick*.23)*3;circ(196,284,46+f*2,'rgba(255,140,50,.08)');circ(196,284,26+f,'rgba(255,150,60,.13)');line('#4a3020',5,182,297,210,291);line('#5c3c26',5,182,291,210,297);
   poly('#ff7a2a',185,294,190,276+f,196,262-f,203,278-f,208,294);poly('#ffd36b',190,294,194,280,197,272+f,202,294);if(tick%9===0)ui.sparks=[...(ui.sparks||[]).filter(s=>s.t>0),{x:196+rnd(-6,6),t:60}];
   for(const s of ui.sparks||[]){s.t-=.5;g.globalAlpha=clamp(s.t/60,0,1);circ(s.x+Math.sin(s.t*.2)*5,262-(60-s.t)*1.7,1.2,'#ffb04a')}g.globalAlpha=1;if(shade)overlay(shade);
@@ -32,28 +33,31 @@ SCREENS.heroes={
   }
 };
 // ── The face. slot: where the new hero will live, or nothing when a hero changes his looks
-function openCreate(slot){const old=slot===undefined;ui.create={slot,i:0,v:old?ME.n:'',look:old?{...ME.look}:anyLook(),old};typed='';setState('create')}
-const createRows=u=>[...(u.old?[]:['name']),...Object.keys(LOOK).filter(k=>u.old||k!=='bare'),'any','go'];
+function openCreate(slot){const old=slot===undefined;ui.create={slot,i:0,v:old?ME.n:'',look:old?{...ME.look}:anyLook(),old,oath:0};typed='';setState('create')}
+const createRows=u=>[...(u.old?[]:['name']),...Object.keys(LOOK).filter(k=>u.old||k!=='bare'),...(u.old?[]:['oath']),'any','go'];
 SCREENS.create={
   step(){
     tick++;const u=ui.create,r=createRows(u),n=r.length;if(ESC()){sfx.menu();u.old?openCamp():openHeroes();return}
     if(UP()){u.i=(u.i+n-1)%n;sfx.menu()}if(DOWN()){u.i=(u.i+1)%n;sfx.menu()}const k=r[u.i];
     if(!u.old){if(hit.Backspace){u.v=u.v.slice(0,-1);sfx.menu()}for(const c of typed)if(/[\p{L}\p{N}'\-]/u.test(c)&&u.v.length<12){u.v+=c;sfx.blip()}}
+    if(k==='oath'&&(LEFT()||RIGHT())){const m=STARTERS.length;u.oath=(u.oath+(LEFT()?m-1:1))%m;sfx.menu()}
     if(LOOK[k]&&(LEFT()||RIGHT())){const m=LOOK[k].l.length;u.look[k]=(u.look[k]+(LEFT()?m-1:1))%m;sfx.menu()}
     if((hit.Enter||hit.NumpadEnter)&&stateT>5){
       if(k==='any'){const b=u.look.bare;u.look=anyLook();u.look.bare=b;sfx.blip();return}if(k!=='go'){u.i=n-1;sfx.menu();return}
       sfx.pick();if(u.old){ME.look=cleanLook(u.look);saveHero();openCamp();return}
-      makeHero(u.slot,u.v?u.v[0].toUpperCase()+u.v.slice(1):'Rowan',u.look);startStory('main')}
+      makeHero(u.slot,u.v?u.v[0].toUpperCase()+u.v.slice(1):'Rowan',u.look,STARTERS[u.oath]);startStory('main')}
   },
   draw(){
     const u=ui.create,r=createRows(u),q=u.old?heroGear(who):{cls:'boy',mel:0,head:0,body:0,hands:0,feet:0};menuBack(.62);txt(u.old?'A NEW LOOK':'WHO ARE YOU?',W/2,42,26,'#f0d48a');
     panel(26,58,330,256);panel(372,58,242,256);
-    r.forEach((k,i)=>{const y=82+i*23.4,on=u.i===i,c=on?'#ffd96b':'#bdb6a8';if(on)rect(34,y-16,314,22,'rgba(230,193,90,.13)');
+    r.forEach((k,i)=>{const y=82+i*(r.length>10?21.8:23.4),on=u.i===i,c=on?'#ffd96b':'#bdb6a8';if(on)rect(34,y-16,314,22,'rgba(230,193,90,.13)');
       if(k==='any'||k==='go'){txt(k==='any'?'Surprise me':u.old?'Keep this look':'Begin the story',191,y,k==='go'?16:14,k==='go'&&!on?'#9dff8a':c);return}
       if(k==='name'){txt('Name',48,y,13.5,c,'left');txt((u.v||(on?'':'Rowan'))+(on&&(tick>>4)%2?'|':''),336,y,15,u.v?'#fff':'#8d8790','right');return}
+      if(k==='oath'){const o=OATHS[STARTERS[u.oath]];txt('Your oath (Y)',48,y,13.5,c,'left');txt((on?'◂  ':'')+o.n+(on?'  ▸':''),336,y,13.5,on?'#fff':o.c,'right');return}
       const o=LOOK[k],v=u.look[k];txt(o.n,48,y,13.5,c,'left');if(o.c){rect(318,y-11,18,14,'#0a070c');rect(319.5,y-9.5,15,11,o.c[v])}txt((on?'◂  ':'')+o.l[v]+(on?'  ▸':''),o.c?308:336,y,13.5,on?'#fff':'#d9cfae','right')});
     g.save();g.beginPath();g.rect(377,63,232,246);g.clip();rect(377,63,232,246,'#2a2436');circ(493,170,96,'rgba(255,200,120,.06)');drawFace(u.look,476,168,1.75,q);
     g.translate(574,300);g.scale(1.7,1.7);drawHero({...dressMock({...q,look:u.look,blade:u.old?ME.blade:''}),face:-1});g.restore();
+    if(r[u.i]==='oath')txt(OATHS[STARTERS[u.oath]].d+' You can change it later.',W/2,324,11.5,'#f3eee2','center',false);
     txt((u.old?'':'Type a name.     ')+'Up / Down: row     Left / Right: change     Enter: next     Esc: back',W/2,338,11,'#bdb6a8');
   }
 };
@@ -63,10 +67,10 @@ const campMenu=()=>{
   const l=[],s=store.get('save'),r=store.get('run'),p=ME.pts,o=perksOwed();
   if(s)l.push(['Continue: '+stageName(s),()=>continueGame(),CAMPS[s.camp]===REBEL?'The life of the Rebel goes on.':'The story goes on where you left it.']);
   if(r)l.push(['Continue the Trials: floor '+((r.run.stages.find(q=>q.id===r.id)||{}).floor||1),()=>continueGame('run'),'The dream is still waiting.']);
-  l.push(['Stories',()=>{ui.pick={};setState('newgame')},'Five lives, one after the other. Your hero keeps everything.'],
+  l.push(['Stories',()=>{ui.pick={};setState('newgame')},'One life after the other. Your hero keeps everything.'],
     ['Play a level again',()=>{ui.levels={i:0};setState('levels')},'Every level you have reached. The enemies are as strong as you are.',!levelList().length],
     ['Hero'+(p||o?'  ('+[p?p+(p>1?' points':' point'):'',o?o+(o>1?' skills':' skill'):''].filter(q=>q).join(', ')+')':''),()=>openGrow('camp'),'Strength, vitality, agility and skills.'],
-    ['Blades and rare gear  ('+(ME.blades.length+ME.rares.length)+' of '+(Object.keys(BLADES).length+Object.keys(RARES).length)+')',()=>openBlades('camp'),'What you find stays with you for ever.'],['Change your look',()=>openCreate(),'Hair, eyes, beard, and whether the helmet is shown.'],
+    ['Blades and rare gear  ('+(ME.blades.length+ME.rares.length)+' of '+(Object.keys(BLADES).length+Object.keys(RARES).length)+')',()=>openBlades('camp'),'What you find stays with you for ever.'],['Your oath: '+OATHS[ME.oath].n,()=>openOath(),'What you do with a full bar of rage (Y). Change it as often as you like.'],['Change your look',()=>openCreate(),'Hair, eyes, beard, and whether the helmet is shown.'],
     ['The Notice Board',()=>openBoard(),boardOpen()?'Short missions for heroes who have finished a story.':'Locked. '+BOARD_HOW.prince+'.',!boardOpen()],
     ['Trials of the Oath',()=>{ui.cls={i:0};ui.trialSure=0;setState('trialhero')},'Six floors that change every time. Your levels and blades stay outside.'],
     ['The fallen  ('+ME.wall.length+')',()=>{ui.wall={top:0};setState('wall')},'The names of those who walked beside you.'],['Main menu',toMenu,'']);
@@ -80,13 +84,13 @@ SCREENS.camp={
     panel(16,14,232,108);g.save();g.beginPath();g.rect(22,20,78,96);g.clip();rect(22,20,78,96,'#2a2436');drawFace(ME.look,61,72,.72,q);g.restore();
     txt(ME.n,110,44,19,'#ffd96b','left');txt('Level '+ME.lv+(ME.lv>=MAX_LV?', the highest':''),110,63,13,'#9dff8a','left');xpBar(110,71,126,5);if(ME.lv<MAX_LV)txt(ME.xp+' of '+needXp(ME.lv),110,90,10,'#bdb6a8','left',false);
     txt(ME.blade?BLADES[ME.blade].n:SW[q.mel].n,110,108,11.5,ME.blade?BLADES[ME.blade].c:SW[q.mel].c,'left');
-    const x=446,gap=l.length>10?22:24;panel(x-172,14,350,l.length*gap+20,'#6b5a30');l.forEach((m,i)=>{const on=(ui.camp.i||0)===i;txt(on?'⚔ '+m[0]+' ⚔':m[0],x,38+i*gap,15,m[3]?'#5d5962':on?'#ffd96b':'#d9cfae')});
+    const x=446,gap=l.length>11?21.5:l.length>10?22:24;panel(x-172,14,350,l.length*gap+20,'#6b5a30');l.forEach((m,i)=>{const on=(ui.camp.i||0)===i;txt(on?'⚔ '+m[0]+' ⚔':m[0],x,38+i*gap,15,m[3]?'#5d5962':on?'#ffd96b':'#d9cfae')});
     txt(l[ui.camp.i||0][2],W/2+60,338,12,'#f3eee2','center',false);(ui.campNews||[]).forEach((t,i)=>txt(t,132,144+i*15,11,'#9dff8a'));
   }
 };
 function xpBar(x,y,w,h){rect(x-1,y-1,w+2,h+2,'rgba(0,0,0,.6)');rect(x,y,w*(ME.lv>=MAX_LV?1:ME.xp/needXp(ME.lv)),h,'#9dff8a')}
 // ── Levels to play again
-const STORY_NAMES={main:'The Black Oath',prince:'The Prince',black:'The Black King',rebel:'The Rebel',last:'The Thousand and First'};
+const STORY_NAMES={main:'The Black Oath',prince:'The Prince',black:'The Black King',rebel:'The Rebel',last:'The Thousand and First',names:'The Names on the Wall'};
 SCREENS.levels={
   step(){tick++;const u=ui.levels,l=levelList(),n=l.length;if(ESC()||!n){sfx.menu();openCamp();return}
     if(UP()){u.i=(u.i+n-1)%n;sfx.menu()}if(DOWN()){u.i=(u.i+1)%n;sfx.menu()}if(OK()&&stateT>5){sfx.pick();replayStage(l[u.i].camp,l[u.i].i)}},
@@ -95,6 +99,33 @@ SCREENS.levels={
       txt(q.s.name,84,y,14,on?'#ffd96b':'#f3eee2','left');if(q.fresh)txt('NEW',330,y,11,'#9dff8a','left');txt(STORY_NAMES[q.camp],470,y,11.5,'#a8a294','right',false);txt(q.s.town?'town':b?fmtTime(b):'',W-84,y,12,'#d9cfae','right')});
     txt('The enemies grow with you, and the gold and the experience grow with them.',W/2,322,12,'#d9cfae','center',false);txt('Up / Down: choose     Enter: go     Esc: back',W/2,344,11,'#bdb6a8')}
 };
+// ── The oath: what Y does
+function openOath(){ui.oath={i:Object.keys(OATHS).indexOf(ME.oath)};setState('oath')}
+SCREENS.oath={
+  step(){tick++;const u=ui.oath,l=Object.keys(OATHS),n=l.length;if(ESC()){sfx.menu();openCamp();return}
+    if(UP()){u.i=(u.i+n-1)%n;sfx.menu()}if(DOWN()){u.i=(u.i+1)%n;sfx.menu()}
+    if(OK()&&stateT>5){if(!knows(l[u.i])){sfx.clang();return}ME.oath=l[u.i];saveHero();sfx.pick();sfx.bell()}},
+  draw(){campScene(.55);const u=ui.oath,l=Object.keys(OATHS),id=l[u.i],o=OATHS[id],has=knows(id);txt('YOUR OATH',W/2,40,26,'#f0d48a');panel(24,56,250,254);panel(286,56,330,254,has?o.c:'#4a4452');
+    l.forEach((k,i)=>{const y=90+i*27,on=u.i===i,h=knows(k);if(on)rect(32,y-18,234,25,'rgba(230,193,90,.15)');txt((ME.oath===k?'✔ ':'')+(h?OATHS[k].n:'? ? ?'),46,y,15.5,!h?(on?'#a8a294':'#5d5962'):on?'#ffd96b':OATHS[k].c,'left')});
+    if(has){const s=.5+.5*Math.sin(tick*.08);circ(451,112,34+s*4,'rgba(255,240,200,.06)');g.save();g.beginPath();g.rect(290,60,322,100);g.clip();oathPic(id);g.restore()}else txt('?',451,136,60,'#5d5962');
+    txt(has?o.n:'Not learned yet',451,186,20,has?o.c:'#8d8790');wrap(has?o.d:o.how+'.',290,14).forEach((t,i)=>txt(t,451,212+i*18,14,has?'#f3eee2':'#9dff8a','center',false));
+    if(has)wrap('“'+o.story+'”',290,12.5).forEach((t,i)=>txt(t,451,264+i*16,12.5,'#c9b48a','center',false));if(ME.oath===id)txt('This is your oath.',451,300,11,'#9dff8a','center',false);
+    txt('In the story, in the Arena and against friends.     Up / Down: choose     Enter: swear it     Esc: back',W/2,338,11,'#bdb6a8')}
+};
+// A small moving picture of every oath
+function oathPic(id){
+  const x=451,y=150,t=tick%90/90;g.save();g.translate(x,y);g.scale(1.5,1.5);
+  const hero=(f=1,a=1)=>{g.save();g.globalAlpha=a;g.scale(f,1);drawHero({...dressMock(mine(heroGear(who))),x:0,y:0,face:1});g.restore()};
+  if(id==='fires'){hero();for(const s of[-1,1]){g.save();g.translate(s*(14+t*74),-18);g.scale(s,1);g.globalAlpha=1-t;poly('#ff8a2a',-6,-17,8,-9,13,0,8,9,-6,17,3,0);poly('#fff0a8',1,-9,9,0,1,9,5,0);g.restore()}}
+  else if(id==='breath'){g.globalAlpha=1-t;g.strokeStyle='#9dff8a';g.lineWidth=3;g.beginPath();g.ellipse(0,-14,10+t*80,6+t*30,0,0,TAU);g.stroke();g.globalAlpha=1;hero();for(const s of[-8,8])heart(s,-52-t*8,.9,'#e8374a')}
+  else if(id==='arrows'){hero();for(let i=0;i<14;i++){const q=(tick*.02+hash(i))%1;g.save();g.translate(-90+i*13.5,-66+q*68);g.rotate(1.5);rect(-9,-1,14,2,'#ffb04a');poly('#fff0a8',5,-3,11,0,5,3);g.restore()}}
+  else if(id==='earth'){g.translate(Math.sin(tick*1.3)*1.6*(1-t),0);hero();for(const s of[-1,1])for(let i=1;i<5;i++)poly('#c98a4a',s*i*20-6,0,s*i*20,-22*Math.max(0,Math.sin((t*5-i*.7)*1.3)),s*i*20+6,0)}
+  else if(id==='light'){circ(0,-20,30+Math.sin(tick*.1)*2,'rgba(255,233,160,.3)');hero();for(let i=0;i<8;i++){const a=i/8*TAU;circ(Math.cos(a)*(26+t*40),-20+Math.sin(a)*(26+t*40),2.6,'rgba(255,246,208,'+(1-t)+')')}}
+  else if(id==='shadow'){hero(1,t<.4?1:.12);g.translate(62,0);hero(-1,t<.4?.12:1);g.translate(-31,-20);if(t>.35&&t<.7)line('#b8a8ff',3,-22,14,22,-14)}
+  else if(id==='harvest'){hero();for(let i=0;i<6;i++){const a=i*1.05,r=(1-t)*76+8;circ(Math.cos(a)*r,-22+Math.sin(a)*r*.5,3.4,'#ff5a6a')}}
+  else{const l=cleanFallen(ME.wall);while(l.length<3)l.push({n:'',k:['sword','shield','bow'][l.length]});hero();l.forEach((q,i)=>{g.save();g.translate([-34,34,-66][i],0);drawGhost(q.k,q.n,i===1?1:1,0,0,.6+.4*Math.sin(tick*.05+i));g.restore()})}
+  g.restore();
+}
 // ── Points and skills
 function openGrow(back){ui.grow={i:0,back,msg:''};setState('grow')}
 const growRows=()=>[...Object.keys(GROWTH),...Object.keys(PERKS),'undo'];
@@ -128,7 +159,7 @@ SCREENS.blades={
   },
   draw(){
     const u=ui.blades,l=['',...Object.keys(BLADES)],id=l[u.i],b=BLADES[id],has=!id||ME.blades.includes(id),q=u.back==='camp'?heroGear(who):G.ps[0];u.back==='camp'?campScene(.55):(drawPlay(true),overlay(.6));if(u.tab){rareDrawMenu(u,q);return}panel(24,14,250,316);panel(286,14,330,316,b&&b.leg?'#ffb04a':'#e6c15a');
-    l.forEach((k,i)=>{const B=BLADES[k],y=38+i*19.6,on=u.i===i,h=!k||ME.blades.includes(k);if(on)rect(32,y-14,234,19,'rgba(230,193,90,.15)');txt((ME.blade===k?'✔ ':'')+(!k?'Plain steel':h?B.n:'? ? ?'),44,y,13,!h?(on?'#a8a294':'#5d5962'):on?'#ffd96b':B?B.c:'#f3eee2','left');if(B&&B.leg)txt('legendary',262,y,9.5,h?'#ffb04a':'#6a5030','right')});
+    l.forEach((k,i)=>{const B=BLADES[k],y=36+i*18.4,on=u.i===i,h=!k||ME.blades.includes(k);if(on)rect(32,y-13.5,234,18,'rgba(230,193,90,.15)');txt((ME.blade===k?'✔ ':'')+(!k?'Plain steel':h?B.n:'? ? ?'),44,y,13,!h?(on?'#a8a294':'#5d5962'):on?'#ffd96b':B?B.c:'#f3eee2','left');if(B&&B.leg)txt('legendary',262,y,9.5,h?'#ffb04a':'#6a5030','right')});
     g.save();g.translate(376,86);g.rotate(-.12);g.scale(4,4);if(!has)g.globalAlpha=.12;if(!id)drawSword(q.mel);else if(has)drawBlade(id,30);else rect(-4,-3,40,6,'#8d8790');g.restore();
     txt(!id?SW[q.mel].n:has?b.n:'Not found yet',451,156,20,!id?'#f3eee2':has?b.c:'#8d8790');if(b&&b.leg)txt('LEGENDARY',451,174,10.5,'#ffb04a');
     wrap(!id?'The steel you carry in the story. No tricks.':b.d,280,14).forEach((t,i)=>txt(t,451,200+i*18,14,'#f3eee2','center',false));if(b)wrap(has?'“'+b.story+'”':b.how+'.',280,12.5).forEach((t,i)=>txt(t,451,252+i*16,12.5,has?'#c9b48a':'#9dff8a','center',false));

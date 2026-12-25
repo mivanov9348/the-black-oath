@@ -10,6 +10,26 @@ const store={
   set(k,v){try{localStorage.setItem(keyOf(k),JSON.stringify(v))}catch(e){}},
   del(k){store.wipe(who,k)},wipe(i,k){try{localStorage.removeItem(keyOf(k,i))}catch(e){}}
 };
+// ── A copy of all saves, made once by every new version before it writes anything. The last two copies are kept
+const SAVES='blackoath_',COPY='blackoath_copy';
+const copies=()=>{try{const l=JSON.parse(localStorage.getItem(COPY));return Array.isArray(l)?l.filter(q=>q&&q.k):[]}catch(e){return[]}};
+function copySaves(now){
+  try{
+    const old=copies(),k={};if(!now||old[0]&&old[0].v===now)return false;
+    for(const q of Object.keys(localStorage))if(q.startsWith(SAVES)&&q!==COPY)k[q]=localStorage[q];
+    if(!Object.keys(k).length)return false;
+    const l=[{v:now,at:Date.now(),k},...old.slice(0,1)];
+    try{localStorage.setItem(COPY,JSON.stringify(l))}catch(e){localStorage.setItem(COPY,JSON.stringify(l.slice(0,1)))} // no room for two
+    return true;
+  }catch(e){return false}
+}
+// Everything as it was before this version was started for the first time
+function bringBack(){
+  const c=copies()[0];if(!c)return false;
+  for(const q of Object.keys(localStorage))if(q.startsWith(SAVES)&&q!==COPY)localStorage.removeItem(q);
+  for(const q in c.k)if(q.startsWith(SAVES)&&q!==COPY)localStorage.setItem(q,c.k[q]);return true;
+}
+copySaves(window.gameVersion);
 who=clamp(+store.get('who')|0,0,2);
 let best=store.get('best')||0;
 muted=!!store.get('muted');
@@ -31,7 +51,7 @@ const CAMPS={main:STAGES,prince:PRINCE,black:BLACK,rebel:REBEL,last:LAST};
 const stagesOf=()=>G.camp==='run'?G.run.stages:CAMPS[G.camp||'main'];
 const slot=()=>G.replay?'replay':G.camp==='run'?'run':G.camp==='mission'?'mission':'save'; // the story and the Trials are saved separately, a mission is not saved
 const heroName=()=>G.name||'Rowan';
-const named=s=>s.replace(/Rowan/g,()=>heroName()).replace(/\{king\}/g,()=>kingOf().n);
+const named=s=>s.replace(/Rowan/g,()=>heroName()).replace(/\{king\}/g,()=>kingOf().n).replace(/\{fallen\}/g,()=>fallenOne().n);
 const freshGame=(camp,name)=>({camp,name,lv:0,score:0,kills:0,ps:[mkPlayer()],letters:[],flags:{},seen:{},stats:newStats()});
 function newGame(name='Rowan'){G=freshGame('main',name);career.games++;loadStage(0)}
 // Gear of a hero who starts a later life directly from the menu
@@ -71,7 +91,7 @@ function loadStage(i){
   Object.assign(p,mkPlayer(),keep,{lives:G.camp==='run'||L.arena?keep.lives:Math.max(keep.lives,5),hearts:keep.maxH,arm:keep.body});
   if(!L.arena)asHero(p);bfx=[];later=[];G.xp=0;
   G.start={score:G.score,kills:G.kills,gear:G.real||gearOf(p),flags:{...G.flags},hero:ME?JSON.stringify(ME):''};
-  placeMates(p);
+  placeMates(p);placeNames(p);
   if(G.camp==='run'){meta.floor=Math.max(meta.floor,L.floor);checkUnlocks();checkBlades()}
   saveGame();if(G.stats)saveStats();setState('card');
 }

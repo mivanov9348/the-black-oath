@@ -9,12 +9,13 @@ function boxHit(e,x,y,rx,ry){
 }
 function spawn(t,x,y){
   const d=EN[t],k=d.like||t,hp=d.hp*(L.hpx||1)*foeScale(),e={t,k,x,y,vx:0,vy:0,face:-1,hp,max:hp,w:d.w,h:d.h,s:d.s,on:false,ph:rnd(0,6),cd:rnd(40,90)|0,at:0,fl:0,kb:0,stun:0,pal:d.pal,crown:d.crown,shield:k==='knight',by:y,st:'idle',tm:0,age:0};
-  ens.push(e);return e;
+  if(d.calm)e.calm=1;ens.push(e);return e;
 }
 function damage(e,d,kind,dx,dy){
   if(e.gone)return true;
   if(e.pl)return duelHit(e,kind==='w'||kind==='y'?2:1,dx);
   if(e.flung===1){flingBack(e,dx);return false}
+  if(e.calm&&e.t==='lost')wakeLost(e);
   e.push=[Math.sign(dx),kind];
   if(e.boss&&bossIntro>0||e.st==='bats')return true;
   if(e.boss&&e.st==='guard'&&kind!=='fire'){ // two crossed swords or a raised shield: whoever strikes first pays for it

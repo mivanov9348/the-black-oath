@@ -23,6 +23,7 @@ function hurtPlayer(p,pit,src){
   if(pit&&L.arena){splash(p.x);if(p.taunt>0)p.taunt=0;arenaHit(p)}
   if(pit&&(clearT||(G.camp==='run'||L.arena||L.props)&&p.hearts>2)){if(!clearT){p.hearts-=2;addStat('taken')}sfx.hurt();shake=6;Object.assign(p,{x:safeX(),y:40,vx:0,vy:0,on:false,atk:null,inv:110,roll:0,stuck:0});return}
   shake=Math.max(shake,6);addStat('taken');if(L.arena){arenaHit(p);p.inv=Math.max(p.inv,1);if(p.taunt>0)tauntBroken(p)}
+  if(!pit&&named_()&&p.arm<=0&&p.hearts>2){p.hearts--;text(p.x,p.y-60,'Your name is on the stone!','#ff8a5a')}
   if(!pit&&worn(p,'glass')){if(p.arm>1)p.arm--;else if(p.hearts>1)p.hearts--}
   if(!pit&&p.arm>0){p.arm--;sfx.clang();burst(p.x,p.y-20,14,['#cdd6e0','#7f8b9b','#fff'],3);text(p.x,p.y-46,p.arm?'Armour hit':'Armour broken!','#cdd6e0')}
   else{p.hearts=pit?0:p.hearts-1;sfx.hurt();bleed(p.x,p.y-20,-p.face,16);p.hung=0}
@@ -49,7 +50,8 @@ function updPlayer(p){
   let k=input(p);if(p.tcd>0)p.tcd--;if(L.arena&&keysOf(p).hit.KeyH)startTaunt(p);if(p.taunt>0){tauntStep(p);k={atk:{}}}
   if(p.stun>0){p.stun--;k={atk:{}}}
   if(p.stuck>0){p.stuck--;k={atk:{}}} // the sword is in the ground. A roll pulls it out at once
-  const dx=(k.r?1:0)-(k.l?1:0);
+  if(p.mixed>0)p.mixed--;if(p.mix>0){p.mix--;k={...k,l:k.r,r:k.l}} // after the horo left is right
+  if(p.carved>0)p.carved--;const dx=(k.r?1:0)-(k.l?1:0);
   p.crouch=p.on&&(k.d||p.stuck>0);
   if(dx&&(!p.atk||p.atk.f<6&&p.atk.k!=='y'))p.face=dx; // a strike that has just begun still turns
   p.calm=p.atk?0:p.calm+1;if(p.bats>0){p.bats--;p.inv=Math.max(p.inv,8)}
@@ -62,10 +64,11 @@ function updPlayer(p){
   if(p.on)p.dj=1+rel(p,'feather')+worn(p,'cloud');p.coy=p.on?6:p.coy-1;if(p.flip>0)p.flip--;
   if(k.jump){if(p.roll>0)p.roll=0;if(p.atk&&p.atk.down&&p.dj)p.atk=null;
     if(p.crouch&&p.plat&&!p.plat.gr){p.drop=12;p.on=false;p.coy=0}
-    else if(p.coy>0){p.vy=-7.3;p.coy=0;addStat('jumps');sfx.jump();burst(p.x,p.y,4,['#a89'],1.2)}
+    else if(p.coy>0){p.vy=p.light?-8.5:-7.3;p.coy=0;addStat('jumps');sfx.jump();burst(p.x,p.y,4,['#a89'],1.2)}
     else if(p.dj){p.dj--;addStat('jumps');p.vy=-7.8;p.flip=22;tone(330,.16,'square',.07,660);burst(p.x,p.y,9,['#fff','#cde'],2)}
   }
   if(!k.hold&&p.vy<-3&&!p.flip&&!p.pogo)p.vy=-3;
+  if(p.light&&k.hold&&p.vy>1.5&&!(p.atk&&p.atk.down))p.vy=1.5; // the Samodiva falls slowly
   if(p.drop>0)p.drop--;
   phys(p,p.drop>0);
   p.x=clamp(p.x,cam+12,cam+W-12);
@@ -115,7 +118,7 @@ function landDive(p,a){
 function bounce(p){
   if(p.atk&&p.atk.down)p.atk=null;p.vy=-7.4;p.pogo=26;p.dj=Math.max(p.dj,1);p.flip=0;p.inv=Math.max(p.inv,14);p.on=false;tone(420,.1,'triangle',.14,760);burst(p.x,p.y+6,8,['#fff','#ffe9a8'],2.6)}
 // Sword damage including sharpening
-const bladeDmg=p=>(L.arena&&(!p.own||p.even)?ARENA_DMG[p.mel]:swOf(p).d)*(worn(p,'glass')?2:1)*(1+.03*(p.str||0))*bladeBoost(p)*(1+.15*p.sharp)*(1+.07*p.hands)*(1+.2*rel(p,'whet'))*(1+.6*rel(p,'glass'));
+const bladeDmg=p=>(L.arena&&(!p.own||p.even)?ARENA_DMG[p.mel]:swOf(p).d)*(worn(p,'glass')?2:1)*(1+.03*(p.str||0))*bladeBoost(p)*(p.carved>0?1.5:1)*(1+.15*p.sharp)*(1+.07*p.hands)*(1+.2*rel(p,'whet'))*(1+.6*rel(p,'glass'));
 const reach=p=>(p.even?36:swOf(p).r)+7*rel(p,'long');
 function updAttack(p,k){
   if(L.town||L.calm){p.atk=null;return}
@@ -139,7 +142,7 @@ function updAttack(p,k){
     if(c==='t'){if(p.ar>0)shoot(p);else{text(p.x,p.y-46,p.bow===null?'You have no bow':'Out of arrows','#ccc');tone(140,.06,'square',.08);p.cd=20}return}
     if(c==='r'&&p.rcd>0)return;
     if(c==='y'){if(p.rage<100){
-        if(p.cls!=='black'||p.hearts<2){text(p.x,p.y-46,'Land hits to fill your rage','#ccc');p.cd=20;return}
+        if(p.cls!=='black'&&p.power!=='o_harvest'||p.hearts<2){text(p.x,p.y-46,'Land hits to fill your rage','#ccc');p.cd=20;return}
         p.hearts--;bleed(p.x,p.y-20,0,14);text(p.x,p.y-46,'Paid in blood','#ff5a6a')} // the Black Knight may pay with a heart
       else p.rage=0;p.inv=Math.max(p.inv,45);sfx.roar()}
     const down=!p.on&&k.d&&c!=='r'&&c!=='y';

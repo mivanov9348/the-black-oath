@@ -30,7 +30,7 @@ function mateStep(p){
   if(captive){if(captive.on){captive.t++;if(captive.t>50)captive.x-=2.4}else if(nearCaptive()&&p.atk&&!guarded())freeCaptive()}
   const m=mate;if(!m)return;if(m.dead){m.dead--;if(!m.dead)mate=null;return}
   if(L.room)return;const M=MATES[m.k],hard=perk(p,'leader')?1.5:1;if(m.cd>0)m.cd--;if(m.inv>0)m.inv--;if(m.at>0)m.at--;
-  const quiet=clearT||bossIntro>0||L.town,l=quiet?[]:ens.filter(e=>!e.gone&&!e.hidden&&onScreen(e)&&!e.wait),e=l.filter(e=>Math.abs(e.x-m.x)<(m.k==='bow'?330:190)&&(m.k==='bow'||Math.abs(e.y-m.y)<60)).sort((a,b)=>Math.abs(a.x-m.x)-Math.abs(b.x-m.x))[0];
+  const quiet=clearT||bossIntro>0||L.town,l=quiet?[]:ens.filter(e=>!e.gone&&!e.hidden&&onScreen(e)&&!e.wait&&!e.calm),e=l.filter(e=>Math.abs(e.x-m.x)<(m.k==='bow'?330:190)&&(m.k==='bow'||Math.abs(e.y-m.y)<60)).sort((a,b)=>Math.abs(a.x-m.x)-Math.abs(b.x-m.x))[0];
   const fights=m.k==='sword'||m.k==='shield';let tx=p.x-p.face*(m.k==='bow'||m.k==='heal'?62:38),near=16;
   if(e&&fights&&Math.abs(p.x-e.x)<300){tx=m.cd>22&&m.k==='sword'?e.x-Math.sign(e.x-m.x)*70:e.x;near=20+e.w} // strikes and steps back
   else if(e&&m.k==='bow'&&Math.abs(e.x-m.x)<90)tx=m.x-Math.sign(e.x-m.x)*60;
@@ -48,10 +48,11 @@ function mateStep(p){
   for(const b of bad)if(!b.dead&&!b.wait&&b.kind!=='spike'&&Math.abs(b.x-m.x)<11+b.r&&b.y>m.y-38&&b.y<m.y+2){
     if(m.k==='shield'&&!UNBLOCKABLE.has(b.kind)){b.dead=1;sfx.clang();burst(b.x,b.y,5,['#fff','#ffd36b']);continue}
     if(m.inv<=0){if(!UNBLOCKABLE.has(b.kind))b.dead=1;hurtMate(m)}}
-  if(m.inv<=0&&ens.some(e=>!e.gone&&!e.hidden&&!e.wait&&!(e.stun>0)&&!(e.boss&&bossIntro>0)&&Math.abs(e.y-m.y)<Math.max(34,e.h)&&(Math.abs(e.x-m.x)<e.w+4||e.at>0&&e.at<=12&&(m.x-e.x)*e.face>-6&&(m.x-e.x)*e.face<38)))hurtMate(m);
+  if(m.inv<=0&&ens.some(e=>!e.gone&&!e.hidden&&!e.wait&&!e.calm&&!(e.stun>0)&&!(e.boss&&bossIntro>0)&&Math.abs(e.y-m.y)<Math.max(34,e.h)&&(Math.abs(e.x-m.x)<e.w+4||e.at>0&&e.at<=12&&(m.x-e.x)*e.face>-6&&(m.x-e.x)*e.face<38)))hurtMate(m);
 }
 function hurtMate(m){
   m.hp--;m.inv=m.k==='shield'?110:85;m.vy=-2.4;sfx.hit();bleed(m.x,m.y-20,-m.face,8);if(m.hp===1)text(m.x,m.y-52,m.n+' is badly hurt!','#ff9a8a');if(m.hp>0)return;
+  if(ME.mate&&ME.mate.back){m.dead=70;burst(m.x,m.y-20,26,['#bfe6ff','#fff'],4);sfx.bell();text(m.x,m.y-54,m.n+' needs a rest, and will be back in the next level.','#bfe6ff');return}
   m.dead=70;bleed(m.x,m.y-16,0,26);sfx.hurt();sfx.bell();text(m.x,m.y-54,m.n+' has fallen.','#ff8a8a');ME.wall.push({n:m.n,k:m.k,l:L.name});if(ME.wall.length>60)ME.wall.shift();ME.mate=null;
 }
 // ── Pictures
