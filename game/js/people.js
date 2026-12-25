@@ -39,7 +39,7 @@ function drawElena(){
 // Speakers in dialogues. pic is drawn with the origin at the feet; s: zoom, x,y: which point is centred in the frame
 const mock=mkPlayer();Object.assign(mock,{x:0,y:0,on:true,inv:0});
 // The portrait wears what the hero wears
-function dressMock(o=G.ps[0]){if(o)for(const k of['cls','mel',...SLOTS])mock[k]=o[k];if(o){mock.look=o.look;mock.blade=o.blade||''}return mock}
+function dressMock(o=G.ps[0]){if(o)for(const k of['cls','mel',...SLOTS])mock[k]=o[k];if(o){mock.look=o.look;mock.blade=o.blade||'';mock.wear=o.wear||[]}return mock}
 const duelPic=t=>()=>{const d=EN[t];if(d.fig)drawHero(Object.assign(mkPlayer(),d.fig,{x:0,y:0,on:true,inv:0}));else drawKnight({ph:0,vx:0,at:0,st:'idle',pal:d.pal,crown:d.crown,plume:d.plume},true)};
 const duelist=(t,n,c)=>({n,c,s:2,x:1,y:EN[t].fig?-32:-37,pic:duelPic(t)});
 const CEDRIC={skin:'#eac3a0',coat:'#8792a3',trim:'#9c2330',hair:'#6b3a1e'};

@@ -29,15 +29,17 @@ let A=null; // the fight that is going on
 const arenaStage=(place='old')=>({id:'arena',name:'The Arena',label:'',theme:'castle',arena:true,len:W,ground:[[-120,W+120]],plats:[[85,242,110],[265,188,110],[445,242,110]],pace:.8,bpace:.9,hpx:.8,bosses:[],...PLACES[place].stage}); // see places.js
 CAMPS.arena=[arenaStage()];
 function arenaStore(){return Object.assign({h:0,l:2,p:0,top:{}},store.get('arena'))}
-function fighter(id){const F=FIGHTERS[id];return Object.assign(mkPlayer(),F.gear,{parry:F.parry||0,relics:(F.gear.relics||[]).slice(),perks:(F.gear.perks||[]).slice(),skin:F.skin,tool:F.tool,power:F.power})}
+function fighter(id){const F=FIGHTERS[id];return Object.assign(mkPlayer(),F.gear,{parry:F.parry||0,relics:(F.gear.relics||[]).slice(),perks:(F.gear.perks||[]).slice(),wear:(F.gear.wear||[]).slice(),skin:F.skin,tool:F.tool,power:F.power})}
+// With the best weapon, except for the own hero, who brings what he has
+function armed(id){const p=fighter(id);return p.own?p:Object.assign(p,{mel:id==='black'?8:7,sharp:4,potions:3})}
 function startArena(id,lives,place){startFight([id],lives,'solo',place);A.sl=SAY[id].a}
 // mode: 'solo', 'coop' (two against the monsters, shared points) or 'duel' (one against the other)
 function startFight(ids,lives,mode,place='old'){
   const duel=mode==='duel';CAMPS.arena=[arenaStage(place)];
-  G={camp:'arena',name:FIGHTERS[ids[0]].n,lv:0,score:0,kills:0,ps:ids.map(id=>Object.assign(fighter(id),{id,lives,mel:id==='black'?8:7,sharp:4,potions:duel?1:3})),letters:[],flags:{},seen:{}};
+  G={camp:'arena',name:FIGHTERS[ids[0]].n,lv:0,score:0,kills:0,ps:ids.map(id=>Object.assign(armed(id),{id,lives},duel?{potions:1}:{})),letters:[],flags:{},seen:{}};
   A={id:ids[0],place,intro:0,n:0,mode,duel,lives,t:0,bosses:0,next:BOSS_EVERY,wait:50,heart:0,fx:[],last:''};
   loadStage(0);placePlats();
-  G.ps.forEach((p,i)=>Object.assign(p,{x:ids.length>1?(i?W-150:150):W/2,y:GY,face:i?-1:1,inv:120,hearts:p.maxH,arm:p.body+(p.plate||0),pick:'tri',bow:'tri',ar:12,chain:0,mult:1,topMult:1,bestChain:0,kills:0,landed:0,stun:0,taunt:0,tcd:0,tn:0}));
+  G.ps.forEach((p,i)=>Object.assign(p,{x:ids.length>1?(i?W-150:150):W/2,y:GY,face:i?-1:1,inv:120,hearts:p.maxH,arm:p.body+(p.plate||0),...(p.own?{pick:p.bow0,bow:p.bow0,ar:p.bow0?12:0}:{pick:'tri',bow:'tri',ar:12}),chain:0,mult:1,topMult:1,bestChain:0,kills:0,landed:0,stun:0,taunt:0,tcd:0,tn:0}));
   if(duel)for(const p of G.ps)ens.push({pl:p,t:'pl',k:'pl',x:p.x,y:p.y,vx:0,vy:0,w:7,h:36,face:1,hp:1,max:1,fl:0,kb:0,stun:0,at:0,age:0,st:''});
   setState('play');text(W/2,120,'FIGHT!','#ffd96b');sfx.roar();
 }
@@ -60,11 +62,12 @@ function updArena(p){
 }
 function arenaKeys(p){
   const {hit}=keysOf(p);
-  for(let i=0;i<SW.length;i++)if(hit['Digit'+(i+1)]||hit['Numpad'+(i+1)])wield(p,i);
-  if(hit.KeyX)wield(p,(p.mel+1)%SW.length);
+  const n=p.own?p.top+1:SW.length; // the own hero has only what he has found
+  for(let i=0;i<n;i++)if(hit['Digit'+(i+1)]||hit['Numpad'+(i+1)])wield(p,i);
+  if(hit.KeyX)wield(p,(p.mel+1)%n);
   if(p.blades&&p.blades.length&&(hit.Digit0||hit.Numpad0)){const l=['',...p.blades],b=l[(l.indexOf(p.blade)+1)%l.length];setBlade(p,b);sfx.sword();text(p.x,p.y-46,swOf(p).n,swOf(p).c)}
-  if(hit.KeyC){const k=Object.keys(BOWS);p.pick=k[(k.indexOf(p.pick)+1)%k.length];p.bow=p.pick;sfx.pick();text(p.x,p.y-46,BOWS[p.pick].n,BOWS[p.pick].c)}
-  if(!p.dead&&A.t%((FIGHTERS[p.id].arrow||38)*(A.duel?3:1))===0&&p.ar<12){p.bow=p.pick;p.ar++}
+  if(hit.KeyC&&!p.own){const k=Object.keys(BOWS);p.pick=k[(k.indexOf(p.pick)+1)%k.length];p.bow=p.pick;sfx.pick();text(p.x,p.y-46,BOWS[p.pick].n,BOWS[p.pick].c)}
+  if(!p.dead&&p.pick&&A.t%((FIGHTERS[p.id].arrow||38)*(A.duel?3:1))===0&&p.ar<12){p.bow=p.pick;p.ar++}
 }
 // ── A duel. Every hero has a target in ens, so all strikes, arrows and powers work on heroes too
 function syncDuel(){
@@ -74,9 +77,9 @@ function syncDuel(){
 }
 function duelHit(e,n,dx){
   const p=e.pl,by=actor;if(own(e)||p.dead||p.out||p.inv>0)return true;
-  if(n>1){if(p.arm>0)p.arm--;else if(p.hearts>1)p.hearts--}
+  const h0=p.hearts,a0=p.arm;for(let i=(n>1)+(!!by&&worn(by,'glass'));i>0;i--){if(p.arm>0)p.arm--;else if(p.hearts>1)p.hearts--}
   if(by){by.landed++;if(by!==p)by.chain++;by.bestChain=Math.max(by.bestChain,by.chain)}
-  const h0=p.hearts,a0=p.arm;if(hurtPlayer(p,false,by)){p.hearts=h0;p.arm=a0;return true}
+  if(hurtPlayer(p,false,by)){p.hearts=h0;p.arm=a0;return true}
   if(p.dead){if(by&&by!==p)by.kills++}else{p.inv=42;p.vx=(Math.sign(dx)||1)*4.5;p.vy=-2.6;p.rage=Math.min(100,p.rage+6)}
   return false;
 }
@@ -193,7 +196,7 @@ function arenaHud(){
   if(!A.duel)txt(boss?'':'Next boss: '+fmtTime(A.next+59),W/2,34,9.5,'#bdb6a8','center',false);
   if(p.out)txt('You are out. Your friend fights on.',W/2,60,13,'#ff9a8a');
   if(p.chain>0&&!A.duel){txt('×'+m,W-12,56,m>4?24:18,m>=10?'#ff8a3a':'#ffd96b','right');txt('Streak: '+p.chain,W-12,70,9.5,'#f3eee2','right',false);if(m<10){rect(W-62,75,50,3,'rgba(0,0,0,.6)');rect(W-62,75,50*(p.chain%5)/5,3,'#ffd96b')}}
-  if(A.t<900&&!A.intro)txt(A.t%600<300?'1-9 or X: weapon     '+(p.blades&&p.blades.length?'0: your blades     ':'')+'C: bow     Y: '+FIGHTERS[p.id].y:A.t%600<460?'Space: roll     In the air, Down + Q: dive with the sword':'H: mock the enemy. It fills your rage, if nobody hits you',402,H-7,10,'#ffe9a8');
+  if(A.t<900&&!A.intro)txt(A.t%600<300?(p.own?p.top?'X: weapon     ':'':'1-9 or X: weapon     ')+(p.blades&&p.blades.length?'0: your blades     ':'')+(p.own?'':'C: bow     ')+'Y: '+FIGHTERS[p.id].y:A.t%600<460?'Space: roll     In the air, Down + Q: dive with the sword':'H: mock the enemy. It fills your rage, if nobody hits you',402,H-7,10,'#ffe9a8');
 }
 // ── The end of a fight and the ten best
 function arenaEnd(){
@@ -210,7 +213,7 @@ function topTable(l,x,y,gap,mark){
   for(let i=0;i<10;i++){const r=l[i],yy=y+15+i*gap,c=i===mark?'#9dff8a':r?'#f3eee2':'#5d5962';txt(i+1+'.',x+20,yy,11,c,'right');
     if(r)[r.s,fmtTime(r.t),r.k,r.c,r.l].forEach((v,k)=>txt(v+'',x+[92,140,186,238,282][k],yy,11,c,'right',k===0));else txt('-',x+92,yy,11,c,'right')}
 }
-function drawFighter(id,x,y,s){g.save();g.translate(x,y);g.scale(s,s);drawHero(Object.assign(fighter(id),{x:0,y:0,on:true,inv:0,mel:id==='black'?8:7}));g.restore()}
+function drawFighter(id,x,y,s){g.save();g.translate(x,y);g.scale(s,s);drawHero(Object.assign(armed(id),{x:0,y:0,on:true,inv:0}));g.restore()}
 // colour(i): colour of the frame around a fighter, or nothing
 const COLS=8,cell=i=>{const n=N_FIGHTERS,r=i/COLS|0,k=Math.min(COLS,n-r*COLS);return[W/2+(i%COLS-(k-1)/2)*78,68+r*104]};
 const rowMove=(i,n)=>i<COLS?Math.min(i+COLS,n-1):i-COLS;

@@ -36,7 +36,7 @@ function kill(e){
   e.gone=true;const pts=L.arena?arenaKill(e):e.s;G.score+=pts;text(e.x,e.y-e.h-4,'+'+pts);
   const c=EN[e.t].cols||['#ff9a3d','#ffe08a','#c33'];dropGold(e.x,e.y-10,(EN[e.t].gold||0)*(actor&&actor.blade==='gold'?2:1)*(G.replay?1.5:1)|0);
   burst(e.x,e.y-e.h/2,e.boss?60:8,c,e.boss?7:3.5);flyAway(e);bleed(e.x,e.y-e.h/2,0,e.boss?90:26,EN[e.t].blood);sfx.die();
-  G.kills++;addStat('kills');addFoe(e.t);reapSoul(e);bladeKill(e);if(!L.arena)gainXp((e.boss?e.s/30:e.s/12)*(G.replay?1.3:1));if(e.boss&&ME&&!L.arena){ME.beat[e.t]=beat(e.t)+1;checkBlades()}
+  G.kills++;addStat('kills');addFoe(e.t);reapSoul(e);bladeKill(e);rareKill();if(!L.arena)gainXp((e.boss?e.s/30:e.s/12)*(G.replay?1.3:1));if(e.boss&&ME&&!L.arena){ME.beat[e.t]=beat(e.t)+1;checkBlades()}
   if(e.k==='ogre'){shake=8;sfx.boom();items.push({k:'heart',x:e.x,y:e.y-22})}
   if(e.boss&&L.arena)arenaBossDown(e);
   else if(e.boss){shake=26;sfx.boom();sfx.roar();clearT=1;addStat('bosses');bad.length=0;for(const o of ens)if(o!==e&&!o.gone){o.gone=true;burst(o.x,o.y-15,14,['#ccc','#888'])}}

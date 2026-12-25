@@ -42,13 +42,14 @@ const HERO_CLS={ // cape, plume, shirt, hair
 };
 const SKIN='#ecc19a';
 function drawHero(p){
+  if(p.dress)p={...p,...p.dress,dress:null}; // an equal duel: he looks as he is
   if(p.out||p.dead||(p.inv>0&&!(p.bats>0)&&!(p.roll>0||p.rest>ROLL_REST-3||p.pogo>10||p.atk&&p.atk.down)&&(tick>>2)%2&&state==='play'&&!(L.arena&&A&&A.intro>0)))return;
   if(p.pogo>24){drawHero({...p,pogo:0,y:p.y+9,flip:0,atk:{k:'q',f:HANG+3,down:true}});return} // the sword is still in the enemy
   if(p.roll>0){const q=p.roll;g.save();g.translate(p.x,p.y-9);g.rotate(p.face*(1-q/ROLL)*TAU);g.scale(.92,.92);g.translate(-p.x,-p.y+9);drawHero({...p,y:p.y-3,roll:0,rest:0,inv:0,atk:null,flip:0,crouch:true,on:true,vx:0});g.restore();return}
   if(p.taunt>0){const s=p.taunt;g.save();g.translate(p.x,p.y-Math.abs(Math.sin(s*.25))*7);g.rotate(Math.sin(s*.25)*.16);g.translate(-p.x,-p.y);drawHero({...p,taunt:0,face:(s>>4)%2?p.face:-p.face});g.restore();return} // a mocking dance
   if(p.skin){drawSkin(p);return}
   const V=HERO_CLS[p.cls]||HERO_CLS.boy,M=HERO_LOOK[V.dark?'dark':'steel'],[ba,bd]=M[p.body]||V.shirt,sleeve=p.body>1?ba:V.shirt[0];
-  const la=p.body>1?ba:'#6a5540',ld=p.body>1?bd:'#4a3a2c',look=p.look,SK=skinOf(look),hd=look&&look.bare?0:p.head,[fa,fd]=M[p.feet]||[SK,look?shade(look):'#c99a74'],ha=(M[p.hands]||[SK])[0];
+  const la=p.body>1?ba:'#6a5540',ld=p.body>1?bd:'#4a3a2c',look=p.look,SK=skinOf(look),rh=headWear(p),rb=wearIn(p,'body'),rf=wearIn(p,'feet'),rg=wearIn(p,'hands'),hd=rh||look&&look.bare?0:p.head,[fa,fd]=FEET_C[rf]||M[p.feet]||[SK,look?shade(look):'#c99a74'],ha=HAND_C[rg]||(M[p.hands]||[SK])[0];
   g.save();g.translate(p.x,p.y);g.scale(p.face,1);
   const mv=Math.abs(p.vx)>.4,bob=p.on&&mv?Math.abs(Math.sin(p.ph))*1.5:0;
   const sway=Math.sin(tick*.12)*2+Math.abs(p.vx)*2.5;
@@ -59,13 +60,14 @@ function drawHero(p){
   else if(p.atk&&p.atk.down){line(ld,5,-2,-14,-7,-13,-10,-7);line(la,5,2,-14,6,-17,3,-9);rect(-13,-8,5,4,fd);rect(1,-10,5,4,fa)}
   else if(!p.on){line(ld,5,-2,-14,-6,-8,-9,-9);line(la,5,2,-14,7,-10,5,-4);rect(-11,-11,5,4,fd);rect(3,-5,6,3.5,fa)}
   else legs(p.ph,mv,la,ld,14,-14,fa,fd);
-  g.translate(0,-bob);
+  if(rf)drawRareFeet(rf,p);g.translate(0,-bob);
   // chest
   poly(ba,-6,-28,6,-28,7,-19,5,-12,-5,-12,-7,-19);poly(bd,-6,-28,-2,-28,-3,-12,-5,-12,-7,-19);
   if(p.body===0){poly(SK,1,-28,5,-28,3,-23);rect(-6,-14.5,12,1.8,'#8a7a52');line('rgba(0,0,0,.18)',.8,1,-22,0,-15)}
   else if(p.body===1){line('#3e2612',1,2,-27,1,-15);for(let i=0;i<3;i++)rect(0,-25+i*4,3,1,'#d9b98a');rect(-6,-14,12,2.5,'#3e2612');rect(1,-14.5,3,3.5,'#c9a86a')}
   else{if(p.body===2)for(let i=0;i<4;i++)for(let j=0;j<4;j++)rect(-3+j*2.6+(i%2),-26+i*3.4,1.2,1.2,'rgba(0,0,0,.28)');
     poly(V.cape,-1,-26,4,-26,4,-16,1.5,-13,-1,-16);rect(-6,-14,12,2.5,'#5a3a1e');rect(0,-14.5,3,3.5,'#e6c15a');if(p.body===3){circ(-6,-27,3.6,ba);line(V.gold?'#e6c15a':bd,1,-6,-28,6,-28)}}
+  if(rb)drawRareBody(rb,sway);
   // head
   const [qa,qd]=M[hd]||[V.hair,V.hair];
   if(hd<3){
@@ -80,6 +82,7 @@ function drawHero(p){
   }
   if(V.dark&&hd>1){line('#b9a27a',2,-4,-38,-8,-43,-6,-47);line('#d8c394',2,3,-39,7,-44,6,-48)}
   else if(hd===3)line(V.pl,3.5,-1,-39,-6,-41,-11-sway*.4,-37+Math.sin(tick*.2));
+  if(rh)drawRareHead(rh);
   drawArm(p,sleeve,ha,p.body>1?ba:null);g.restore();
 }
 // Both hands on the hilt, the point of the sword straight down

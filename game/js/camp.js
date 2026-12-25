@@ -1,7 +1,7 @@
 'use strict';
 // ───────── Choosing a hero, making a new one, and the camp where he waits between the stories ─────────
-const mine=o=>({...o,look:ME&&ME.look,blade:ME?ME.blade:''}); // somebody dressed like o, with my face
-const heroGear=i=>{const s=store.at(i,'save'),h=heroAt(i);return h&&h.gear||s&&s.camp!=='rebel'&&s.gear||{cls:'boy',mel:0,head:0,body:0,hands:0,feet:0}};
+const mine=o=>({...o,look:ME&&ME.look,blade:ME?ME.blade:'',wear:ME?ME.wear:[]}); // somebody dressed like o, with my face
+const heroGear=i=>{const s=store.at(i,'save'),h=heroAt(i);return{...(h&&h.gear||s&&s.camp!=='rebel'&&s.gear||{cls:'boy',mel:0,head:0,body:0,hands:0,feet:0}),wear:h?cleanWear(h.wear):[]}};
 const stageName=s=>{const q=s&&(CAMPS[s.camp]||[]).find(q=>q.id===s.id);return q?q.name:''};
 function campScene(shade=.35){
   drawBG('forest',120+Math.sin(tick*.002)*30);overlay(.42);rect(0,296,W,64,'#141210');rect(0,296,W,2,'#2c2620');
@@ -66,7 +66,7 @@ const campMenu=()=>{
   l.push(['Stories',()=>{ui.pick={};setState('newgame')},'Five lives, one after the other. Your hero keeps everything.'],
     ['Play a level again',()=>{ui.levels={i:0};setState('levels')},'Every level you have reached. The enemies are as strong as you are.',!levelList().length],
     ['Hero'+(p||o?'  ('+[p?p+(p>1?' points':' point'):'',o?o+(o>1?' skills':' skill'):''].filter(q=>q).join(', ')+')':''),()=>openGrow('camp'),'Strength, vitality, agility and skills.'],
-    ['Blades  ('+ME.blades.length+' of '+Object.keys(BLADES).length+')',()=>openBlades('camp'),'Rare blades stay with you for ever.'],['Change your look',()=>openCreate(),'Hair, eyes, beard, and whether the helmet is shown.'],
+    ['Blades and rare gear  ('+(ME.blades.length+ME.rares.length)+' of '+(Object.keys(BLADES).length+Object.keys(RARES).length)+')',()=>openBlades('camp'),'What you find stays with you for ever.'],['Change your look',()=>openCreate(),'Hair, eyes, beard, and whether the helmet is shown.'],
     ['The Notice Board',()=>openBoard(),boardOpen()?'Short missions for heroes who have finished a story.':'Locked. '+BOARD_HOW.prince+'.',!boardOpen()],
     ['Trials of the Oath',()=>{ui.cls={i:0};ui.trialSure=0;setState('trialhero')},'Six floors that change every time. Your levels and blades stay outside.'],
     ['The fallen  ('+ME.wall.length+')',()=>{ui.wall={top:0};setState('wall')},'The names of those who walked beside you.'],['Main menu',toMenu,'']);
@@ -118,21 +118,36 @@ SCREENS.grow={
 };
 function regrow(){const p=G.ps[0];if(!p||!inPower()||state==='camp'||ui.grow.back==='camp')return;const v=(ME.st.vit/3|0)-(p.blade==='blood');p.maxH+=v-p.vit;p.vit=v;p.hearts=clamp(p.hearts,1,p.maxH);p.str=ME.st.str;p.agi=ME.st.agi;p.perks=ME.perks.slice();p.plate=perk(p,'iron')?1:0;p.arm=Math.min(p.arm,p.body+p.plate)}
 // ── Blades
-function openBlades(back){ui.blades={i:Math.max(0,Object.keys(BLADES).indexOf(ME.blade)+1),back};setState('blades')}
+function openBlades(back){ui.blades={i:Math.max(0,Object.keys(BLADES).indexOf(ME.blade)+1),back,tab:0,k:0,msg:''};setState('blades')}
 SCREENS.blades={
   step(){
     tick++;const u=ui.blades,l=['',...Object.keys(BLADES)],n=l.length;if(ESC()){sfx.menu();u.back==='camp'?openCamp():setState(u.back);return}
+    if(LEFT()||RIGHT()){u.tab=1-u.tab;u.msg='';sfx.menu();return}if(u.tab){rareStepMenu(u);return}
     if(UP()){u.i=(u.i+n-1)%n;sfx.menu()}if(DOWN()){u.i=(u.i+1)%n;sfx.menu()}
     if(OK()&&stateT>5){const id=l[u.i];if(id&&!ME.blades.includes(id)){sfx.clang();return}ME.blade=id;saveHero();sfx.sword();sfx.pick();if(u.back!=='camp'&&inPower())setBlade(G.ps[0],id)}
   },
   draw(){
-    const u=ui.blades,l=['',...Object.keys(BLADES)],id=l[u.i],b=BLADES[id],has=!id||ME.blades.includes(id),q=u.back==='camp'?heroGear(who):G.ps[0];u.back==='camp'?campScene(.55):(drawPlay(true),overlay(.6));panel(24,14,250,316);panel(286,14,330,316,b&&b.leg?'#ffb04a':'#e6c15a');
+    const u=ui.blades,l=['',...Object.keys(BLADES)],id=l[u.i],b=BLADES[id],has=!id||ME.blades.includes(id),q=u.back==='camp'?heroGear(who):G.ps[0];u.back==='camp'?campScene(.55):(drawPlay(true),overlay(.6));if(u.tab){rareDrawMenu(u,q);return}panel(24,14,250,316);panel(286,14,330,316,b&&b.leg?'#ffb04a':'#e6c15a');
     l.forEach((k,i)=>{const B=BLADES[k],y=38+i*19.6,on=u.i===i,h=!k||ME.blades.includes(k);if(on)rect(32,y-14,234,19,'rgba(230,193,90,.15)');txt((ME.blade===k?'✔ ':'')+(!k?'Plain steel':h?B.n:'? ? ?'),44,y,13,!h?(on?'#a8a294':'#5d5962'):on?'#ffd96b':B?B.c:'#f3eee2','left');if(B&&B.leg)txt('legendary',262,y,9.5,h?'#ffb04a':'#6a5030','right')});
     g.save();g.translate(376,86);g.rotate(-.12);g.scale(4,4);if(!has)g.globalAlpha=.12;if(!id)drawSword(q.mel);else if(has)drawBlade(id,30);else rect(-4,-3,40,6,'#8d8790');g.restore();
     txt(!id?SW[q.mel].n:has?b.n:'Not found yet',451,156,20,!id?'#f3eee2':has?b.c:'#8d8790');if(b&&b.leg)txt('LEGENDARY',451,174,10.5,'#ffb04a');
     wrap(!id?'The steel you carry in the story. No tricks.':b.d,280,14).forEach((t,i)=>txt(t,451,200+i*18,14,'#f3eee2','center',false));if(b)wrap(has?'“'+b.story+'”':b.how+'.',280,12.5).forEach((t,i)=>txt(t,451,252+i*16,12.5,has?'#c9b48a':'#9dff8a','center',false));
-    if(b&&has)txt('It strikes as hard as your best steel.',451,300,11,'#a8a294','center',false);txt('Up / Down: choose     Enter: take it     Esc: back',W/2,347,11,'#bdb6a8')}
+    if(b&&has)txt('It strikes as hard as your best steel.',451,300,11,'#a8a294','center',false);txt('Up / Down: choose     Enter: take it     Left / Right: rare gear     Esc: back',W/2,347,11,'#bdb6a8')}
 };
+// ── Rare gear, the second page of the blades
+const rareList=()=>SLOTS.flatMap(s=>Object.keys(RARES).filter(k=>RARES[k].slot===s));
+function rareStepMenu(u){
+  const l=rareList(),n=l.length;if(UP()){u.k=(u.k+n-1)%n;u.msg='';sfx.menu()}if(DOWN()){u.k=(u.k+1)%n;u.msg='';sfx.menu()}
+  if(OK()&&stateT>5){const id=l[u.k];if(!ME.rares.includes(id)){sfx.clang();return}u.msg=toggleWear(id);if(u.msg){sfx.clang();return}saveHero();sfx.pick();if(u.back!=='camp'&&inPower())G.ps[0].wear=ME.wear.slice()}
+}
+function rareDrawMenu(u,q){
+  const l=rareList(),id=l[u.k],b=RARES[id],has=ME.rares.includes(id);panel(24,14,250,316);panel(286,14,330,316,has?b.c2:'#4a4452');let y=32,slot='';
+  l.forEach((k,i)=>{const B=RARES[k],on=u.k===i,h=ME.rares.includes(k);if(B.slot!==slot){slot=B.slot;txt(SLOT_NAMES[slot],36,y,10.5,'#a8a294','left');y+=18}if(on)rect(32,y-14,234,19,'rgba(230,193,90,.15)');txt((ME.wear.includes(k)?'✔ ':'')+(h?B.n:'? ? ?'),48,y,13,!h?(on?'#a8a294':'#5d5962'):on?'#ffd96b':'#f3eee2','left');y+=19});
+  g.save();g.beginPath();g.rect(290,18,322,146);g.clip();rect(290,18,322,146,'rgba(60,46,70,.3)');const w=has?[id]:[],m={...dressMock(mine(q)),wear:w};m.look={...m.look,bare:0};g.save();g.translate(366,156);g.scale(2.7,2.7);drawHero(m);g.restore();drawFace(m.look,520,100,.95,{...q,wear:w});g.restore();
+  txt(has?b.n:'Not found yet',451,188,20,has?b.c2:'#8d8790');wrap(b.d,290,14).forEach((t,i)=>txt(t,451,212+i*18,14,'#f3eee2','center',false));
+  wrap(has?'“'+b.story+'”':b.how+'.',290,12.5).forEach((t,i)=>txt(t,451,260+i*16,12.5,has?'#c9b48a':'#9dff8a','center',false));
+  txt(u.msg||'You wear '+ME.wear.length+' of '+MAX_WEAR+'. Your usual armour stays under it.',451,310,11,u.msg?'#ffb0a0':'#a8a294','center',false);txt('Up / Down: choose     Enter: put on or take off     Left / Right: blades     Esc: back',W/2,347,11,'#bdb6a8');
+}
 // ── The wall of names
 SCREENS.wall={
   step(){tick++;const u=ui.wall;if(ESC()||OK()&&stateT>5){sfx.menu();openCamp();return}if(UP())u.top=Math.max(0,u.top-1);if(DOWN())u.top=clamp(u.top+1,0,Math.max(0,ME.wall.length-9))},

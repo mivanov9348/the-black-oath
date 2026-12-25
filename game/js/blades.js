@@ -49,7 +49,7 @@ const bladeBoost=p=>p.blade==='dawn'&&p.hearts<=2?1.6:p.blade==='hunger'?1+.03*(
 // every frame: fire, poison and whatever waits for its moment
 function bladeStep(){
   for(const q of later)if(--q.t===0)q.go();later=later.filter(q=>q.t>0);for(const p of G.ps)if(p.star>0)p.star--;
-  if(!L.arena){for(const f of bfx)f.t--;bfx=bfx.filter(f=>f.t>0)}
+  rareStep();if(!L.arena){for(const f of bfx)f.t--;bfx=bfx.filter(f=>f.t>0)}
   for(const e of ens.slice()){if(e.gone)continue;if(e.ice>0)e.ice--;const p=e.by_||G.ps[0];
     if(e.burn>0){e.burn--;if(tick%4===0)parts.push({x:e.x+rnd(-e.w,e.w),y:e.y-rnd(4,e.h),vx:0,vy:-1,g:-.02,t:18,m:18,r:rnd(1.4,3),c:tick%8?'#ff8a2a':'#ffd36b'});
       if(e.burn%32===0){for(const o of inReach(e.x,e.y-e.h/2,40,e))if(!(o.burn>0)&&!o.fired){o.burn=130;o.fired=1;o.by_=p}sear(p,e,.2)}}
@@ -57,7 +57,7 @@ function bladeStep(){
 }
 function drawStatus(e){if(!(e.ice>0)||e.hidden)return;g.globalAlpha=.62;const w=e.w+7,h=e.h+7;poly('#a8e4ff',e.x-w,e.y,e.x-w-3,e.y-h*.6,e.x-w*.5,e.y-h,e.x+w*.4,e.y-h-4,e.x+w+3,e.y-h*.5,e.x+w,e.y);g.globalAlpha=.8;line('#fff',1.4,e.x-w*.6,e.y-h*.3,e.x-w*.2,e.y-h*.8);line('#fff',1.2,e.x+w*.3,e.y-h*.2,e.x+w*.5,e.y-h*.6);g.globalAlpha=1}
 function drawBladeFx(){
-  for(const f of fxList()){const q=f.t/f.m;
+  for(const f of fxList()){const q=f.t/f.m;drawRareFx(f,q);
     if(f.k==='zap'){const n=7,l=[f.x,f.y];for(let i=1;i<n;i++)l.push(f.x+(f.x2-f.x)*i/n+Math.sin(tick*3+i*5)*8,f.y+(f.y2-f.y)*i/n+Math.cos(tick*2+i*7)*8);l.push(f.x2,f.y2);g.globalAlpha=q;line('rgba(150,120,255,.6)',6,...l);line('#f4f0ff',2,...l);g.globalAlpha=1}
     else if(f.k==='ring'){g.globalAlpha=q;g.strokeStyle='#ffe08a';g.lineWidth=5*q+1;g.beginPath();g.arc(f.x,f.y,20+(1-q)*125,0,TAU);g.stroke();g.globalAlpha=1}
     else if(f.k==='whirl'){g.globalAlpha=q*.8;for(let i=0;i<7;i++){const r=(16+i*9)*(1.25-q*.4),a=tick*.5+i;g.strokeStyle=i%2?'#e8fff4':'#8fd8bc';g.lineWidth=2.4;g.beginPath();g.ellipse(f.x+Math.sin(a)*5,f.y-4-i*13,r,r*.24,0,a,a+4.4);g.stroke()}g.globalAlpha=1}

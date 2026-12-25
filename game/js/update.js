@@ -149,7 +149,7 @@ function updProjectiles(){
     if(s.y>GY&&groundAt(s.x)){s.dead=1;burst(s.x,GY,3,['#a98','#dcb'],1.5);continue}
     if(s.k==='fire'&&tick%2===0)parts.push({x:s.x,y:s.y,vx:0,vy:-.3,g:0,t:12,m:12,r:3,c:'#ff7a2a'});
     for(const e of ens)if(!s.dead&&!s.hits.has(e)&&boxHit(e,s.x,s.y,4,4)){
-      if(s.volley&&!s.volley.hit){s.volley.hit=true;addStat('ahits')}s.hits.add(e);const blocked=damage(e,s.d,s.k,s.vx,s.vy);
+      if(s.volley&&!s.volley.hit){s.volley.hit=true;addStat('ahits')}s.hits.add(e);const blocked=damage(e,s.d,s.k,s.vx,s.vy);if(!blocked)rareArrow(s);
       burst(s.x,s.y,3,['#fff',s.k==='arrow'?'#d9c48a':'#ff9a3d'],2);
       if(blocked||s.k==='arrow'||e.boss)s.dead=1;
     }

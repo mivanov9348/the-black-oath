@@ -7,7 +7,7 @@ const prop=(k,n=0)=>wild.ps.filter(q=>q.k===k)[n];
 at(150);let e=spawn('knight',200,GY);e.stun=0;e.cd=999;let x0=p.x;tap('Space',{ArrowRight:1});for(let i=0;i<21;i++)run(1);ok(p.hearts===4&&p.x>e.x&&p.x-x0>70,'a roll goes through an enemy without harm: '+(p.x-x0|0));tap('Space');ok(!p.roll,'and needs a short rest');
 at(150);e=spawn('knight',158,GY);run(3);ok(p.hearts===3,'without it the enemy hurts');
 // downward strike
-at(150,220);e=spawn('knight',150,GY);e.hp=e.max=99;e.face=1;e.cd=999;let hops=0;for(let i=0;i<150;i++){const v=p.pogo;if(!p.on&&p.vy>0&&p.y>GY-66&&!p.atk){hit.KeyQ=1}run(1,{ArrowDown:1});e.x=p.x;if(p.pogo>v)hops++}ok(hops>=2&&e.hp<99&&p.hearts===4,'striking down bounces off a head, shield or not: '+hops);
+at(150,220);e=spawn('knight',150,GY);e.hp=e.max=99;e.face=1;e.cd=999;let hops=0,safe=0;for(let i=0;i<150;i++){const v=p.pogo;if(!p.on&&p.vy>0&&p.y>GY-66&&!p.atk){hit.KeyQ=1}run(1,{ArrowDown:1});e.x=p.x;if(p.pogo>v){hops++;safe=p.hearts}}ok(hops===1&&e.hp<99&&safe===4,'striking down bounces off a head, shield or not, once before the ground: '+hops);
 at(150,220,'fortress');ok(wild&&L.props.length>6&&L.hold,'other levels are alive too: '+L.props.length);e=spawn('skel',150,GY);for(let i=0;i<30;i++){if(p.y>GY-60&&!p.atk)hit.KeyQ=1;run(1,{ArrowDown:1})}ok(p.pogo>0||e.gone,'but the hero can do the same there');
 // thorns
 const th=prop0=>prop(prop0);at(1960);let t=prop('thorns');p.x=(t.x+t.b)/2;run(3);ok(p.hearts===3,'thorns hurt');at(1960,230);t=prop('thorns');p.x=(t.x+t.b)/2;for(let i=0;i<30;i++){if(p.y>GY-40&&!p.atk)hit.KeyQ=1;run(1,{ArrowDown:1})}ok(p.hearts===4,'but not a hero who bounces on them');

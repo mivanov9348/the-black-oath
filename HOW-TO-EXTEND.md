@@ -12,6 +12,7 @@
 | Всичко от версия 4: сънят, новите нива, общият финал, мисиите | `game/data/more.js` |
 | Trials: етажи, реликви, начални герои | `game/data/trials.js` |
 | Редки мечове, умения, видове помощници | `game/data/blades.js` |
+| Редки шлемове, ризници, ръкавици и обувки | `game/data/rares.js` |
 | Лице на героя: коси, цветове, бради | `LOOK` в `game/js/look.js` |
 | Парчета за случайните нива | `CHUNKS` в `game/js/gen.js` |
 | Какво се отключва и как | `UNLOCKS` в `game/js/meta.js` |
@@ -65,6 +66,8 @@
 **Ново ниво:** щом се сложи в списъка си, само се появява в лагера като NEW при всеки, който вече е минал историята. Силата на враговете при повторно минаване е в `foeScale` и `EXPECT`.
 
 **Нов рядък меч:** ред в `BLADES` (`game/data/blades.js`): име, цветове, форма, описание и `ok()` (кога се печели). Ефектът е в `ON_HIT` (при удар) или в `bladeSwing`, `bladeDive`, `bladeParry`, `bladeKill` (`game/js/blades.js`). Силата идва от обикновения меч на героя, затова редките са различни, а не по-силни.
+
+**Нов рядък предмет:** ред в `RARES` (`game/data/rares.js`) със `slot` и `ok()`. Ефектът е в `game/js/rares.js` с питане `worn(p,'id')`, рисунките са там в `drawRareHead`, `drawRareBody`, `drawRareFeet`, `HAND_C` и `drawRareFace`. Колко се носят наведнъж е в `MAX_WEAR`. Проверка: `tools\test-rares.js`.
 
 **Ново умение:** ред в `PERKS` и питане с `perk(p,'id')` там, където действа.
 
@@ -124,11 +127,11 @@ powershell -ExecutionPolicy Bypass -File tools\build.ps1
 След като промените са качени с commit, качи и етикет с нов номер. GitHub сам сглобява `.exe` и го публикува в Releases.
 
 ```powershell
-git tag v5.0.0
+git tag v5.1.0
 ```
 
 ```powershell
-git push origin v5.0.0
+git push origin v5.1.0
 ```
 
 Играта проверява Releases при всяко пускане и пита играча дали да се обнови (`game/update.js`).

@@ -53,11 +53,11 @@ function play(){
   if(!p.on&&p.vy<0)K.ArrowUp=1;
 }
 meta={endings:{},chron:[],un:{},floor:0,letters:0};
-let foeWas=1;const want=ARG||'break',trial=want.startsWith('run'),quest=want.startsWith('m_');
+let foeWas=1,worn_=0;const wearNext=()=>{const l=Object.keys(RARES);ME.rares=l;ME.wear=cleanWear([l[worn_%12],l[(worn_+4)%12]]);worn_+=5;log.push('   wears '+ME.wear)};const want=ARG||'break',trial=want.startsWith('run'),quest=want.startsWith('m_');
 needHero('Tester');
 // replay-main, replay-prince...: a grown hero plays every level of that story again from the camp
 const again=want.startsWith('replay')&&want.split('-')[1],todo=again?CAMPS[again].map((q,i)=>i).filter(i=>!CAMPS[again][i].as&&!CAMPS[again][i].town):[];
-if(again){ME.lv=22;ME.pts=21;ME.perks=['dive','iron','thirst','rage'];ME.blades=['ember'];ME.blade='ember';ME.gear={...gearOf(mkPlayer()),mel:7,sharp:3,hands:3,body:3,head:3,feet:3,maxH:8,potions:3,gold:300};ME.fin[again]=1;replayStage(again,todo.shift())}
+if(again){ME.lv=22;ME.pts=21;ME.perks=['dive','iron','thirst','rage'];ME.blades=['ember'];ME.blade='ember';ME.gear={...gearOf(mkPlayer()),mel:7,sharp:3,hands:3,body:3,head:3,feet:3,maxH:8,potions:3,gold:300};ME.fin[again]=1;wearNext();replayStage(again,todo.shift())}
 else if(trial){for(const k in UNLOCKS)meta.un[k]=1;newTrial(want.split('-')[1]||'boy')}else if(quest)startMission(MISSIONS.find(m=>m.stage.id===want));else if(ENDINGS[want].camp==='main')newGame('Tester');else newLife(ENDINGS[want].camp,'Tester');
 while(f<60*60*40&&performance.now()-t0<100000){
   for(const k in K)K[k]=0;
@@ -73,7 +73,7 @@ while(f<60*60*40&&performance.now()-t0<100000){
   else if(state==='choice'){if(stateT>40)press(ui.choice.k[ui.choice.i]===want?'Enter':'ArrowRight')}
   else if(state==='decide'){if(stateT>30){const i=want==='door'||want==='free'?1:want==='eternal'||want==='king'?0:ui.decide.pick??=Math.random()*2|0;press(ui.decide.i===i?'Enter':'ArrowRight')}}
   else if(state==='over'){if(stateT>40){retries++;press('Enter')}}
-  else if(state==='camp'&&again){log.push('   times stronger '+foeWas.toFixed(1));if(!todo.length)break;replayStage(again,todo.shift())}
+  else if(state==='camp'&&again){log.push('   times stronger '+foeWas.toFixed(1));if(!todo.length)break;wearNext();replayStage(again,todo.shift())}
   else if(state==='win'||state==='trialend'||state==='board')break;
   else if(f%8===0)press('Enter');
   if(ME.pts){const k=['str','vit','agi'][ME.lv%3];ME.st[ME.st[k]<MAX_POINT?k:'str']++;ME.pts--}

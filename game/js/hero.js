@@ -3,14 +3,14 @@
 // ME: the hero who is played now, or null. Kept in blackoath_h0_hero, h1 and h2. The story, the Trials and what is unlocked are kept beside it, see OWN in state.js
 const HEROES=3,MAX_LV=30,MAX_POINT=12;
 let ME=null;
-const newHero=(name,look)=>({n:name,look:cleanLook(look),lv:1,xp:0,pts:0,st:{str:0,vit:0,agi:0},perks:[],blades:[],blade:'',gear:null,beat:{},rooms:{},fin:{},been:{},cleared:{},got:{},saved:0,free:[],kinds:{},mate:null,wall:[],at:Date.now()});
+const newHero=(name,look)=>({n:name,look:cleanLook(look),lv:1,xp:0,pts:0,st:{str:0,vit:0,agi:0},perks:[],blades:[],blade:'',rares:[],wear:[],clean:0,gear:null,beat:{},rooms:{},fin:{},been:{},cleared:{},got:{},saved:0,free:[],kinds:{},mate:null,wall:[],at:Date.now()});
 const beat=t=>ME.beat[t]||0;
 const heroAt=i=>{const o=store.at(i,'hero');return o&&typeof o.n==='string'?o:null};
 function saveHero(){if(ME)store.set('hero',ME)}
 // Fills what an older hero does not have yet, so new things can be added later without losing anybody
-function readHero(){const o=heroAt(who);ME=o?Object.assign(newHero(o.n,o.look),o,{look:cleanLook(o.look),st:{str:0,vit:0,agi:0,...o.st}}):null;return ME}
+function readHero(){const o=heroAt(who);ME=o?Object.assign(newHero(o.n,o.look),o,{look:cleanLook(o.look),wear:cleanWear(o.wear,o.rares||[]),st:{str:0,vit:0,agi:0,...o.st}}):null;return ME}
 function useHero(i){
-  who=i;store.set('who',i);readHero();readMeta();ui.menuHero=null;ui.main={};if(ME){checkUnlocks();news=[];store.set('name',ME.n)}
+  who=i;store.set('who',i);readHero();readMeta();ui.menuHero=null;ui.main={};if(ME){checkUnlocks();news=[];checkBlades();store.set('name',ME.n)}
 }
 const forget=i=>{for(const k of OWN)store.wipe(i,k);const s=store.get('arena');if(s&&s.top){delete s.top['hero'+i];store.set('arena',s)}};
 function makeHero(i,name,look){forget(i);who=i;store.set('who',i);ME=newHero(name,look);saveHero();useHero(i)}
@@ -23,7 +23,7 @@ const inPower=()=>isMe()&&G.camp!=='run'; // in the Trials everybody starts from
 const perk=(p,id)=>!!p.perks&&p.perks.includes(id);
 function asHero(p){
   const me=isMe(),full=inPower();p.look=me?ME.look:null;p.perks=full?ME.perks.slice():[];p.str=full?ME.st.str:0;p.agi=full?ME.st.agi:0;
-  p.plate=perk(p,'iron')?1:0;p.breath=0;p.hung=0;p.bn=0;p.blade='';p.vit=full?ME.st.vit/3|0:0;p.maxH+=p.vit;if(full)setBlade(p,ME.blade);p.hearts=p.maxH;p.arm=p.body+p.plate;
+  p.plate=perk(p,'iron')?1:0;p.breath=0;p.hung=0;p.bn=0;p.blade='';p.wear=full?ME.wear.slice():[];p.helm=0;p.wolf=0;p.ring=0;p.vit=full?ME.st.vit/3|0:0;p.maxH+=p.vit;if(full)setBlade(p,ME.blade);p.hearts=p.maxH;p.arm=p.body+p.plate;
 }
 function setBlade(p,id){
   const d=(id==='blood')-(p.blade==='blood');p.blade=BLADES[id]?id:'';p.vit=(p.vit||0)-d;p.maxH-=d;p.hearts=clamp(p.hearts,1,p.maxH);p.bn=0;p.hung=0;p.atk=null;
@@ -71,11 +71,15 @@ function levelList(){
   const r=[];for(const c of['main','prince','black','rebel','last'])CAMPS[c].forEach((s,i)=>{
     if(!s.as&&(ME.fin[c]||(s.town?ME.been:ME.cleared)[s.id]||CAMPS[c].some((q,k)=>k>i&&ME.cleared[q.id])))r.push({camp:c,i,s,fresh:!s.town&&!ME.cleared[s.id]})});return r;
 }
-// ── New blades
+// ── New blades and new rare gear
 function checkBlades(){
   if(!ME)return;for(const id in BLADES)if(!ME.blades.includes(id)&&BLADES[id].ok()){
     const b=BLADES[id];ME.blades.push(id);news.push((b.leg?'Legendary blade: ':'Rare blade: ')+b.n);const p=G.ps[0];
     if(p&&state==='play'){text(p.x,p.y-78,(b.leg?'LEGENDARY BLADE: ':'RARE BLADE: ')+b.n,b.c);burst(p.x,p.y-24,40,[b.c,'#fff',b.c2],5);sfx.bell()}
     if(!ME.blade){ME.blade=id;if(p&&inPower()&&!L.town)setBlade(p,id)}}
+  for(const id in RARES)if(!ME.rares.includes(id)&&RARES[id].ok()){
+    const b=RARES[id],p=G.ps[0];ME.rares.push(id);news.push('Rare gear: '+b.n);
+    if(p&&state==='play'){text(p.x,p.y-94,'RARE GEAR: '+b.n,b.c2);burst(p.x,p.y-24,40,[b.c,'#fff',b.c2],5);sfx.bell()}
+    if(!b.keep&&ME.wear.length<MAX_WEAR&&!ME.wear.some(k=>RARES[k].slot===b.slot)){ME.wear.push(id);if(p&&inPower())p.wear=ME.wear.slice()}}
 }
 readHero();
