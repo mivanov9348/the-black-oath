@@ -3,7 +3,7 @@
 // Relics change the hero until the end of the run. lock: must be unlocked first (js/meta.js), many: can be found more than once
 // Most effects are asked for with rel(p,'id') in js/player.js, js/enemies.js and js/update.js. take(p): happens once.
 const RELICS={
-  wolf:{n:'Wolf Heart',d:'One more heart, and all hearts are filled.',c:'#e8374a',many:true,take(p){p.maxH=Math.min(MAX_HEARTS,p.maxH+1);p.hearts=p.maxH}},
+  wolf:{n:'Wolf Heart',d:'One more heart, and all hearts are filled.',c:'#e8374a',many:true,take(p){p.maxH=Math.min(MAX_HEARTS+(p.vit||0),p.maxH+1);p.hearts=p.maxH}},
   whet:{n:'Whetstone',d:'Your strikes deal 20% more damage.',c:'#c3ccd6',many:true},
   swift:{n:'Hare’s Foot',d:'You run faster.',c:'#d9c48a'},
   long:{n:'Long Grip',d:'Every strike reaches further.',c:'#a8792c'},
@@ -57,7 +57,7 @@ function endTrial(won){
   if(won)career.trialWins++;const p=G.ps[0];
   meta.chron.push({n:G.name,page:won?'walked through the Trials and woke up':'fell on floor '+L.floor+' of the Trials',t:G.stats.total.t,k:G.kills,d:new Date().toISOString().slice(0,10),trial:1});
   if(meta.chron.length>60)meta.chron.shift();
-  checkUnlocks();store.del('run');saveStats();
+  checkUnlocks();checkBlades();store.del('run');saveStats();
   ui.trial={won,floor:L.floor,relics:p.relics.slice(),t:G.stats.total.t,news:news.splice(0)};setState('trialend');
 }
 const winRun=()=>endTrial(true),loseRun=()=>endTrial(false);

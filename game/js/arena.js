@@ -29,7 +29,7 @@ let A=null; // the fight that is going on
 const arenaStage=(place='old')=>({id:'arena',name:'The Arena',label:'',theme:'castle',arena:true,len:W,ground:[[-120,W+120]],plats:[[85,242,110],[265,188,110],[445,242,110]],pace:.8,bpace:.9,hpx:.8,bosses:[],...PLACES[place].stage}); // see places.js
 CAMPS.arena=[arenaStage()];
 function arenaStore(){return Object.assign({h:0,l:2,p:0,top:{}},store.get('arena'))}
-function fighter(id){const F=FIGHTERS[id];return Object.assign(mkPlayer(),F.gear,{parry:F.parry||0,relics:(F.gear.relics||[]).slice(),skin:F.skin,tool:F.tool,power:F.power})}
+function fighter(id){const F=FIGHTERS[id];return Object.assign(mkPlayer(),F.gear,{parry:F.parry||0,relics:(F.gear.relics||[]).slice(),perks:(F.gear.perks||[]).slice(),skin:F.skin,tool:F.tool,power:F.power})}
 function startArena(id,lives,place){startFight([id],lives,'solo',place);A.sl=SAY[id].a}
 // mode: 'solo', 'coop' (two against the monsters, shared points) or 'duel' (one against the other)
 function startFight(ids,lives,mode,place='old'){
@@ -37,7 +37,7 @@ function startFight(ids,lives,mode,place='old'){
   G={camp:'arena',name:FIGHTERS[ids[0]].n,lv:0,score:0,kills:0,ps:ids.map(id=>Object.assign(fighter(id),{id,lives,mel:id==='black'?8:7,sharp:4,potions:duel?1:3})),letters:[],flags:{},seen:{}};
   A={id:ids[0],place,intro:0,n:0,mode,duel,lives,t:0,bosses:0,next:BOSS_EVERY,wait:50,heart:0,fx:[],last:''};
   loadStage(0);placePlats();
-  G.ps.forEach((p,i)=>Object.assign(p,{x:ids.length>1?(i?W-150:150):W/2,y:GY,face:i?-1:1,inv:120,hearts:p.maxH,arm:p.body,pick:'tri',bow:'tri',ar:12,chain:0,mult:1,topMult:1,bestChain:0,kills:0,landed:0,stun:0,taunt:0,tcd:0,tn:0}));
+  G.ps.forEach((p,i)=>Object.assign(p,{x:ids.length>1?(i?W-150:150):W/2,y:GY,face:i?-1:1,inv:120,hearts:p.maxH,arm:p.body+(p.plate||0),pick:'tri',bow:'tri',ar:12,chain:0,mult:1,topMult:1,bestChain:0,kills:0,landed:0,stun:0,taunt:0,tcd:0,tn:0}));
   if(duel)for(const p of G.ps)ens.push({pl:p,t:'pl',k:'pl',x:p.x,y:p.y,vx:0,vy:0,w:7,h:36,face:1,hp:1,max:1,fl:0,kb:0,stun:0,at:0,age:0,st:''});
   setState('play');text(W/2,120,'FIGHT!','#ffd96b');sfx.roar();
 }
@@ -62,6 +62,7 @@ function arenaKeys(p){
   const {hit}=keysOf(p);
   for(let i=0;i<SW.length;i++)if(hit['Digit'+(i+1)]||hit['Numpad'+(i+1)])wield(p,i);
   if(hit.KeyX)wield(p,(p.mel+1)%SW.length);
+  if(p.blades&&p.blades.length&&(hit.Digit0||hit.Numpad0)){const l=['',...p.blades],b=l[(l.indexOf(p.blade)+1)%l.length];setBlade(p,b);sfx.sword();text(p.x,p.y-46,swOf(p).n,swOf(p).c)}
   if(hit.KeyC){const k=Object.keys(BOWS);p.pick=k[(k.indexOf(p.pick)+1)%k.length];p.bow=p.pick;sfx.pick();text(p.x,p.y-46,BOWS[p.pick].n,BOWS[p.pick].c)}
   if(!p.dead&&A.t%((FIGHTERS[p.id].arrow||38)*(A.duel?3:1))===0&&p.ar<12){p.bow=p.pick;p.ar++}
 }
@@ -192,18 +193,18 @@ function arenaHud(){
   if(!A.duel)txt(boss?'':'Next boss: '+fmtTime(A.next+59),W/2,34,9.5,'#bdb6a8','center',false);
   if(p.out)txt('You are out. Your friend fights on.',W/2,60,13,'#ff9a8a');
   if(p.chain>0&&!A.duel){txt('×'+m,W-12,56,m>4?24:18,m>=10?'#ff8a3a':'#ffd96b','right');txt('Streak: '+p.chain,W-12,70,9.5,'#f3eee2','right',false);if(m<10){rect(W-62,75,50,3,'rgba(0,0,0,.6)');rect(W-62,75,50*(p.chain%5)/5,3,'#ffd96b')}}
-  if(A.t<900&&!A.intro)txt(A.t%600<300?'1-9 or X: weapon     C: bow     Y: '+FIGHTERS[p.id].y:A.t%600<460?'Space: roll     In the air, Down + Q: dive with the sword':'H: mock the enemy. It fills your rage, if nobody hits you',402,H-7,10,'#ffe9a8');
+  if(A.t<900&&!A.intro)txt(A.t%600<300?'1-9 or X: weapon     '+(p.blades&&p.blades.length?'0: your blades     ':'')+'C: bow     Y: '+FIGHTERS[p.id].y:A.t%600<460?'Space: roll     In the air, Down + Q: dive with the sword':'H: mock the enemy. It fills your rage, if nobody hits you',402,H-7,10,'#ffe9a8');
 }
 // ── The end of a fight and the ten best
 function arenaEnd(){
   if(NET.role){lanEnd();return}
   const p=G.ps[0];
-  const r={s:G.score,t:A.t,k:G.kills,c:p.bestChain,b:A.bosses,l:A.lives===Infinity?0:A.lives,d:new Date().toISOString().slice(0,10)},s=arenaStore();let place=-1;
-  const old=s.top[A.id]||[],record=A.lives!==Infinity&&r.s>0&&(!old.length||r.s>old[0].s);
-  if(A.lives!==Infinity&&r.s>0){const l=[...old,r].sort((a,b)=>b.s-a.s).slice(0,10);place=l.indexOf(r);s.top[A.id]=l;store.set('arena',s)}
-  ui.arenaEnd={r,id:A.id,lives:A.lives,place,record,top:s.top[A.id]||[]};ui.aend={};bossIntro=0;boss=null;setState('arenaend');
+  const r={s:G.score,t:A.t,k:G.kills,c:p.bestChain,b:A.bosses,l:A.lives===Infinity?0:A.lives,d:new Date().toISOString().slice(0,10)},s=arenaStore(),id=recordId(A.id);let place=-1;
+  const old=s.top[id]||[],record=A.lives!==Infinity&&r.s>0&&(!old.length||r.s>old[0].s);
+  if(A.lives!==Infinity&&r.s>0){const l=[...old,r].sort((a,b)=>b.s-a.s).slice(0,10);place=l.indexOf(r);s.top[id]=l;store.set('arena',s)}
+  ui.arenaEnd={r,id:A.id,lives:A.lives,place,record,top:s.top[id]||[]};ui.aend={};bossIntro=0;boss=null;setState('arenaend');
 }
-function openArena(){const s=arenaStore();ui.arena={i:clamp(s.h,0,Object.keys(FIGHTERS).length-1),l:clamp(s.l,0,LIVES_CHOICE.length-1),p:clamp(s.p,0,SURPRISE),step:0,s};setState('arena')}
+function openArena(){enlistMe();const s=arenaStore();ui.arena={i:clamp(s.h,0,HERO_AT-(ME?0:1)),l:clamp(s.l,0,LIVES_CHOICE.length-1),p:clamp(s.p,0,SURPRISE),step:0,s};setState('arena')}
 function topTable(l,x,y,gap,mark){
   ['Score','Time','Kills','Streak','Lives'].forEach((q,i)=>txt(q,x+[92,140,186,238,282][i],y,9.5,'#8d8790','right'));
   for(let i=0;i<10;i++){const r=l[i],yy=y+15+i*gap,c=i===mark?'#9dff8a':r?'#f3eee2':'#5d5962';txt(i+1+'.',x+20,yy,11,c,'right');
@@ -211,19 +212,19 @@ function topTable(l,x,y,gap,mark){
 }
 function drawFighter(id,x,y,s){g.save();g.translate(x,y);g.scale(s,s);drawHero(Object.assign(fighter(id),{x:0,y:0,on:true,inv:0,mel:id==='black'?8:7}));g.restore()}
 // colour(i): colour of the frame around a fighter, or nothing
-const COLS=8,cell=i=>{const n=Object.keys(FIGHTERS).length,r=i/COLS|0,k=Math.min(COLS,n-r*COLS);return[W/2+(i%COLS-(k-1)/2)*78,68+r*104]};
+const COLS=8,cell=i=>{const n=N_FIGHTERS,r=i/COLS|0,k=Math.min(COLS,n-r*COLS);return[W/2+(i%COLS-(k-1)/2)*78,68+r*104]};
 const rowMove=(i,n)=>i<COLS?Math.min(i+COLS,n-1):i-COLS;
-function fighterGrid(colour){Object.keys(FIGHTERS).forEach((k,i)=>{const [x,y]=cell(i),c=colour(i);panel(x-38,y,76,98,c||'#4a4452');g.save();g.beginPath();g.rect(x-34,y+4,68,74);g.clip();drawFighter(k,x-6,y+76,1.35);g.restore();txt(FIGHTERS[k].s||FIGHTERS[k].n,x,y+90,10.5,c||'#bdb6a8')})}
+function fighterGrid(colour){[...Object.keys(FIGHTERS),'h0'].forEach((k,i)=>{const [x,y]=cell(i),c=colour(i);panel(x-38,y,76,98,c||(k==='h0'?'#3f7a4a':'#4a4452'));if(!canPick(i)){txt('?',x,y+58,40,'#5d5962');txt('Your hero',x,y+90,10.5,'#6d6872');return}g.save();g.beginPath();g.rect(x-34,y+4,68,74);g.clip();drawFighter(k,x-6,y+76,1.35);g.restore();txt(FIGHTERS[k].s||FIGHTERS[k].n,x,y+90,10.5,c||'#bdb6a8')})}
 SCREENS.arena={
   step(){
-    tick++;const u=ui.arena,ids=Object.keys(FIGHTERS),n=ids.length;
+    tick++;const u=ui.arena,n=N_FIGHTERS;
     if(u.step===0){
       if(ESC()){sfx.menu();openArenaMode();return}const o=u.i;
       if(LEFT())u.i=(u.i+n-1)%n;if(RIGHT())u.i=(u.i+1)%n;if(UP()||DOWN())u.i=rowMove(u.i,n);if(u.i!==o)sfx.menu();
-      if(OK()&&stateT>5){sfx.pick();u.step=1}
+      if(OK()&&stateT>5){if(!canPick(u.i)){sfx.clang();return}sfx.pick();u.step=1}
     }else if(u.step===2){
       if(ESC()){sfx.menu();u.step=1;return}u.p=placeKeys(u.p);
-      if(OK()){const s=arenaStore();s.h=u.i;s.l=u.l;s.p=u.p;store.set('arena',s);startArena(ids[u.i],LIVES_CHOICE[u.l],placeOf(u.p))}
+      if(OK()){const s=arenaStore();s.h=u.i;s.l=u.l;s.p=u.p;store.set('arena',s);startArena(fighterId(u.i),LIVES_CHOICE[u.l],placeOf(u.p))}
     }else{
       if(ESC()){sfx.menu();u.step=0;return}
       if(LEFT()){u.l=Math.max(0,u.l-1);sfx.menu()}if(RIGHT()){u.l=Math.min(LIVES_CHOICE.length-1,u.l+1);sfx.menu()}
@@ -231,17 +232,17 @@ SCREENS.arena={
     }
   },
   draw(){
-    const u=ui.arena,ids=Object.keys(FIGHTERS),id=ids[u.i],F=FIGHTERS[id];menuBack(.66);
+    const u=ui.arena,id=fighterId(u.i),F=FIGHTERS[id];menuBack(.66);
     if(u.step===0){
       txt('THE ARENA',W/2,40,28,'#f0d48a');txt('Choose your fighter',W/2,58,11.5,'#d8d2c4','center',false);
       fighterGrid(i=>i===u.i?'#ffd96b':'');
-      const b=(u.s.top[id]||[])[0];txt(F.n+'. '+F.d,W/2,296,12,'#f3eee2');txt('Y: '+F.y+'.'+(b?'     Best score: '+b.s:''),W/2,314,11.5,'#ffb04a','center',false);txt('Arrows: choose     Enter: next     Esc: back',W/2,340,11,'#bdb6a8');
+      const b=(u.s.top[recordId(id)]||[])[0];if(!canPick(u.i))txt('Your own hero fights here. Make one first: main menu, Play.',W/2,304,12.5,'#9dff8a');else txt(F.n+'. '+F.d,W/2,296,12,'#f3eee2');if(canPick(u.i))txt('Y: '+F.y+'.'+(b?'     Best score: '+b.s:''),W/2,314,11.5,'#ffb04a','center',false);txt('Arrows: choose     Enter: next     Esc: back',W/2,340,11,'#bdb6a8');
     }else if(u.step===2){txt('WHERE?',W/2,40,26,'#f0d48a');placeGrid(u.p);txt('Arrows: choose     Enter: fight     Esc: back',W/2,345,11,'#bdb6a8');
     }else{
       txt('HOW MANY LIVES?',W/2,46,26,'#f0d48a');
       LIVES_CHOICE.forEach((l,i)=>{const x=W/2+(i-2)*84,on=u.l===i;panel(x-34,60,68,48,on?'#ffd96b':'#4a4452');txt(livesName(l),x,93,l===Infinity?28:22,on?'#ffd96b':'#bdb6a8')});
       txt(LIVES_CHOICE[u.l]===Infinity?'Fight as long as you like. The score is not kept.':'When the last one is gone, the fight is over.',W/2,126,11.5,'#d9cfae','center',false);
-      drawFighter(id,134,290,2.6);txt(F.n,140,308,13,'#ffd96b');panel(258,136,340,182,'#4a4452');txt('The ten best',428,153,12,'#f0d48a');topTable(u.s.top[id]||[],278,166,14.2,-1);
+      drawFighter(id,134,290,2.6);txt(F.n,140,308,13,'#ffd96b');panel(258,136,340,182,'#4a4452');txt('The ten best',428,153,12,'#f0d48a');topTable(u.s.top[recordId(id)]||[],278,166,14.2,-1);
       txt('Left / Right: choose     Enter: next     Esc: back',W/2,342,11,'#bdb6a8');
     }
   }

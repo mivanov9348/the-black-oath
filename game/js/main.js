@@ -2,7 +2,7 @@
 // ───────────────────────── Main loop ─────────────────────────
 function step(){
   stateT++;frozen=false;
-  if(hit.KeyM&&state!=='name')toggleSound();
+  if(hit.KeyM&&state!=='create')toggleSound();
   SCREENS[state].step();
   typed='';
   if(!frozen)for(const k in hit)delete hit[k]; // keep key presses during hit-stop

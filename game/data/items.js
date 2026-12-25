@@ -47,7 +47,7 @@ const WARES={
   tri:{n:'Triple Bow',desc:'Three arrows with every shot. 8 shots.',price:55,no:()=>'',buy(p){giveBow(p,'tri',8)}},
   fbow:{n:'Fire Bow',desc:'Burning arrows that pierce enemies and shields. 8 shots.',price:80,no:()=>'',buy(p){giveBow(p,'fbow',8)}},
   potion:{n:'Healing potion',desc:'Press U to drink it and restore 3 hearts.',price:30,no:p=>p.potions>=5?'You can carry 5 at most':'',buy(p){p.potions++}},
-  heart:{n:'Heart charm',desc:'One more heart, forever.',price:p=>Math.max(60,60+(p.maxH-HP)*35),no:p=>p.maxH>=MAX_HEARTS?'You have the maximum':'',buy(p){p.maxH++;p.hearts=p.maxH}},
+  heart:{n:'Heart charm',desc:'One more heart, forever.',price:p=>Math.max(60,60+(p.maxH-(p.vit||0)-HP)*35),no:p=>p.maxH>=MAX_HEARTS+(p.vit||0)?'You have the maximum':'',buy(p){p.maxH++;p.hearts=p.maxH}},
   life:{n:'Candle of return',desc:'One extra life.',price:90,no:p=>p.lives>=9?'You can carry 9 at most':'',buy(p){p.lives++}},
   sharpen:{n:'Sharpen your blade',desc:'All sword strikes deal 15% more damage, forever.',price:p=>50+p.sharp*50,no:p=>p.sharp>=4?'It cannot get any sharper':'',buy(p){p.sharp++}},
   iron:{n:'Iron Sword',desc:'Better than rust.',price:60,no:p=>p.mel>=2?'You have something better':'',buy(p){p.mel=2}},

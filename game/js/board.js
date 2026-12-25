@@ -22,19 +22,19 @@ const BOARD_TABS=[['prince','The Prince'],['black','The Black King'],['rebel','T
 function openBoard(){ui.board=ui.board||{h:Math.max(0,BOARD_TABS.findIndex(q=>heroOpen(q[0]))),i:0};setState('board')}
 const missionsOf=h=>MISSIONS.filter(m=>m.hero===h);
 function startMission(m){
-  CAMPS.mission=[m.stage];const name=m.hero==='rebel'?'Robin':store.get('name')||'Rowan';
-  G=freshGame('mission',name);Object.assign(G.ps[0],MISSION_GEAR[m.hero],{relics:[]});loadStage(0);
+  CAMPS.mission=[m.stage];const name=m.hero==='rebel'?'Robin':ME?ME.n:'Rowan';
+  G=freshGame('mission',name);G.robin=m.hero==='rebel';Object.assign(G.ps[0],MISSION_GEAR[m.hero],{relics:[]});loadStage(0);
 }
 function finishMission(){
-  const m=MISSIONS.find(q=>q.stage.id===L.id),end='end_'+m.hero,l=meta.missions=meta.missions||{};l[L.id]=1;
+  const m=MISSIONS.find(q=>q.stage.id===L.id),end='end_'+m.hero,l=meta.missions=meta.missions||{};gainXp(l[L.id]?120:300);l[L.id]=1;
   if(!l[end]&&missionsOf(m.hero).every(q=>l[q.stage.id])){
     l[end]=1;meta.chron.push({n:heroName(),page:'answered every call on the notice board',t:missionsOf(m.hero).reduce((n,q)=>n+((career.levels[q.stage.id]||{}).best||0),0),k:G.kills,d:new Date().toISOString().slice(0,10)});
-    saveStats();dressMock();startTalk(TALK[end+'_m'],openBoard,()=>scene('dawn'));return}
+    checkBlades();saveStats();dressMock();startTalk(TALK[end+'_m'],openBoard,()=>scene('dawn'));return}
   saveStats();openBoard();
 }
 SCREENS.board={
   step(){
-    tick++;const u=ui.board,h=BOARD_TABS[u.h][0],l=missionsOf(h);if(ESC()){sfx.menu();ui.pick={i:LIVES().findIndex(q=>q[0]==='The Notice Board')};setState('newgame');return}
+    tick++;const u=ui.board,h=BOARD_TABS[u.h][0],l=missionsOf(h);if(ESC()){sfx.menu();openCamp();return}
     if(LEFT()||RIGHT()){u.h=(u.h+(LEFT()?2:1))%3;u.i=0;sfx.menu()}
     if(UP()){u.i=(u.i+l.length-1)%l.length;sfx.menu()}if(DOWN()){u.i=(u.i+1)%l.length;sfx.menu()}
     if(OK()&&stateT>8){if(!heroOpen(h)){sfx.clang();return}sfx.pick();startMission(l[u.i])}
@@ -46,7 +46,7 @@ SCREENS.board={
     BOARD_TABS.forEach(([k,n],i)=>{const x=W/2+(i-1)*160,on=u.h===i;txt(n+(missionsOf(k).every(m=>missionDone(m.stage.id))?' ✔':''),x,78,14,on?'#ffd96b':heroOpen(k)?'#d9cfae':'#8d7a60');if(on)rect(x-56,84,112,2,'#ffd96b')});
     l.forEach((m,i)=>{const on=u.i===i,y=96+i*33,t=(i%2?1:-1)*.006;g.save();g.translate(W/2,y+14);g.rotate(t);rect(-206,-13,412,28,'rgba(0,0,0,.3)');rect(-208,-15,412,28,open?(on?'#fff3cf':'#e6d8b2'):'#a8977a');circ(0,-12,2.6,'#b3202c');
       g.font='bold 14px Georgia,serif';g.textAlign='left';g.fillStyle=open?'#3a2c1c':'#6b5c46';g.fillText((on?'▸ ':'')+(open?m.stage.name:'?'),-194,5);if(missionDone(m.stage.id)){g.textAlign='right';g.fillStyle='#3f7a3a';g.fillText('✔ done',192,5)}g.restore()});
-    const d=drawHero;g.save();g.translate(W-34,300);g.scale(-1.5,1.5);d(dressMock({...mkPlayer(),...MISSION_GEAR[h]}));g.restore();
+    const d=drawHero;g.save();g.translate(W-34,300);g.scale(-1.5,1.5);d(dressMock(h==='rebel'?{...mkPlayer(),...MISSION_GEAR[h]}:mine({...mkPlayer(),...MISSION_GEAR[h]})));g.restore();
     wrap(open?l[u.i].d:'Locked. '+BOARD_HOW[h]+'.',440,12.5).forEach((q,i)=>txt(q,W/2,280+i*16,12.5,open?'#fff':'#ffb0a0'));
     txt('Left / Right: hero     Up / Down: mission     Enter: go     Esc: back',W/2,342,11,'#ffd96b');
   }

@@ -132,7 +132,7 @@ function keepDuel(n,mine,his,won){
   const l=duels(),r=l.find(q=>q.n===n)||{n,w:0,l:0,vs:[]};won?r.w++:r.l++;let v=r.vs.find(q=>q[0]===mine&&q[1]===his);if(!v)r.vs.push(v=[mine,his,0,0]);v[won?2:3]++;
   store.set('duels',[r,...l.filter(q=>q!==r)].slice(0,40)); // whoever played last comes first
 }
-const shortName=id=>FIGHTERS[id]?FIGHTERS[id].s||FIGHTERS[id].n:'?';
+const shortName=id=>id==='own'?'Own hero':FIGHTERS[id]?FIGHTERS[id].s||FIGHTERS[id].n:'?';
 function openRivals(){ui.riv={i:0,l:duels()};setState('rivals')}
 SCREENS.rivals={
   step(){tick++;const u=ui.riv,n=u.l.length;if(ESC()||OK()&&stateT>5){sfx.menu();openArenaMode();return}if(n){const o=u.i;if(UP())u.i=(u.i+n-1)%n;if(DOWN())u.i=(u.i+1)%n;if(o!==u.i)sfx.menu()}},

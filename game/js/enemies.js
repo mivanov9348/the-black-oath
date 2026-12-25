@@ -8,7 +8,7 @@ function boxHit(e,x,y,rx,ry){
   return false;
 }
 function spawn(t,x,y){
-  const d=EN[t],k=d.like||t,hp=d.hp*(L.hpx||1),e={t,k,x,y,vx:0,vy:0,face:-1,hp,max:hp,w:d.w,h:d.h,s:d.s,on:false,ph:rnd(0,6),cd:rnd(40,90)|0,at:0,fl:0,kb:0,stun:0,pal:d.pal,crown:d.crown,shield:k==='knight',by:y,st:'idle',tm:0,age:0};
+  const d=EN[t],k=d.like||t,hp=d.hp*(L.hpx||1)*foeScale(),e={t,k,x,y,vx:0,vy:0,face:-1,hp,max:hp,w:d.w,h:d.h,s:d.s,on:false,ph:rnd(0,6),cd:rnd(40,90)|0,at:0,fl:0,kb:0,stun:0,pal:d.pal,crown:d.crown,shield:k==='knight',by:y,st:'idle',tm:0,age:0};
   ens.push(e);return e;
 }
 function damage(e,d,kind,dx,dy){
@@ -34,16 +34,17 @@ function damage(e,d,kind,dx,dy){
 }
 function kill(e){
   e.gone=true;const pts=L.arena?arenaKill(e):e.s;G.score+=pts;text(e.x,e.y-e.h-4,'+'+pts);
-  const c=EN[e.t].cols||['#ff9a3d','#ffe08a','#c33'];dropGold(e.x,e.y-10,EN[e.t].gold||0);
+  const c=EN[e.t].cols||['#ff9a3d','#ffe08a','#c33'];dropGold(e.x,e.y-10,(EN[e.t].gold||0)*(actor&&actor.blade==='gold'?2:1)*(G.replay?1.5:1)|0);
   burst(e.x,e.y-e.h/2,e.boss?60:8,c,e.boss?7:3.5);flyAway(e);bleed(e.x,e.y-e.h/2,0,e.boss?90:26,EN[e.t].blood);sfx.die();
-  G.kills++;addStat('kills');addFoe(e.t);reapSoul(e);
+  G.kills++;addStat('kills');addFoe(e.t);reapSoul(e);bladeKill(e);if(!L.arena)gainXp((e.boss?e.s/30:e.s/12)*(G.replay?1.3:1));if(e.boss&&ME&&!L.arena){ME.beat[e.t]=beat(e.t)+1;checkBlades()}
   if(e.k==='ogre'){shake=8;sfx.boom();items.push({k:'heart',x:e.x,y:e.y-22})}
   if(e.boss&&L.arena)arenaBossDown(e);
   else if(e.boss){shake=26;sfx.boom();sfx.roar();clearT=1;addStat('bosses');bad.length=0;for(const o of ens)if(o!==e&&!o.gone){o.gone=true;burst(o.x,o.y-15,14,['#ccc','#888'])}}
 }
 // The Black Knight and the Vampire Tooth drink from the fallen
 function reapSoul(e){
-  const p=actor||G.ps[0],n=(p.cls==='black')+rel(p,'leech');if(!n||p.dead)return;
+  const p=actor||G.ps[0];if(perk(p,'thirst')&&!p.dead&&(p.thirst=(p.thirst||0)+1)>=12){p.thirst=0;if(p.hearts<p.maxH){p.hearts++;text(p.x,p.y-46,'+1 heart','#ff5a6a')}}
+  const n=(p.cls==='black')+rel(p,'leech');if(!n||p.dead)return;
   p.souls++;if(p.souls>=12/n){p.souls=0;if(p.hearts<p.maxH){p.hearts++;text(p.x,p.y-46,'+1 heart from the fallen','#ff5a6a');burst(p.x,p.y-20,12,['#7a1a2c','#ff5a6a'],2)}}
 }
 // Attacks that cannot be knocked away with the sword
@@ -55,7 +56,7 @@ function eshot(x,y,vx,vy,kind,gr=0,r=5){if(boss&&(kind==='shock'||kind==='wave')
 function aimed(e,x,y,s,kind,spread=0){const p=nearest(e);if(!p)return;const a=Math.atan2(p.y-18-y,p.x-x)+spread;eshot(x,y,Math.cos(a)*s,Math.sin(a)*s,kind)}
 function updEnemy(e){
   if(e.pl)return;
-  e.age++;if(e.fl>0)e.fl--;const v=pace()*(L.props&&drumming(e)?1.5:1);
+  e.age++;if(e.fl>0)e.fl--;const v=pace()*(L.props&&drumming(e)?1.5:1)*(e.ven>0?1-.07*e.ven:1);
   const p=nearest(e)||{x:e.x-100,y:GY,vx:0,vy:0,face:1,on:true}; // nobody is standing: every field a boss asks for must be here
   const dx=p.x-e.x,ad=Math.abs(dx),dir=dx<0?-1:1;
   if(e.boss)return updBoss(e,p,dx,ad,dir);

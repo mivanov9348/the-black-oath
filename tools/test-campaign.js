@@ -3,7 +3,7 @@
 muted=true;window.requestAnimationFrame=()=>0;
 const log=[],press=k=>{hit[k]=1;K[k]=1},t0=performance.now();
 let f=0,stuck=0,mc=0,st=null,frames=0,deaths=0,retries=0,bossAt=0,shopStep=0,lastState='';
-const note=()=>{if(st)log.push(`${st.id}: ${(frames/60)|0}s, boss at ${(bossAt/60)|0}s, deaths ${deaths}, retries ${retries}, gold ${G.ps[0].gold}, sword ${G.ps[0].mel}+${G.ps[0].sharp}, hearts ${G.ps[0].maxH}, letters ${G.letters.length}, armour ${SLOTS.map(s=>G.ps[0][s]).join('')}, rooms ${G.stats.total.doors}, relics ${G.ps[0].relics}`)};
+const note=()=>{if(st)log.push(`${st.id}: ${(frames/60)|0}s, boss at ${(bossAt/60)|0}s, deaths ${deaths}, retries ${retries}, gold ${G.ps[0].gold}, sword ${G.ps[0].mel}+${G.ps[0].sharp}, hearts ${G.ps[0].maxH}, letters ${G.letters.length}, armour ${SLOTS.map(s=>G.ps[0][s]).join('')}, rooms ${G.stats.total.doors}, level ${ME.lv}, blades ${ME.blades.length}, freed ${ME.saved}, fallen ${ME.wall.length}, relics ${G.ps[0].relics}`)};
 function play(){
   const p=G.ps[0];if(p.dead===79)deaths++;if(p.dead)return;
   if(boss&&EN[boss.t].endless&&boss.age>240){K.ArrowDown=1;return}
@@ -12,7 +12,7 @@ function play(){
     if(nearRelic()&&p.maxH>3){press('Enter');return}
     const n=npcs.find(n=>!st.met[n.id]);
     if(n){if(Math.abs(n.x-p.x)<20){st.met[n.id]=1;press('Enter')}else press(n.x>p.x?'ArrowRight':'ArrowLeft')}else press('ArrowRight');return}
-  const door=nearDoor();if(door){press('Enter');return}
+  if(nearCaptive()&&!guarded()){press('Enter');return}const door=nearDoor();if(door){press('Enter');return}
   const n=nearNpc();if(n&&!st.met[n.id]){st.met[n.id]=1;press('Enter');return}
   const shut=L.props&&wild.hold&&wild.hold.on===1,e=ens.filter(e=>!e.hidden&&(e.boss||e.y<p.y+45)&&e.x>cam&&e.x<cam+W&&Math.abs(e.x-p.x)<(shut?W:170)).sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];let mv=1;
   const it=items.find(i=>i.k!=='coin'&&i.x>cam&&Math.abs(i.x-p.x)<14&&i.y<p.y-46);
@@ -53,23 +53,30 @@ function play(){
   if(!p.on&&p.vy<0)K.ArrowUp=1;
 }
 meta={endings:{},chron:[],un:{},floor:0,letters:0};
-const want=ARG||'break',trial=want.startsWith('run'),quest=want.startsWith('m_');
-if(trial){for(const k in UNLOCKS)meta.un[k]=1;newTrial(want.split('-')[1]||'boy')}else if(quest)startMission(MISSIONS.find(m=>m.stage.id===want));else if(ENDINGS[want].camp==='main')newGame('Tester');else newLife(ENDINGS[want].camp,'Tester');
+let foeWas=1;const want=ARG||'break',trial=want.startsWith('run'),quest=want.startsWith('m_');
+needHero('Tester');
+// replay-main, replay-prince...: a grown hero plays every level of that story again from the camp
+const again=want.startsWith('replay')&&want.split('-')[1],todo=again?CAMPS[again].map((q,i)=>i).filter(i=>!CAMPS[again][i].as&&!CAMPS[again][i].town):[];
+if(again){ME.lv=22;ME.pts=21;ME.perks=['dive','iron','thirst','rage'];ME.blades=['ember'];ME.blade='ember';ME.gear={...gearOf(mkPlayer()),mel:7,sharp:3,hands:3,body:3,head:3,feet:3,maxH:8,potions:3,gold:300};ME.fin[again]=1;replayStage(again,todo.shift())}
+else if(trial){for(const k in UNLOCKS)meta.un[k]=1;newTrial(want.split('-')[1]||'boy')}else if(quest)startMission(MISSIONS.find(m=>m.stage.id===want));else if(ENDINGS[want].camp==='main')newGame('Tester');else newLife(ENDINGS[want].camp,'Tester');
 while(f<60*60*40&&performance.now()-t0<100000){
   for(const k in K)K[k]=0;
   if(!L.room&&(!st||st.id!==L.id)){note();st={id:L.id,met:{}};frames=deaths=retries=bossAt=stuck=mc=0}
   if(state!==lastState){lastState=state;shopStep=0}
-  if(state==='play'){play();frames++;if(cam>mc){mc=cam;stuck=0}else stuck++;if(boss&&!bossAt)bossAt=frames;if(frames>60*400){log.push('STUCK in '+L.id+' at x '+(G.ps[0].x|0)+' cam '+(cam|0)+' '+ens.map(e=>e.t+'@'+(e.x|0)+','+(e.y|0)));break}}
+  if(state==='play'){foeWas=foeScale();play();frames++;if(cam>mc){mc=cam;stuck=0}else stuck++;if(boss&&!bossAt)bossAt=frames;if(frames>60*400){log.push('STUCK in '+L.id+' at x '+(G.ps[0].x|0)+' cam '+(cam|0)+' '+ens.map(e=>e.t+'@'+(e.x|0)+','+(e.y|0)));break}}
   else if(state==='shop'){ // buy hearts, sharpening and potions, then leave
     const s=ui.shop,w=s.n.d.wares,p=G.ps[0],want=['sharpen','heart','body3','body2','head2','hands2','potion','arrows'].filter(q=>w.includes(q)&&!WARES[q].no(p)&&p.gold>=priceOf(WARES[q],p)&&!(q==='arrows'&&p.ar>20));
     if(f%8===0){if(!want.length)press('Escape');else if(w[s.i]===want[0])press('Enter');else press('ArrowDown')}}
   else if(state==='dice'){if(f%8===0)press(shopStep<3||ui.dice.phase!=='bet'?'Enter':'Escape');if(f%8===0&&ui.dice.phase==='bet'&&!ui.dice.spin)shopStep++}
   else if(state==='cups'){const s=ui.cups;if(f%8===0){if(s.phase==='bet')press(shopStep++<2?'Enter':'Escape');else if(s.phase==='pick')press(s.sel===s.pos[s.pea]?'Enter':s.sel<s.pos[s.pea]?'ArrowRight':'ArrowLeft')}}
+  else if(state==='hire'){if(f%8===0)press(!ME.mate&&(hireList()[0].free||G.ps[0].gold>=matePrice('sword'))?'Enter':'Escape')}
   else if(state==='choice'){if(stateT>40)press(ui.choice.k[ui.choice.i]===want?'Enter':'ArrowRight')}
   else if(state==='decide'){if(stateT>30){const i=want==='door'||want==='free'?1:want==='eternal'||want==='king'?0:ui.decide.pick??=Math.random()*2|0;press(ui.decide.i===i?'Enter':'ArrowRight')}}
   else if(state==='over'){if(stateT>40){retries++;press('Enter')}}
+  else if(state==='camp'&&again){log.push('   times stronger '+foeWas.toFixed(1));if(!todo.length)break;replayStage(again,todo.shift())}
   else if(state==='win'||state==='trialend'||state==='board')break;
   else if(f%8===0)press('Enter');
+  if(ME.pts){const k=['str','vit','agi'][ME.lv%3];ME.st[ME.st[k]<MAX_POINT?k:'str']++;ME.pts--}
   step();f++;
   const p=G.ps[0];if([p.x,p.y,p.gold,p.hearts].some(v=>!Number.isFinite(v))){log.push('BAD NUMBER '+JSON.stringify(gearOf(p)));break}
 }

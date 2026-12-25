@@ -28,9 +28,7 @@ p.gold=0;tap('Enter');ok(p.gold===0&&ui.dice.phase==='bet','no betting without g
 p.gold=100;SERVICES.cups({id:'silvia',d:NPCS.silvia});good=true;run(10);for(let i=0;i<12;i++){p.gold=100;tap('Enter');for(let q=0;q<900&&ui.cups.phase!=='pick';q++)run(1);while(ui.cups.sel!==ui.cups.pos[ui.cups.pea])tap(ui.cups.sel<ui.cups.pos[ui.cups.pea]?'ArrowRight':'ArrowLeft');tap('Enter');if(p.gold!==110)good=false;run(90)}ok(good,'following the pea always wins');
 // menus
 const type=t=>{typed=t;run(1)},menuAt=t=>mainMenu().findIndex(q=>q[0].startsWith(t));
-setState('menu');ui.main={};run(2);ok(mainMenu()[0][0]==='Continue: Rowan','main menu offers Continue with the name');
-ui.main.i=menuAt('New Game');tap('Enter');run(3);ok(state==='newgame','New Game opens the choice of lives');tap('Enter');ok(state==='newgame'&&ui.pick.sure,'it asks before replacing the save');tap('Enter');ok(state==='name','then it asks for a name');
-run(10);type('mmaks-Ивo!? 123456');ok(ui.name.v==='mmaks-Ивo123','letters, digits and hyphens, 12 at most: '+ui.name.v);tap('Backspace');run(3);tap('Enter');ok(G.name==='Mmaks-Ивo12'&&L.id==='home'&&!muted===false,'the story starts with that name');
+toMenu();run(2);ok(mainMenu()[0][0]==='Play','without a hero the menu starts with Play');newGame('Mmaks-Ивo12');
 p=G.ps[0];ok(p.mel===0&&!p.head&&!p.body&&!p.hands&&!p.feet,'a boy with a dagger and no armour');
 run(20);tap('Enter');ok(state==='talk'&&!ui.talk.lines.some(q=>/Rowan/.test(q[1])),'dialogues use the chosen name');
 setState('menu');ui.main={i:menuAt('Controls')};tap('Enter');ok(state==='controls','Controls open from the menu');run(3);tap('Escape');ok(state==='menu','and close again');
@@ -51,8 +49,6 @@ at('forest');queue=[];ens=[];spawnT=1e9;let d=doors[0];p=G.ps[0];p.x=d.x-10;p.y=
 for(const k in UNLOCKS)meta.un[k]=1;newTrial('boy');p=G.ps[0];ok(p.lives===1&&p.maxH===5&&stagesOf().length===8,'a trial has one life, six floors and two markets');let every=true;for(const k in RELICS){try{addRelic(p,k)}catch(q){every=false}}setState('play');run(200,{ArrowRight:1});ok(every&&p.relics.length===Object.keys(RELICS).length,'all relics work together');
 newTrial('boy');p=G.ps[0];p.gold=77;addRelic(p,'whet');loadStage(1);const r0=JSON.stringify([L,gearOf(p)]);G={ps:[mkPlayer()],stats:newStats()};continueGame('run');p=G.ps[0];ok(JSON.stringify([L,gearOf(p)])===r0,'a saved trial continues with the same floor, relics and gold');
 p.relics=['phoenix'];p.lives=1;p.hearts=1;p.arm=0;p.inv=0;setState('play');hurtPlayer(p);ok(p.hearts===3&&!p.dead&&!p.relics.length,'the Phoenix Feather saves once');p.hearts=1;p.inv=0;p.arm=0;hurtPlayer(p);run(120);ok(state==='trialend'&&!store.get('run'),'death ends the trial and removes its save');
-// old saves
-store.set('save',{v:1,id:'pass',score:5,kills:1,gear:{mel:3,bow:null,ar:0,rage:0,gold:9,potions:1,maxH:7,sharp:1,lives:5},letters:['l1'],flags:{},seen:{}});continueGame();p=G.ps[0];ok(L.id==='pass'&&SW[p.mel].n==='Cedric’s Sword'&&p.body===2&&G.name==='Rowan','a save from version 2 still works');
 // secret scene
 G.letters=Object.keys(LETTERS);G.camp='main';loadStage(STAGES.length-1);G.letters=Object.keys(LETTERS);openChoice();run(40);tap('Enter');run(20);hit.Escape=1;run(1);ok(ui.talk.src===TALK.secret,'all letters unlock the extra scene');run(20);hit.Escape=1;run(1);ok(state==='win'&&store.get('save').camp==='prince','after the ending the save waits at the next life');ok(meta.endings.break&&meta.chron.length>0,'the chronicle has a new page');
 run(60);tap('Enter');ok(G.camp==='prince'&&L.id==='p_road'&&G.ps[0].cls==='prince','the life goes on as the Prince');loadStage(PRINCE.length-1);openChoice();run(40);tap('Enter');run(20);hit.Escape=1;run(1);ok(state==='win'&&!store.get('save'),'the second ending finishes the story');

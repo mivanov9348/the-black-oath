@@ -1,7 +1,12 @@
 # The Black Oath
 
-A medieval side-scrolling action game for Windows. You start as a boy in a shirt with a cheese dagger, choose your name, and find or buy every piece of armour on the way.
+A medieval side-scrolling action game for Windows. You make your own hero, start in a shirt with a cheese dagger, and find or buy every piece of armour on the way.
 
+- **Your own hero**: three places for three heroes. Choose hair, eyes, skin, beard and marks, and keep the hero for ever: gear, gold, levels and blades stay after every ending
+- **Levels and skills**: thirty levels, points for strength, vitality and agility, and a new skill every five levels
+- **Fourteen rare and legendary blades**, each with its own effect: ice that shatters, lightning that jumps, fire that spreads, a star that falls from the sky
+- **Companions**: hire a swordsman, a bowman, a shieldbearer or a healer. They have names, and when they fall, they are gone. Free captives in the levels to meet new ones
+- **The camp**: play any level again with enemies as strong as you are, change your blade, choose the next story
 - **The Black Oath**: a prologue, six chapters and a dream of the feast where it all began, towns with merchants and games of chance, hidden letters, secret rooms and two endings
 - **A second life**: go on as the Prince with a falcon, or as the Black King who pays with blood. Each has its own story, bosses, choices and endings: learn to parry from Musashi, fight beside Joan of Arc, and dine with a count who still sets a plate for his wife
 - **The Rebel**: keep the crown to the end, and a child comes to take it from the king you used to be, with your name and your strength
@@ -9,9 +14,9 @@ A medieval side-scrolling action game for Windows. You start as a boy in a shirt
 - **The Notice Board**: fifteen short missions for heroes who have finished their story
 - **Trials of the Oath**: six floors that change every time, one life, relics to collect and things to unlock
 - **Levels that fight back**: ropes to cut, barrels, traps and ambushes, and one big moment in most levels: outrun an avalanche, a flood or a stampede, hold a gate, ride a lift full of enemies
-- **The Arena**: pick one of fifteen fighters, even a boss or Marta with her pan, pick your lives, and fight endless waves for points. Rolling and the dive work here too, also in LAN duels: a dive from high takes two hearts, a miss leaves your sword stuck in the ground
+- **The Arena**: pick one of fifteen fighters, even a boss or Marta with her pan, or bring your own hero, pick your lives, and fight endless waves for points. Rolling and the dive work here too, also in LAN duels: a dive from high takes two hearts, a miss leaves your sword stuck in the ground
 - **Five arenas to choose from**: a bridge with breaking planks, a burning village, a hall where the candles go out, a frozen lake and the old arena. Fighters talk before a duel, mock each other, and the game remembers every duel against every friend
-- **LAN**: in the Arena two players on the same network can fight together or against each other
+- **LAN**: in the Arena two players on the same network can fight together or against each other, also with their own heroes. In a duel everybody is equally strong, unless both of you want no rules
 - **Statistics** for every level, every story and all time, and a chronicle of the lives you have finished
 - Blood can be switched off in Options
 
@@ -32,7 +37,8 @@ A medieval side-scrolling action game for Windows. You start as a boy in a shirt
 | T | Bow (limited arrows) |
 | Y | Rage |
 | U | Drink a potion |
-| Enter | Talk |
+| Enter | Talk, set a captive free |
+| 0 in the Arena | Change the blade of your own hero |
 | P / Esc | Pause |
 | F11 | Full screen |
 

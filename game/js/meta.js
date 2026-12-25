@@ -3,9 +3,13 @@
 // Kept apart from the saved game, so they survive new games.
 const blank=()=>({t:0,kills:0,deaths:0,taken:0,dealt:0,swings:0,landed:0,arrows:0,ahits:0,jumps:0,potions:0,gold:0,spent:0,won:0,lost:0,bosses:0,doors:0,relics:0});
 const newStats=()=>({total:blank(),levels:{},foes:{}});
-let career=Object.assign({...newStats(),games:0,trials:0,trialWins:0},store.get('stats'));career.total=Object.assign(blank(),career.total);
+let career,meta;
 // endings: seen endings, chron: finished lives, un: unlocked things, floor: best floor in the Trials
-let meta=Object.assign({endings:{},chron:[],un:{},floor:0,letters:0},store.get('meta'));
+function readMeta(){
+  career=Object.assign({...newStats(),games:0,trials:0,trialWins:0},store.get('stats'));career.total=Object.assign(blank(),career.total);
+  meta=Object.assign({endings:{},chron:[],un:{},floor:0,letters:0},store.get('meta'));
+}
+readMeta();
 // The Black King of the last finished life, for the Rebel. Lives finished before version 3.6 only left a name in the chronicle
 function kingOf(){const c=meta.chron.filter(q=>/still winter there/.test(q.page)).pop();return Object.assign({n:c?c.n:'Rowan',maxH:7,sharp:2,head:3,body:3,hands:3,feet:3,bow:'fbow'},meta.king)}
 const levelStat=s=>s.levels[L.id]||(s.levels[L.id]=Object.assign(blank(),{n:L.name,clears:0,best:0,o:Object.keys(s.levels).length}));
@@ -16,6 +20,7 @@ function addStat(k,n=1){
 }
 function addFoe(t){for(const s of G.stats?[G.stats,career]:[])s.foes[t]=(s.foes[t]||0)+1}
 function saveStats(){
+  saveHero();
   store.set('stats',career);store.set('meta',meta);
   const key=slot(),s=store.get(key);if(s&&G.stats){s.stats=G.stats;store.set(key,s)}
 }
@@ -39,6 +44,4 @@ const UNLOCKS={
 };
 let news=[]; // unlocked since the last summary screen
 function checkUnlocks(){for(const k in UNLOCKS)if(!meta.un[k]&&UNLOCKS[k].ok()){meta.un[k]=1;news.push(UNLOCKS[k].n)}}
-// Players who finished the story before version 3 keep what they earned
-if(!store.get('meta')&&best>=95000)meta.endings={break:1,crown:1};
 checkUnlocks();news=[];

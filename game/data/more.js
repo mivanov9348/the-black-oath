@@ -7,7 +7,7 @@
 const putAfter=(list,id,s)=>list.splice(list.findIndex(q=>q.id===id)+1,0,s);
 const renumber=(list,name)=>{let n=0;for(const s of list)if(!s.town)s.label=name+', PART '+['I','II','III','IV','V','VI','VII','VIII'][n++]};
 const fate=(who,title)=>({flag:'fate_'+who,title,
-  a:['Keep '+(who==='botev'?'the poet':'him'),'One more heart. He will stand beside you.','keep',who+'_keep',p=>{p.maxH=Math.min(MAX_HEARTS,p.maxH+1);p.hearts=p.maxH}],
+  a:['Keep '+(who==='botev'?'the poet':'him'),'One more heart. He will stand beside you.','keep',who+'_keep',p=>{p.maxH=Math.min(MAX_HEARTS+(p.vit||0),p.maxH+1);p.hearts=p.maxH}],
   b:['Let him go','You get nothing for it.','free',who+'_free']});
 const LET_GO=['tomas_b','dqkon','botev'];
 

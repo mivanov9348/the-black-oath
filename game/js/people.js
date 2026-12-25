@@ -39,12 +39,12 @@ function drawElena(){
 // Speakers in dialogues. pic is drawn with the origin at the feet; s: zoom, x,y: which point is centred in the frame
 const mock=mkPlayer();Object.assign(mock,{x:0,y:0,on:true,inv:0});
 // The portrait wears what the hero wears
-function dressMock(o=G.ps[0]){if(o)for(const k of['cls','mel',...SLOTS])mock[k]=o[k];return mock}
+function dressMock(o=G.ps[0]){if(o)for(const k of['cls','mel',...SLOTS])mock[k]=o[k];if(o){mock.look=o.look;mock.blade=o.blade||''}return mock}
 const duelPic=t=>()=>{const d=EN[t];if(d.fig)drawHero(Object.assign(mkPlayer(),d.fig,{x:0,y:0,on:true,inv:0}));else drawKnight({ph:0,vx:0,at:0,st:'idle',pal:d.pal,crown:d.crown,plume:d.plume},true)};
 const duelist=(t,n,c)=>({n,c,s:2,x:1,y:EN[t].fig?-32:-37,pic:duelPic(t)});
 const CEDRIC={skin:'#eac3a0',coat:'#8792a3',trim:'#9c2330',hair:'#6b3a1e'};
 const CAST={
-  rowan:{get n(){return heroName()},c:'#ffb0a8',s:2.1,x:0,y:-33,pic(){drawHero(dressMock())}},
+  rowan:{get n(){return heroName()},c:'#ffb0a8',get face(){return G.ps[0]&&G.ps[0].look},get s(){return this.face?.66:2.1},x:0,get y(){return this.face?2:-33},pic(){const p=G.ps[0];this.face?drawFace(p.look,0,0,1,p):drawHero(dressMock())}},
   elena:{n:'Elena',c:'#bfe6ff',s:2.2,x:0,y:-31,pic:drawElena},
   cedric:{n:'Cedric',c:'#e8d8b0',s:2.3,x:1,y:-32,pic(){drawPerson(CEDRIC)}},
   black:{n:'The Black Knight',c:'#e2485a',s:2,x:1,y:-37,pic(){drawKnight({ph:0,vx:0,at:0,st:'idle'},true)}},

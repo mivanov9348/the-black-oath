@@ -14,7 +14,7 @@ function pickUp(it,p){
   else if(it.k==='potion'){p.potions++;note('Healing potion (U)','#ff8aa8')}
   else if(it.k==='letter'){G.letters.push(it.id);saveLetters();openLetter(it.id,()=>setState('play'))}
   else if(it.k==='life'){p.lives++;note('+1 life','#ffe9a8')}
-  else if(it.k==='charm'){p.maxH=Math.min(MAX_HEARTS,p.maxH+1);p.hearts=p.maxH;note('+1 heart, forever','#ff8a8a')}
+  else if(it.k==='charm'){p.maxH=Math.min(MAX_HEARTS+(p.vit||0),p.maxH+1);p.hearts=p.maxH;note('+1 heart, forever','#ff8a8a')}
   else if(isArmor(it.k))giveArmor(p,it.k.slice(0,-1),+it.k.slice(-1),it);
   else if(BOWS[it.k]){const w=BOWS[it.k];giveBow(p,it.k,w.ar);note(w.n+': '+w.ar+' arrows (T)',w.c)}
   else giveSword(p,+it.k[1],it);
@@ -23,17 +23,17 @@ function giveSword(p,n,it=p){
   if(n>p.mel){p.mel=n;shake=5;burst(it.x,it.y,24,[SW[n].c,'#fff'],4);text(it.x,it.y-12,'New weapon: '+SW[n].n,SW[n].c)}else{gain(p,30);text(it.x,it.y-12,'You have a better one: +30 gold','#ffd24a')}
 }
 function giveArmor(p,s,n,it=p){
-  if(n>p[s]){p[s]=n;if(s==='body')p.arm=n;shake=3;burst(it.x,it.y,20,['#cdd6e0','#fff'],3.5);text(it.x,it.y-12,'You put on: '+ARMOR[s].n[n],'#dfe6ee')}
+  if(n>p[s]){p[s]=n;if(s==='body')p.arm=n+(p.plate||0);shake=3;burst(it.x,it.y,20,['#cdd6e0','#fff'],3.5);text(it.x,it.y-12,'You put on: '+ARMOR[s].n[n],'#dfe6ee')}
   else{gain(p,15);text(it.x,it.y-12,'You have a better one: +15 gold','#ffd24a')}
 }
-function saveLetters(){meta.letters=Math.max(meta.letters,G.letters.length);checkUnlocks();const s=store.get('save');if(s&&G.camp!=='run'){s.letters=G.letters;store.set('save',s)}} // letters stay found after a retry
+function saveLetters(){meta.letters=Math.max(meta.letters,G.letters.length);checkUnlocks();checkBlades();const s=store.get('save');if(s&&G.camp!=='run'&&!G.replay){s.letters=G.letters;store.set('save',s)}} // letters stay found after a retry
 function finishBoss(){
   const b=L.bosses[G.bi],p=G.ps[0];
   if(b.give)giveSword(p,+b.give[1]);if(b.learn)p[b.learn]=1;
   const next=()=>{
     G.bi++;clearT=0;boss=null;
     if(G.bi<L.bosses.length)setState('play');
-    else if(L.ending){levelDone();openChoice()}
+    else if(L.ending&&!G.replay){levelDone();openChoice()}
     else nextStage();
   };
   say(b.after,()=>b.choice&&!G.flags[b.choice.flag]?decide(b.choice,next):b.more?say(b.more(),next):next());
@@ -43,7 +43,7 @@ function nearDoor(){const p=G.ps[0];if(!p||!p.on||p.dead||boss||clearT)return nu
 function nearRelic(){const p=G.ps[0];if(!p||!p.on||p.dead)return null;return items.find(i=>i.k==='relic'&&!i.got&&Math.abs(i.x-p.x)<26)||null}
 // ── Secret rooms. The level waits outside while the hero is in the room.
 function enterRoom(d){
-  d.used=true;const p=G.ps[0];
+  d.used=true;const p=G.ps[0];if(ME&&!ME.rooms[L.id]){ME.rooms[L.id]=1;gainXp(50+ME.lv*10);checkBlades()}
   stash={L,plats,ens,shots:[],bad:[],items,npcs,boss,cam,queue,spawnT,doors,stains,x:d.x,y:d.y};
   L={id:L.id,name:L.name,theme:L.theme==='home'?'castle':L.theme,town:true,room:d.kind,len:W};plats=[{x:0,y:GY,w:W+100,gr:true}];
   ens=[];shots=[];bad=[];parts=[];texts=[];items=[];npcs=[];doors=[];stains=[];boss=null;cam=0;p.x=60;p.y=GY;p.vx=p.vy=0;
@@ -88,19 +88,19 @@ function updPlay(){
     actor=q;updPlayer(q);if(hasFalcon(q)&&!q.dead&&!q.out&&!L.town)updFalcon(q);
     for(const s of shots)if(!s.by)s.by=q; // whose arrow it is
   }
-  updAllies(p);actor=null;
+  updAllies(p);mateStep(p);actor=null;
   if(!p.dead&&!p.out){let t=clamp(p.x-W*.42,0,L.len-W);
     if(L.find)for(const i of items)if(i.k==='thing'){t=Math.min(t,i.x-70);if(p.x>cam+W-40&&tick%110===0&&i.x<cam+W)text(i.x,i.y-26,'Do not forget this!','#ffe9a8')} // nothing is left behind
     if(L.town)cam+=(t-cam)*.12;else if(t>cam)cam+=Math.min((t-cam)*.12,4)}
   if(L.props)wildStep(p);
-  if(hit.Enter){const n=nearNpc();if(n){talkTo(n);return}const d=nearDoor();if(d){enterRoom(d);return}const r=nearRelic();if(r){takeRelic(r);return}}
+  if(hit.Enter){if(nearCaptive()){freeCaptive();return}const n=nearNpc();if(n){talkTo(n);return}const d=nearDoor();if(d){enterRoom(d);return}const r=nearRelic();if(r){takeRelic(r);return}}
   if(L.arena)updArena(p);
   else if(L.town){if(p.x>L.len-46){L.room?leaveRoom():nextStage();return}}
   else{
     for(const t of L.talks||[])if(p.x>t[0]&&p.on&&!G.seen[t[1]]){say(t[1],()=>setState('play'));return}
     if(!L.bosses.length&&p.x>L.len-50){nextStage();return}
     if(cam>L.len-W-1&&!boss&&!clearT&&L.bosses.length){
-      const B=L.bosses[G.bi],t=B.t;cam=L.len-W;boss=spawn(t,L.len-90,EN[t].fly?60:80);boss.boss=true;if(B.hp)boss.hp=boss.max=B.hp;boss.name=B.name;boss.tm=60;bossIntro=110;G.bowT=300;sfx.roar();queue=[];
+      const B=L.bosses[G.bi],t=B.t;cam=L.len-W;boss=spawn(t,L.len-90,EN[t].fly?60:80);boss.boss=true;if(B.hp)boss.hp=boss.max=B.hp*foeScale();boss.name=B.name;boss.tm=60;bossIntro=110;G.bowT=300;sfx.roar();queue=[];
     }
     if(bossIntro>0){
       bossIntro--;if(EN[boss.t].fly)boss.y+=((BOSS_Y[boss.t]||150)-boss.y)*.04;
@@ -113,6 +113,7 @@ function updPlay(){
     if(boss&&!clearT&&!bossIntro&&++G.bowT>720){G.bowT=0;if(!p.ar&&!items.some(i=>BOWS[i.k]))items.push({k:L.bow||'bow',x:rnd(cam+120,cam+W-120),y:GY-26})}
   }
   for(const e of ens.slice())if(!e.gone)updEnemy(e);
+  bladeStep();
   // contact
   for(const p of alive()){
     const b=pbox(p);
