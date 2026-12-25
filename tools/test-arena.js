@@ -53,6 +53,18 @@ quiet('boy','hall');at_(1100);ok(darkAt(A.t)===1&&darkAt(100)===0&&darkAt(1400)=
 for(const pl of PLACE_IDS)for(const t of ARENA_BOSSES){startArena('marta',Infinity,pl);A.wait=1e9;const keep=ARENA_BOSSES.splice(0);ARENA_BOSSES.push(t);A.next=1;at_(650);let low=0;for(let i=0;i<420;i++){clear();G.ps[0].inv=9;step();if(boss&&!EN[t].fly)low=Math.max(low,boss.y)}ARENA_BOSSES.splice(0);ARENA_BOSSES.push(...keep);if(low>GY+12||!boss||!Number.isFinite(boss.x+boss.y))ok(false,t+' in '+pl+' '+low);draw()}
 // pictures of the places
 for(const [pl,t,x] of[['bridge',690,120],['bridge',760,320],['burn',1300,320],['hall',400,200],['hall',1100,250],['lake',300,320]]){p=quiet('musashi',pl);at_(t);p.x=x;p.y=GY;spawn('knight',x+90,GY);spawn('garg',x+160,190);go_(12);p.inv=0;draw();shot('pl-'+pl+t)}
+// ── roll and dive: every fighter, then the rules of a duel
+const key_=(...k)=>{clear();for(const c of k){K[c]=1;hit[c]=1}step()},hold_=(n,...k)=>{for(let i=0;i<n;i++){clear();for(const c of k)K[c]=1;step()}};
+const dive_=(p,h)=>{Object.assign(p,{y:GY-h,vy:0,on:false,dj:0,atk:null,cd:0,rest:0});hold_(1,'ArrowDown');key_('ArrowDown','KeyQ')};
+for(const id in FIGHTERS){p=quiet(id,'old');p.x=300;p.y=GY;go_(4);p.inv=0;const h=p.hearts+p.arm;key_('ArrowRight','Space');ok(p.roll>0,id+' rolls');hurtPlayer(p);ok(p.hearts+p.arm===h,id+' cannot be hit in a roll');hold_(8,'ArrowRight');if(id==='marta'||id==='boy'){draw();shot('roll-'+id)}hold_(30,'ArrowRight');ok(p.x>340&&!p.roll,id+' rolls away '+p.x);
+  p.x=300;const e=spawn('skel',300,GY),hp=e.hp;dive_(p,90);ok(p.atk&&p.atk.down,id+' dives');let up=0;for(let i=0;i<40;i++){if(i===9){p.inv=0;draw();shot('dive-'+id)}clear();e.x=300;step();if(p.vy<-4)up=1}ok(e.hp<hp&&up,id+' strikes from above and bounces');
+  ens=ens.filter(q=>q!==e);go_(60);p.x=300;dive_(p,120);let st=0;for(let i=0;i<60;i++){clear();step();if(p.stuck>0){if(!st){p.inv=0;step();draw();shot('stuck-'+id)}st=1}}ok(st&&!p.stuck&&p.on,id+' gets the sword out again')}
+{const d_=(h,x=230)=>{startFight(['boy','prince'],3,'duel');G.ps[1].rc={K:{},hit:{}};const[a,b]=G.ps;go_(3);Object.assign(a,{x:230,inv:0});Object.assign(b,{x,y:GY,inv:0,arm:0});b.hearts=b.maxH;return[a,b]};
+let [a,b]=d_();dive_(a,60);go_(25);ok(b.hearts===b.maxH-1,'a low dive takes one heart: '+b.hearts);[a,b]=d_();dive_(a,190);go_(30);ok(b.hearts===b.maxH-2,'a dive from high takes two: '+b.hearts);ok(a.hearts===a.maxH,'and nobody hurts himself');
+[a,b]=d_(0,265);dive_(a,120);let x=0;for(let i=0;i<40;i++){clear();step();if(a.stuck>18)x=1}ok(b.hearts===b.maxH&&b.x>279&&x,'a miss only pushes, and the sword is stuck '+[b.hearts,b.x|0]);
+[a,b]=d_();dive_(a,60);b.rc.hit.Space=1;for(let i=0;i<14;i++){clear();step();b.rc.hit={}}ok(b.hearts===b.maxH,'a roll saves from a dive');
+[a,b]=d_();let n=0,was=0;for(let i=0;i<240;i++){key_('Space');if(a.roll>was)n++;was=a.roll}ok(n<=4,'nobody can roll all the time: '+n);
+ok(packHero({...a,atk:{k:'q',f:3,down:true}}).atk.down===true,'the friend sees the dive')}
 // mocking
 p=quiet('marta','old');p.x=300;p.y=GY;go_(4);p.rage=0;clear();press('KeyH');step();ok(p.taunt>0,'H mocks');clear();press('ArrowRight');press('KeyQ');step();ok(!p.atk&&Math.abs(p.vx)<.5,'nobody fights while mocking');draw();shot('taunt');go_(70);ok(p.rage===TAUNT_RAGE,'mocking fills the rage '+p.rage);clear();press('KeyH');step();ok(!p.taunt,'not twice in a row');go_(210);p.rage=0;clear();press('KeyH');step();p.inv=0;p.arm=0;hurtPlayer(p);ok(!p.taunt&&p.rage===0,'a hit ends the mocking');go_(100);ok(p.rage===0,'and gives nothing');
 // words: every fighter has them, they fit, and pairs work in both orders

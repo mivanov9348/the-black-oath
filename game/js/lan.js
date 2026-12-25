@@ -19,7 +19,7 @@ burst=recorded('burst',burst);bleed=recorded('bleed',bleed);text=recorded('text'
 for(const k in sfx)sfx[k]=recorded('sfx.'+k,sfx[k]);
 // Only plain values of an object, with short numbers
 function pack(o){const r={};for(const k in o){const v=o[k];if(typeof v==='number'){if(Number.isFinite(v))r[k]=Math.round(v*100)/100}else if(typeof v==='string'||typeof v==='boolean'||v===null)r[k]=v}return r}
-function packHero(p){return{...pack(p),lives:p.lives===Infinity?-1:p.lives,atk:p.atk?{k:p.atk.k,f:p.atk.f,up:p.atk.up}:null,fal:p.fal?{x:Math.round(p.fal.x),y:Math.round(p.fal.y),vx:p.fal.vx>0?1:-1}:null}}
+function packHero(p){return{...pack(p),lives:p.lives===Infinity?-1:p.lives,atk:p.atk?{k:p.atk.k,f:p.atk.f,up:p.atk.up,down:p.atk.down}:null,fal:p.fal?{x:Math.round(p.fal.x),y:Math.round(p.fal.y),vx:p.fal.vx>0?1:-1}:null}}
 function picture(){
   const E=ens.filter(e=>!e.pl);
   return{a:'s',g:G.score,k:G.kills,A:pack(A),sh:Math.round(shake*10)/10,bi:bossIntro,b:E.indexOf(boss),p:G.ps.map(packHero),e:E.map(pack),s:shots.map(pack),m:bad.map(pack),i:items.map(pack),f:A.fx.map(pack)};

@@ -56,6 +56,17 @@
 
 **Нова хазартна игра или услуга:** нов екран в `SCREENS` и функция в `SERVICES` (`game/js/ui.js`).
 
+## Живи нива (капани, засади, голям момент)
+
+Всяко ниво с битки е „живо“. Две възможности:
+
+- **Само:** ако нивото няма `props`, `game/js/wildgen.js` го напълва според темата му (гора, замък, пещера, лед, вода, огън, село). Едно и също ниво винаги получава същото. Ново ниво не иска нищо допълнително.
+- **На ръка:** ако нивото има `props`, получава точно тях. Така са направени `home` и `forest` в `game/data/stages.js`. Всички видове са описани най-горе в `game/js/wild.js`.
+
+Големият момент се избира в `MOMENT` в `wildgen.js` или с поле `moment` на нивото: `herd`, `flood`, `snow`, `fire`, `shadow` (гонят героя), `lift` (асансьор), `gate` (затворен път с вълни) или `none`. Ако няма място за гонитба, става `gate`.
+
+Претъркулването и забиването надолу са в `game/js/player.js`, отлитането и забавянето в `game/js/feel.js`. Проверка: `tools\node_modules\electron\dist\electron.exe tools\run-in-game.js tools\test-wild.js`.
+
 ## Проверка и нов .exe
 
 Командите се пускат от главната папка на играта.
@@ -95,11 +106,11 @@ powershell -ExecutionPolicy Bypass -File tools\build.ps1
 След като промените са качени с commit, качи и етикет с нов номер. GitHub сам сглобява `.exe` и го публикува в Releases.
 
 ```powershell
-git tag v4.1.0
+git tag v4.2.0
 ```
 
 ```powershell
-git push origin v4.1.0
+git push origin v4.2.0
 ```
 
 Играта проверява Releases при всяко пускане и пита играча дали да се обнови (`game/update.js`).

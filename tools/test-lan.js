@@ -31,6 +31,10 @@ app.whenReady().then(async()=>{
     const x0=await a.js('G.ps[1].x');await b.hold('ArrowLeft',1);await wait(600);await b.hold('ArrowLeft',0);await wait(150);const x1=await a.js('G.ps[1].x');ok(x1<x0-40,'the friend walks on the computer of the host');ok(Math.abs(await b.js('G.ps[1].x')-x1)<3,'both see the same place');
     await b.key('Digit4',120);ok(await a.js('G.ps[1].mel')===3&&await a.js('G.ps[0].mel')===7,'the friend changes only the own weapon');
     await a.until('G.ps[1].on&&!G.ps[1].atk&&G.ps[1].inv<=45');await b.key('KeyH',150);ok(await a.js('G.ps[1].taunt>0||G.ps[1].tcd>0')&&!await a.js('G.ps[0].taunt'),'the friend can mock');
+    // roll and dive of the guest
+    await a.until('G.ps[1].on&&!G.ps[1].taunt&&!G.ps[1].stun&&!G.ps[1].atk');await b.js(`window.R_=0;window.D_=0;{const o=showPicture;showPicture=s=>{const r=o(s);if(G.ps[1].roll>0)R_=1;if(G.ps[1].atk&&G.ps[1].atk.down||G.ps[1].stuck>0)D_=1;return r}}0`);
+    await b.key('Space',100);ok(await b.until('R_===1'),'the friend can roll, and sees it');await a.until('G.ps[1].on&&!G.ps[1].roll');
+    await b.hold('ArrowUp',1);await b.key('ArrowUp',260);await b.hold('ArrowUp',0);await b.hold('ArrowDown',1);await b.key('KeyQ',200);ok(await b.until('D_===1'),'the friend can dive, and sees it');await b.hold('ArrowDown',0);await b.hold('ArrowDown',0);
     // hidden bots press keys on both sides
     const bot=(i,duel)=>`clearInterval(window.B_);window.B_=setInterval(()=>{if(state!=='play')return;for(const k of['ArrowLeft','ArrowRight'])K[k]=0;const p=G.ps[${i}],l=${duel}?[G.ps[${1-i}]]:ens.filter(e=>!e.pl&&!e.hidden&&e.y>p.y-75),e=l.sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];if(!e||p.dead)return;const d=e.x-p.x;if(Math.abs(d)>30||Math.sign(d)!==p.face)K[d>0?'ArrowRight':'ArrowLeft']=1;if(Math.abs(d)<50)hit[p.rage>=100?'KeyY':'KeyQ']=1;else if(Math.random()<.03)hit.KeyT=1},60);0`;
     await a.js('A.t=60*120;G.ps.forEach(p=>p.lives=5);0');await a.js(bot(0,false));await b.js(bot(1,false));const f0=await b.js('window.N_=0;const o_=showPicture;showPicture=s=>{N_++;return o_(s)};0'),t0=Date.now();await wait(6000);

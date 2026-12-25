@@ -12,6 +12,8 @@ const EN={
   wizard:{hp:5,w:10,h:38,s:350,gold:10,cols:['#a55cff','#502080']},
   ogre:{hp:18,w:20,h:56,s:600,gold:20,cols:['#7b8f4a','#4e5c2c']},
   drowned:{hp:5,w:10,h:35,s:200,gold:5,cols:['#5f9a8c','#2f5a55']},
+  drummer:{hp:3,w:10,h:34,s:260,gold:9,cols:['#e8e0c8','#8a2a34']}, // lives in js/wild.js
+  drumman:{hp:6,w:10,h:34,s:280,gold:9,like:'drummer',cols:['#8a5a2a','#a33']},
   lancer:{hp:8,w:11,h:38,s:350,gold:10,cols:['#8fb4cc','#3a5a78']},
 
   // like: uses the behaviour of another enemy
@@ -65,5 +67,5 @@ const EN={
   shade:{hp:420,w:36,h:96,s:25000,gold:0,fly:true,name:'THE BLACK OATH'}
 };
 // What comes out when they are hit. Everything else bleeds red. 'bone' are splinters.
-for(const [t,c] of Object.entries({skel:'bone',archer:'bone',garg:'#5a3f7a',wizard:'#7a3cc0',drowned:'#2f6a58',troll:'#7a2418',ogre:'#7a2418',wyvern:'#2f6f9f',shade:'#3a0a20'}))EN[t].blood=c;
-const ENEMY_NAMES={rat:'Rats',thief:'Thieves',skel:'Skeletons',knight:'Cursed knights',archer:'Bone archers',wolf:'Wolves',garg:'Gargoyles',wizard:'Wizards',ogre:'Ogres',drowned:'The drowned',lancer:'Lancers',rebel:'Rebels',xbow:'Crossbowmen',sworn:'Sworn swords',militia:'Militia',hunter:'Hunters',guard:'White guards',priest:'Priests'};
+for(const [t,c] of Object.entries({skel:'bone',drummer:'bone',archer:'bone',garg:'#5a3f7a',wizard:'#7a3cc0',drowned:'#2f6a58',troll:'#7a2418',ogre:'#7a2418',wyvern:'#2f6f9f',shade:'#3a0a20'}))EN[t].blood=c;
+const ENEMY_NAMES={drummer:'Bone drummers',drumman:'Drummers',rat:'Rats',thief:'Thieves',skel:'Skeletons',knight:'Cursed knights',archer:'Bone archers',wolf:'Wolves',garg:'Gargoyles',wizard:'Wizards',ogre:'Ogres',drowned:'The drowned',lancer:'Lancers',rebel:'Rebels',xbow:'Crossbowmen',sworn:'Sworn swords',militia:'Militia',hunter:'Hunters',guard:'White guards',priest:'Priests'};

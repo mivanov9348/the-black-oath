@@ -12,12 +12,12 @@ function stain(x,y,r,c){stains.push({x,y,w:r*rnd(1.4,2.8),c});if(stains.length>2
 
 // ───────────────────────── Physics ─────────────────────────
 function phys(e,through){
-  const oy=e.y;e.vy=Math.min(e.vy+GRAV,9);e.x+=e.vx;e.y+=e.vy;e.on=false;e.plat=null;
+  const oy=e.y;e.vy=Math.min(e.vy+GRAV,e.atk&&e.atk.down?14:9);e.x+=e.vx;e.y+=e.vy;e.on=false;e.plat=null;
   if(e.vy>=0)for(const p of e.boss&&L.planks?plats.concat({x:-120,y:GY,w:W+240,gr:true}):plats){ // a boss does not fall through a broken bridge
     if(through&&!p.gr)continue;
     if(e.x>p.x-4&&e.x<p.x+p.w+4&&oy<=p.y+.01&&e.y>=p.y){e.y=p.y;e.vy=0;e.on=true;e.plat=p;break}
   }
 }
 const groundAt=(x)=>plats.some(p=>p.gr&&x>p.x&&x<p.x+p.w);
-function safeX(){for(let x=cam+110;x<cam+W-60;x+=10)if(groundAt(x-18)&&groundAt(x+18)&&!dangerAt(x))return x;return cam+120}
+function safeX(){for(let x=cam+110;x<cam+W-60;x+=10)if(groundAt(x-18)&&groundAt(x+18)&&!dangerAt(x)&&!(L.props&&(thornsAt(x)||wild.chase&&!groundAt(x+120))))return x;return cam+120}
 

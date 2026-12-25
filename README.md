@@ -8,7 +8,8 @@ A medieval side-scrolling action game for Windows. You start as a boy in a shirt
 - **The Thousand and First**: one last story for whoever has lived both lives, and one empty chair
 - **The Notice Board**: fifteen short missions for heroes who have finished their story
 - **Trials of the Oath**: six floors that change every time, one life, relics to collect and things to unlock
-- **The Arena**: pick one of fifteen fighters, even a boss or Marta with her pan, pick your lives, and fight endless waves for points
+- **Levels that fight back**: ropes to cut, barrels, traps and ambushes, and one big moment in most levels: outrun an avalanche, a flood or a stampede, hold a gate, ride a lift full of enemies
+- **The Arena**: pick one of fifteen fighters, even a boss or Marta with her pan, pick your lives, and fight endless waves for points. Rolling and the dive work here too, also in LAN duels: a dive from high takes two hearts, a miss leaves your sword stuck in the ground
 - **Five arenas to choose from**: a bridge with breaking planks, a burning village, a hall where the candles go out, a frozen lake and the old arena. Fighters talk before a duel, mock each other, and the game remembers every duel against every friend
 - **LAN**: in the Arena two players on the same network can fight together or against each other
 - **Statistics** for every level, every story and all time, and a chronicle of the lives you have finished
@@ -23,6 +24,9 @@ A medieval side-scrolling action game for Windows. You start as a boy in a shirt
 | Left / Right | Move |
 | Up | Jump, press twice to jump higher |
 | Ctrl | Crouch |
+| Space | Roll, nothing can hit you while you roll |
+| Down + Q in the air | Dive with the sword down, bounce off an enemy |
+| Q just in time | Parry |
 | Back + strike | Turn around and hit at once |
 | Q W E R | Quick, heavy, thrust and whirlwind attacks |
 | T | Bow (limited arrows) |

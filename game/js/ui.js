@@ -178,14 +178,14 @@ SCREENS.trialend={
 };
 // ── Controls
 const CONTROLS=[
-  ['Left / Right','move'],['Up','jump, press twice to jump higher'],['Ctrl','crouch, with Up: drop down'],
+  ['Left / Right','move'],['Up','jump, press twice to jump higher'],['Ctrl','crouch, with Up: drop down'],['Space','roll. Nothing can hit you while you roll'],['In the air: Down + Q','dive with the point of the sword down, bounce off an enemy'],
   ['Q','quick strike'],['W','heavy strike, breaks shields'],['E','thrust forward'],['R','whirlwind, hits both sides'],['T','shoot the bow'],['Y','rage, when the bar is full'],['U','drink a healing potion'],
-  ['Enter','talk, choose, continue'],['1-9, X, C','in the Arena: change the weapon, the bow'],['H','in the Arena: mock the enemy. It fills your rage, if nobody hits you'],['Q in time','parry: stand calm, strike as the blow lands (once learned)'],['P or Esc','pause'],['Back + strike','turn around and hit at once'],['F11','full screen on or off']];
+  ['Enter','talk, choose, continue'],['1-9, X, C','in the Arena: change the weapon, the bow'],['H','in the Arena: mock the enemy. It fills your rage, if nobody hits you'],['Q in time','parry: stand calm, strike just as the blow lands'],['P or Esc','pause'],['Back + strike','turn around and hit at once'],['F11','full screen on or off']];
 function openControls(back){ui.back=back;setState('controls')}
 SCREENS.controls={
   step(){tick++;if(OK()||ESC()){sfx.menu();setState(ui.back)}},
   draw(){drawBG('forest',tick*.4);overlay(.62);txt('CONTROLS',W/2,46,26,'#f0d48a');
-    CONTROLS.forEach((c,i)=>{txt(c[0],W/2-62,66+i*15,12,'#ffd96b','right');txt(c[1],W/2-44,66+i*15,12,'#f3eee2','left',false)});
+    CONTROLS.forEach((c,i)=>{txt(c[0],W/2-62,64+i*13.6,11.5,'#ffd96b','right');txt(c[1],W/2-44,64+i*13.6,11.5,'#f3eee2','left',false)});
     txt('Strikes and arrows go upward by themselves when the enemy is above you.',W/2,322,10.5,'#bdb6a8','center',false);txt('Enter: back',W/2,344,11,'#ffd96b')}
 };
 // ── Pause
@@ -432,21 +432,21 @@ SCREENS.over={
 // ── The game itself
 SCREENS.play={step(){if(hit.KeyP||hit.Escape)pauseGame();else if(NET.role)lanPlay();else updPlay()},draw(){drawPlay()}};
 function drawPlay(noHud){
-  drawBG(L.theme,cam);if(L.stands)drawStands();
+  drawBG(L.theme,cam);if(L.stands)drawStands();if(L.props)drawMist();
   g.save();g.translate(-cam+(shake?rnd(-shake,shake)*.5:0),shake?rnd(-shake,shake)*.5:0);
-  drawWorld();if(L.arena)drawPlaceBack();for(const n of npcs)if(n.x>cam-80&&n.x<cam+W+80)drawNpc(n);
+  if(L.hold&&wild)drawHoldBack();drawWorld();if(L.props)drawProps();if(L.arena)drawPlaceBack();for(const n of npcs)if(n.x>cam-80&&n.x<cam+W+80)drawNpc(n);
   for(const q of stains)if(q.x>cam-10&&q.x<cam+W+10){g.globalAlpha=.8;g.fillStyle=q.c;g.beginPath();g.ellipse(q.x,q.y+1.2,q.w,1.5,0,0,TAU);g.fill()}g.globalAlpha=1;
   for(const d of doors)drawDoor(d);
   if(L.town||L.bosses&&!L.bosses.length&&!L.arena)drawSign(L.len-52);
   for(const i of items)if(i.x>cam-30&&i.x<cam+W+30)drawItem(i);
-  for(const e of ens)drawEnemy(e);
+  drawBodies();for(const e of ens)drawEnemy(e);if(L.props)drawHunter();
   for(const p of G.ps)drawHero(p);if(L.arena&&G.ps.length>1)drawTags();
   if((G.camp==='black'||G.camp==='last'||G.camp==='main'&&G.seen.village_start&&!L.as)&&!L.room)drawWisp();
   for(const a of allies)drawAlly(a);
   for(const p of G.ps)if(p.fal&&hasFalcon(p)&&!L.town&&!p.dead&&!p.out)drawFalcon(p.fal,p.face);
   if(L.arena&&A)drawArenaFx();
   for(const s of shots)drawShot(s);for(const b of bad)drawBad(b);
-  for(const q of parts){g.globalAlpha=clamp(q.t/q.m*1.4,0,1);circ(q.x,q.y,q.r,q.c)}g.globalAlpha=1;if(L.arena)drawPlaceFront();
+  for(const q of parts){g.globalAlpha=clamp(q.t/q.m*1.4,0,1);circ(q.x,q.y,q.r,q.c)}g.globalAlpha=1;if(L.arena)drawPlaceFront();if(L.props){drawNear();drawDark()}
   for(const q of texts){g.globalAlpha=clamp(q.t/25,0,1);txt(q.s,clamp(q.x,cam+90,cam+W-90),q.y,11,q.c)}g.globalAlpha=1;
   const n=state==='play'&&nearNpc();if(n)txt('Enter: talk to '+n.d.name,clamp(n.x,cam+90,cam+W-90),n.y-(n.d.look.stall?92:56),11,'#ffe9a8');
   if(state==='play'&&!n){const d=nearDoor(),r=nearRelic();if(d)txt('Enter: go inside',clamp(d.x,cam+90,cam+W-90),d.y-48,11,'#ffe9a8');

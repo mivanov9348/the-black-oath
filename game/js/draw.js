@@ -42,7 +42,9 @@ const HERO_CLS={ // cape, plume, shirt, hair
 };
 const SKIN='#ecc19a';
 function drawHero(p){
-  if(p.out||p.dead||(p.inv>0&&!(p.bats>0)&&(tick>>2)%2&&state==='play'&&!(L.arena&&A&&A.intro>0)))return;
+  if(p.out||p.dead||(p.inv>0&&!(p.bats>0)&&!(p.roll>0||p.rest>ROLL_REST-3||p.pogo>10||p.atk&&p.atk.down)&&(tick>>2)%2&&state==='play'&&!(L.arena&&A&&A.intro>0)))return;
+  if(p.pogo>24){drawHero({...p,pogo:0,y:p.y+9,flip:0,atk:{k:'q',f:HANG+3,down:true}});return} // the sword is still in the enemy
+  if(p.roll>0){const q=p.roll;g.save();g.translate(p.x,p.y-9);g.rotate(p.face*(1-q/ROLL)*TAU);g.scale(.92,.92);g.translate(-p.x,-p.y+9);drawHero({...p,y:p.y-3,roll:0,rest:0,inv:0,atk:null,flip:0,crouch:true,on:true,vx:0});g.restore();return}
   if(p.taunt>0){const s=p.taunt;g.save();g.translate(p.x,p.y-Math.abs(Math.sin(s*.25))*7);g.rotate(Math.sin(s*.25)*.16);g.translate(-p.x,-p.y);drawHero({...p,taunt:0,face:(s>>4)%2?p.face:-p.face});g.restore();return} // a mocking dance
   if(p.skin){drawSkin(p);return}
   const V=HERO_CLS[p.cls]||HERO_CLS.boy,M=HERO_LOOK[V.dark?'dark':'steel'],[ba,bd]=M[p.body]||V.shirt,sleeve=p.body>1?ba:V.shirt[0];
@@ -54,6 +56,7 @@ function drawHero(p){
   if(p.crouch){g.translate(0,12)}
   if(p.body>1||p.cls!=='boy')poly(V.cape,-4,-29-bob,4,-29-bob,-3,-12,-8-sway,-7+Math.sin(tick*.2)*1.5,-13-sway,-10);
   if(p.crouch){rect(-8,-16,14,5,ld);rect(2,-16,9,4,la);rect(8,-16,4,4,fa)}
+  else if(p.atk&&p.atk.down){line(ld,5,-2,-14,-7,-13,-10,-7);line(la,5,2,-14,6,-17,3,-9);rect(-13,-8,5,4,fd);rect(1,-10,5,4,fa)}
   else if(!p.on){line(ld,5,-2,-14,-6,-8,-9,-9);line(la,5,2,-14,7,-10,5,-4);rect(-11,-11,5,4,fd);rect(3,-5,6,3.5,fa)}
   else legs(p.ph,mv,la,ld,14,-14,fa,fd);
   g.translate(0,-bob);
@@ -79,9 +82,20 @@ function drawHero(p){
   else if(p.head===3)line(V.pl,3.5,-1,-39,-6,-41,-11-sway*.4,-37+Math.sin(tick*.2));
   drawArm(p,sleeve,ha,p.body>1?ba:null);g.restore();
 }
+// Both hands on the hilt, the point of the sword straight down
+function stabArms(p,sleeve,ha,hold){
+  const a=p.atk,S=SW[p.mel],up=!p.stuck&&a.f<=HANG,x=p.stuck?9:4,y=p.stuck?-S.r-9+(p.stuck>12?2:0):up?-34-a.f*1.2:-18;
+  if(!p.stuck&&!up){ // the air tears apart
+    const h=Math.min(70,(a.f-HANG)*14);g.globalAlpha=.32;poly(S.flame?'#ff9a3d':S.dark?'#ff5a6a':S.c,x-11,-26-h,x,y+S.r+20,x+11,-26-h);g.globalAlpha=.6;poly('#fff',x-3.5,-20-h*.8,x,y+S.r+16,x+3.5,-20-h*.8);g.globalAlpha=1}
+  if(up)circ(x,y+4,5+a.f*1.3,'rgba(255,255,255,.2)');
+  g.save();g.translate(x,y);if(p.stuck)g.rotate(Math.sin(p.stuck*1.6)*.012*p.stuck);g.rotate(Math.PI/2);hold();g.restore();
+  line(sleeve,4,-3,-24,x-1,y-1);line(sleeve,4,3,-24,x+1,y+2);circ(x-1,y-1,2.6,ha);circ(x+1,y+2.4,2.6,ha);
+  if(p.stuck>9){g.globalAlpha=(p.stuck-9)/8;for(const s of[-1,1])line('#fff',1.4,x+s*4,8,x+s*(24-p.stuck),2);g.globalAlpha=1}
+}
 // The arm with the weapon, the bow or a strike. sleeve, ha (hand), pad (shoulder plate): colours
 function drawArm(p,sleeve,ha,pad){
   const hold=()=>p.tool?TOOLS[p.tool](SW[p.mel]):drawSword(p.mel);
+  if(p.stuck>0||p.atk&&p.atk.down){stabArms(p,sleeve,ha,hold);return}
   if(p.atk){
     const a=p.atk,A=ATK[a.k],S=SW[p.mel],q=clamp((a.f-A.a+2)/(A.b-A.a),0,1),on=a.f>=A.a&&a.f<=A.b+2;let r=0,ext=0;
     if(a.k==='q')r=-2+q*2.8;

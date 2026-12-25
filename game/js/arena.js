@@ -192,7 +192,7 @@ function arenaHud(){
   if(!A.duel)txt(boss?'':'Next boss: '+fmtTime(A.next+59),W/2,34,9.5,'#bdb6a8','center',false);
   if(p.out)txt('You are out. Your friend fights on.',W/2,60,13,'#ff9a8a');
   if(p.chain>0&&!A.duel){txt('×'+m,W-12,56,m>4?24:18,m>=10?'#ff8a3a':'#ffd96b','right');txt('Streak: '+p.chain,W-12,70,9.5,'#f3eee2','right',false);if(m<10){rect(W-62,75,50,3,'rgba(0,0,0,.6)');rect(W-62,75,50*(p.chain%5)/5,3,'#ffd96b')}}
-  if(A.t<900&&!A.intro)txt(A.t%600<420?'1-9 or X: weapon     C: bow     Y: '+FIGHTERS[p.id].y:'H: mock the enemy. It fills your rage, if nobody hits you',402,H-7,10,'#ffe9a8');
+  if(A.t<900&&!A.intro)txt(A.t%600<300?'1-9 or X: weapon     C: bow     Y: '+FIGHTERS[p.id].y:A.t%600<460?'Space: roll     In the air, Down + Q: dive with the sword':'H: mock the enemy. It fills your rage, if nobody hits you',402,H-7,10,'#ffe9a8');
 }
 // ── The end of a fight and the ten best
 function arenaEnd(){

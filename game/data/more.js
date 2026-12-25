@@ -125,7 +125,7 @@ Object.assign(TALK,{
   ['musashi','You fight like someone who is still saying goodbye.'],
   ['rowan','I said goodbye a year ago.'],
   ['musashi','With your mouth. The sword is slower. Come, I will show you one thing. Do nothing, for as long as you can. Then one short cut.'],
-  ['narrator','You have learned to PARRY. Stand calm for a moment, then use the quick strike (Q) just as a blow or an arrow reaches you. It costs you nothing, and the enemy loses his balance.']],
+  ['narrator','You have mastered the PARRY. Stand calm for a moment, then use the quick strike (Q) just as a blow or an arrow reaches you. From now on you have half as much time again to do it.']],
  p_voices_start:[
   ['narrator','A village in the woods. On the only wall stands a girl with a white banner, and under the wall stand three hundred of Varric’s men.'],
   ['joan','You are late.'],

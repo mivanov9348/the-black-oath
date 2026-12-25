@@ -67,7 +67,7 @@ p=G.ps[0];for(const t in TALK)G.seen[t]=1;setState('play');G.bi=1;queue=[];ens=[
 for(let i=0;i<700&&state==='play';i++)run(1,{ArrowDown:1});ok(state==='clear','kneeling ends it: '+state);run(30);tap('Enter');ok(L.id==='throne'&&G.ps[0].cls==='boy'&&G.ps[0].mel===6&&G.ps[0].gold===55&&G.ps[0].maxH===8,'and the hero wakes up with everything');
 // parry
 const duelAt=(parry,wait)=>{newLife('prince','Rowan');p=G.ps[0];p.parry=parry;for(const t in TALK)G.seen[t]=1;loadStage(0);setState('play');queue=[];ens=[];spawnT=1e9;p.x=200;p.y=GY;run(40);p.inv=0;p.arm=0;p.hearts=5;const k=spawn('knight',300,GY);hit.KeyQ=1;run(wait);hurtPlayer(p,false,k);return k};
-let k0=duelAt(1,4);ok(p.hearts===5&&p.inv===34&&k0.stun>0,'a quick strike in time parries: '+p.hearts);k0=duelAt(0,4);ok(p.hearts===4,'without the lesson it does not');k0=duelAt(1,14);ok(p.hearts===4,'too early does not help');
+let k0=duelAt(1,4);ok(p.hearts===5&&p.inv===34&&k0.stun>0,'a quick strike in time parries: '+p.hearts);k0=duelAt(0,4);ok(p.hearts===5,'without the lesson too');k0=duelAt(0,8);ok(p.hearts===4,'but only in the first moment');k0=duelAt(1,8);ok(p.hearts===5,'the lesson gives more time');k0=duelAt(1,14);ok(p.hearts===4,'too early does not help');
 p.inv=0;p.atk={k:'q',f:3,ok:true};bad=[];ok(!parried(p,{kind:'shock'})&&parried(p,{kind:'arrow',x:0,y:0,vx:-3}),'arrows can be parried, waves in the ground cannot');
 // keep or let go, and the third ending
 const beat=(id,n)=>{newLife('black','Rowan');for(const t in TALK)G.seen[t]=1;loadStage(BLACK.findIndex(s=>s.id===id));setState('play');finishBoss();ok(state==='decide',id+' asks for a decision');run(30);if(n)tap('ArrowRight');const h=G.ps[0].maxH;tap('Enter');return h};

@@ -14,6 +14,8 @@ function spawn(t,x,y){
 function damage(e,d,kind,dx,dy){
   if(e.gone)return true;
   if(e.pl)return duelHit(e,kind==='w'||kind==='y'?2:1,dx);
+  if(e.flung===1){flingBack(e,dx);return false}
+  e.push=[Math.sign(dx),kind];
   if(e.boss&&bossIntro>0||e.st==='bats')return true;
   if(e.boss&&e.st==='guard'&&kind!=='fire'){ // two crossed swords or a raised shield: whoever strikes first pays for it
     sfx.clang();burst(e.x+e.face*14,e.y-28,10,['#fff','#ffe9a8'],3);if(!e.gd){e.gd=1;text(e.x,e.y-e.h-12,'PATIENCE!','#8fdcff');e.tm=Math.min(e.tm,3);e.hot=1}return true}
@@ -33,7 +35,7 @@ function damage(e,d,kind,dx,dy){
 function kill(e){
   e.gone=true;const pts=L.arena?arenaKill(e):e.s;G.score+=pts;text(e.x,e.y-e.h-4,'+'+pts);
   const c=EN[e.t].cols||['#ff9a3d','#ffe08a','#c33'];dropGold(e.x,e.y-10,EN[e.t].gold||0);
-  burst(e.x,e.y-e.h/2,e.boss?60:8,c,e.boss?7:3.5);bleed(e.x,e.y-e.h/2,0,e.boss?90:26,EN[e.t].blood);sfx.die();
+  burst(e.x,e.y-e.h/2,e.boss?60:8,c,e.boss?7:3.5);flyAway(e);bleed(e.x,e.y-e.h/2,0,e.boss?90:26,EN[e.t].blood);sfx.die();
   G.kills++;addStat('kills');addFoe(e.t);reapSoul(e);
   if(e.k==='ogre'){shake=8;sfx.boom();items.push({k:'heart',x:e.x,y:e.y-22})}
   if(e.boss&&L.arena)arenaBossDown(e);
@@ -53,11 +55,12 @@ function eshot(x,y,vx,vy,kind,gr=0,r=5){if(boss&&(kind==='shock'||kind==='wave')
 function aimed(e,x,y,s,kind,spread=0){const p=nearest(e);if(!p)return;const a=Math.atan2(p.y-18-y,p.x-x)+spread;eshot(x,y,Math.cos(a)*s,Math.sin(a)*s,kind)}
 function updEnemy(e){
   if(e.pl)return;
-  e.age++;if(e.fl>0)e.fl--;const v=pace();
+  e.age++;if(e.fl>0)e.fl--;const v=pace()*(L.props&&drumming(e)?1.5:1);
   const p=nearest(e)||{x:e.x-100,y:GY,vx:0,vy:0,face:1,on:true}; // nobody is standing: every field a boss asks for must be here
   const dx=p.x-e.x,ad=Math.abs(dx),dir=dx<0?-1:1;
   if(e.boss)return updBoss(e,p,dx,ad,dir);
   if(e.x<cam-60||e.y>H+60){e.gone=true;return}
+  if(L.props&&wildEnemy(e,p,dx,ad,dir,v))return;
   if(e.kb){e.x+=e.kb;e.kb*=.8;if(Math.abs(e.kb)<.2)e.kb=0}
   if(e.stun>0){e.stun--;if(e.k!=='garg'&&e.k!=='wizard'){e.vx=0;phys(e)}return}
   if(AI[e.k]){AI[e.k](e,p,dx,ad,dir,v);return}

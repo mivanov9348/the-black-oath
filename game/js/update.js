@@ -81,6 +81,7 @@ function updFalcon(p){
 function updPlay(){
   if(L.arena&&A.intro>0){introStep();return}
   if(freeze>0){freeze--;frozen=true;return}
+  if(slowT>0&&slowT--%3){frozen=true;return} // the last blow of a big fight is seen slowly
   tick++;music(!!boss&&!clearT);G.lt++;addStat('t');if(tick%1800===0&&G.stats)saveStats();
   const p=G.ps[0];
   for(const q of G.ps){
@@ -91,6 +92,7 @@ function updPlay(){
   if(!p.dead&&!p.out){let t=clamp(p.x-W*.42,0,L.len-W);
     if(L.find)for(const i of items)if(i.k==='thing'){t=Math.min(t,i.x-70);if(p.x>cam+W-40&&tick%110===0&&i.x<cam+W)text(i.x,i.y-26,'Do not forget this!','#ffe9a8')} // nothing is left behind
     if(L.town)cam+=(t-cam)*.12;else if(t>cam)cam+=Math.min((t-cam)*.12,4)}
+  if(L.props)wildStep(p);
   if(hit.Enter){const n=nearNpc();if(n){talkTo(n);return}const d=nearDoor();if(d){enterRoom(d);return}const r=nearRelic();if(r){takeRelic(r);return}}
   if(L.arena)updArena(p);
   else if(L.town){if(p.x>L.len-46){L.room?leaveRoom():nextStage();return}}
@@ -105,7 +107,7 @@ function updPlay(){
       const b=L.bosses[G.bi];if(bossIntro===30&&b.before&&!G.seen[b.before]){say(b.before,()=>b.offer&&!G.flags[b.offer.flag]?decide(b.offer,()=>setState('play')):setState('play'));return}
       if(bossIntro===30&&b.offer&&!G.flags[b.offer.flag]){decide(b.offer,()=>setState('play'));return}
     }
-    while(queue.length&&queue[0].x<cam+W+30){const q=queue.shift();spawn(q.t,q.x,q.y)}
+    while(queue.length&&queue[0].x<cam+W+30){const q=queue.shift(),e=spawn(q.t,q.x,q.y);if(q.o)e[q.o]=1}
     if(!boss&&--spawnT<=0){spawnT=rnd(230,340)/pace()|0;const r=L.roam||['skel','skel','wolf'];if(r.length&&ens.length<4&&groundAt(cam+W+20))spawn(r[Math.random()*r.length|0],cam+W+20,GY)}
     // a new bow drops now and then during boss fights
     if(boss&&!clearT&&!bossIntro&&++G.bowT>720){G.bowT=0;if(!p.ar&&!items.some(i=>BOWS[i.k]))items.push({k:L.bow||'bow',x:rnd(cam+120,cam+W-120),y:GY-26})}
@@ -131,6 +133,7 @@ function updPlay(){
 }
 // Blood, sparks and flying words
 function updParts(){
+  updBodies();
   for(const q of parts){const y=q.y;q.vy+=q.g;q.x+=q.vx;q.y+=q.vy;q.t--;
     if(q.b&&q.vy>0)for(const w of plats)if(y<=w.y&&q.y>=w.y&&q.x>w.x&&q.x<w.x+w.w){q.t=0;stain(q.x,w.y,q.r,q.c);break}}
   for(const q of texts){q.y-=.45;q.t--}

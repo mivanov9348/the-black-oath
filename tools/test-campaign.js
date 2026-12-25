@@ -14,14 +14,16 @@ function play(){
     if(n){if(Math.abs(n.x-p.x)<20){st.met[n.id]=1;press('Enter')}else press(n.x>p.x?'ArrowRight':'ArrowLeft')}else press('ArrowRight');return}
   const door=nearDoor();if(door){press('Enter');return}
   const n=nearNpc();if(n&&!st.met[n.id]){st.met[n.id]=1;press('Enter');return}
-  const e=ens.filter(e=>!e.hidden&&(e.boss||e.y<p.y+45)&&e.x>cam&&e.x<cam+W&&Math.abs(e.x-p.x)<170).sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];let mv=1;
+  const shut=L.props&&wild.hold&&wild.hold.on===1,e=ens.filter(e=>!e.hidden&&(e.boss||e.y<p.y+45)&&e.x>cam&&e.x<cam+W&&Math.abs(e.x-p.x)<(shut?W:170)).sort((a,b)=>Math.abs(a.x-p.x)-Math.abs(b.x-p.x))[0];let mv=1;
   const it=items.find(i=>i.k!=='coin'&&i.x>cam&&Math.abs(i.x-p.x)<14&&i.y<p.y-46);
   if(it&&p.on&&!e)press('ArrowUp');if(it&&!p.on&&p.vy>-1&&p.dj)press('ArrowUp');
   const th=L.find&&!e&&items.find(i=>i.k==='thing'&&i.x<cam+W-30);if(th&&th.x<p.x-10)mv=-1;if(th&&Math.abs(th.x-p.x)<16&&th.y<p.y-46){mv=0;if(p.on)press('ArrowUp');else if(p.vy>-1&&p.dj)press('ArrowUp')}
+  if(shut&&!e)mv=p.x<cam+W/2-20?1:p.x>cam+W/2+20?-1:0;
+  if(th&&Math.abs(th.x-p.x)<30&&th.y>p.y+20){K.ArrowDown=1;if(p.on)press('ArrowUp');else if(p.vy>0)press('KeyQ')} // it lies under the platform: down through the boards and strike
   if(boss&&!e)mv=Math.abs(boss.x-p.x)>20?Math.sign(boss.x-p.x):0;
   if(e){
     const d=e.x-p.x,ad=Math.abs(d),s=Math.sign(d)||1,reach=SW[p.mel].r+8+e.w*.7,above=e.y-e.h/2<p.y-62;mv=ad>reach?s:0;
-    if(e.x<p.x-60&&!boss)mv=1;
+    if(e.x<p.x-60&&!boss&&!shut)mv=1;
     if(ad<reach+8&&f%10===0){if(p.face!==s)mv=s;press(p.rage>=100?'KeyY':e.shield?'KeyW':(f%40===0&&p.rcd<=0)?'KeyR':'KeyQ')}
     if(above&&ad<60&&p.on&&f%50===0)press('ArrowUp');if(above&&!p.on&&p.vy>-.5&&p.dj)press('ArrowUp');
     if(ad<150&&ad>60&&p.ar&&f%20===0)press('KeyT');
@@ -29,9 +31,19 @@ function play(){
     if(e.at>0&&e.at<=36&&e.t==='lancer'&&ad<90&&p.on)press('ArrowUp');
     if(ad<reach*.55&&e.stun<=0&&!above&&e.st!=='land')mv=-s;
   }
-  if(!boss&&stuck>150){mv=1;if(stuck>260)stuck=0}
+  if(!boss&&!shut&&stuck>150){mv=1;if(stuck>260)stuck=0}
   if(boss&&boss.st==='bats'&&boss.tm<125&&p.on){K.ControlLeft=1;mv=0}
   if(bad.some(b=>(b.kind==='spike'||b.kind==='bell')&&Math.abs(b.x-p.x)<24)){const b=bad.find(b=>(b.kind==='spike'||b.kind==='bell')&&Math.abs(b.x-p.x)<24);mv=p.x>=b.x?1:-1;if(b.kind==='spike'&&b.t<b.on+10&&p.on)press('ArrowUp')}
+  if(L.props){ // traps: run from the troll, jump over thorns, roll under logs
+    const c=wild.chase;if(c&&c.on<3)mv=1;
+    if(p.on&&mv&&wild.ps.some(q=>q.k==='thorns'&&(mv>0?q.x-p.x<26&&q.b>p.x:p.x-q.b<26&&q.x<p.x)))press('ArrowUp');
+    if(wild.ps.some(q=>q.k==='thorns'&&p.x>q.x-10&&p.x<q.b+10)&&!p.on&&p.vy>1&&p.dj)press('ArrowUp');
+    if(p.on&&wild.ps.some(q=>q.k==='tree'&&q.on===1&&p.x>q.x+10&&p.x<q.x+125||q.k==='swing'&&Math.abs(swingAt(q).x-p.x)<44))press('Space');
+  }
+  if(L.props&&p.on&&!(wild.chase&&wild.chase.on<3)){ // waits for spikes, steps away from what falls
+    if(wild.ps.some(q=>q.k==='spear'&&spearAt(q)&&(mv>0?q.x-p.x<24&&q.b>p.x+4&&p.x<q.x+4:p.x-q.b<24&&q.x<p.x-4&&p.x>q.b-4)))mv=0;
+    if(wild.ps.some(q=>q.k==='spear'&&spearAt(q)===1&&p.x>q.x&&p.x<q.b||q.k==='drop'&&q.on===1&&Math.abs(q.x-p.x)<20))press('Space');
+  }
   if(mv>0)K.ArrowRight=1;if(mv<0)K.ArrowLeft=1;
   const nx=p.x+mv*(L.ice?22:16);
   if(p.on&&mv&&!plats.some(q=>nx>q.x&&nx<q.x+q.w&&q.y>=p.y-1))press('ArrowUp');
