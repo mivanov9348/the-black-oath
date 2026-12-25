@@ -1,7 +1,7 @@
 'use strict';
 // ───────── "What is new": shown once in the main menu after an update. The words are in data/news.js ─────────
 const verNum=v=>String(v).split('.').reduce((s,q)=>s*1000+(+q||0),0);
-const NEW_FROM='5.0.0'; // versions before 5.1.1 did not write down what the player has seen
+const NEW_FROM='5.0.0'; // versions before 5.1.2 did not write down what the player has seen
 // The pages the player has not seen yet. seen: the last version he has played, played: has this computer ever run the game
 const unread=(now,seen,played)=>played?NEWS.filter(q=>verNum(q.v)>verNum(seen||NEW_FROM)&&verNum(q.v)<=verNum(now)):[];
 const NEWS_NOW=window.gameVersion||'',newsLeft={n:0};
