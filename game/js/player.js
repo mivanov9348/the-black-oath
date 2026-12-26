@@ -41,6 +41,7 @@ function hurtPlayer(p,pit,src){
 function updPlayer(p){
   if(p.out)return;
   if(p.dead){
+    p.vine=null;p.wet=0;
     if(--p.dead===0){
       if(p.lives<=0){p.dead=0;p.out=true}
       else Object.assign(p,{x:safeX(),y:40,vx:0,vy:0,hearts:p.maxH,arm:p.body+(p.plate||0),inv:150,on:false,atk:null,flip:0,roll:0,stuck:0,pogo:0});
@@ -57,20 +58,21 @@ function updPlayer(p){
   p.calm=p.atk?0:p.calm+1;if(p.bats>0){p.bats--;p.inv=Math.max(p.inv,8)}
   const slow=p.on&&p.atk&&p.atk.k!=='q'&&p.atk.k!=='r',sp=p.crouch?.9:slow?.6:2.25*(1+.04*p.feet+.012*(p.agi||0)+.1*rel(p,'swift')+(p.wolf>0?.35:0));
   if(p.rest>0&&--p.rest===0)p.twice=0;if(p.pogo>0)p.pogo--;
+  if(p.vine){vineStep(p,k);return}if(p.fling>0&&(p.on||--p.fling<=0))p.fling=0;
   if(keysOf(p).hit.Space&&!p.stun)startRoll(p,dx);
-  if(p.roll>0){rollStep(p);k.atk={};p.crouch=false}else p.vx+=(dx*sp-p.vx)*(L.ice&&p.on?.09:.35);
+  if(p.roll>0){rollStep(p);k.atk={};p.crouch=false}else p.vx+=(dx*sp-p.vx)*(p.fling>0?.05:L.ice&&p.on?.09:.35);
   if(keysOf(p).hit.KeyU&&!p.taunt)drinkPotion(p);
   updAttack(p,k);
   if(p.on)p.dj=1+rel(p,'feather')+worn(p,'cloud');p.coy=p.on?6:p.coy-1;if(p.flip>0)p.flip--;
   if(k.jump){if(p.roll>0)p.roll=0;if(p.atk&&p.atk.down&&p.dj)p.atk=null;
-    if(p.crouch&&p.plat&&!p.plat.gr){p.drop=12;p.on=false;p.coy=0}
+    if(p.crouch&&p.plat&&!p.plat.gr&&!p.plat.solid){p.drop=12;p.on=false;p.coy=0}
     else if(p.coy>0){p.vy=p.light?-8.5:-7.3;p.coy=0;addStat('jumps');sfx.jump();burst(p.x,p.y,4,['#a89'],1.2)}
     else if(p.dj){p.dj--;addStat('jumps');p.vy=-7.8;p.flip=22;tone(330,.16,'square',.07,660);burst(p.x,p.y,9,['#fff','#cde'],2)}
   }
   if(!k.hold&&p.vy<-3&&!p.flip&&!p.pogo)p.vy=-3;
   if(p.light&&k.hold&&p.vy>1.5&&!(p.atk&&p.atk.down))p.vy=1.5; // the Samodiva falls slowly
   if(p.drop>0)p.drop--;
-  phys(p,p.drop>0);
+  const pushed=pushOn(p);p.vx+=pushed;phys(p,p.drop>0);if(!p.wall)p.vx-=pushed;keepSafe(p);
   p.x=clamp(p.x,cam+12,cam+W-12);
   if(p.y>H+30){hurtPlayer(p,true);return}
   if(p.on&&Math.abs(p.vx)>.4)p.ph+=p.crouch?.14:.24;else if(p.on)p.ph=0;

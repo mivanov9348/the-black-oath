@@ -440,7 +440,7 @@ function drawPlay(noHud){
   for(const p of G.ps)if(p.fal&&hasFalcon(p)&&!L.town&&!p.dead&&!p.out)drawFalcon(p.fal,p.face);
   drawBladeFx();if(L.arena&&A)drawArenaFx();
   for(const s of shots)drawShot(s);for(const b of bad)drawBad(b);
-  for(const q of parts){g.globalAlpha=clamp(q.t/q.m*1.4,0,1);circ(q.x,q.y,q.r,q.c)}g.globalAlpha=1;if(L.arena)drawPlaceFront();if(L.props){drawNear();drawDark()}drawOwl(G.ps[0]);
+  for(const q of parts){g.globalAlpha=clamp(q.t/q.m*1.4,0,1);circ(q.x,q.y,q.r,q.c)}g.globalAlpha=1;if(L.arena)drawPlaceFront();drawWater();if(L.props){drawNear();drawDark()}drawOwl(G.ps[0]);
   for(const q of texts){g.globalAlpha=clamp(q.t/25,0,1);txt(q.s,clamp(q.x,cam+90,cam+W-90),q.y,11,q.c)}g.globalAlpha=1;
   const n=state==='play'&&nearNpc();if(n)txt('Enter: talk to '+n.d.name,clamp(n.x,cam+90,cam+W-90),n.y-(n.d.look.stall?92:56),11,'#ffe9a8');
   if(state==='play'&&!n){const d=nearDoor(),r=nearRelic();if(d)txt('Enter: go inside',clamp(d.x,cam+90,cam+W-90),d.y-48,11,'#ffe9a8');

@@ -2,6 +2,10 @@
 // ───────── What is new in every version, newest first. The player sees it once after an update (js/news.js) ─────────
 // Add a page for every version before it is published: the tests stop a version without one.
 const NEWS=[
+  {v:'5.4.0',t:'Seven Different Roads',l:[
+    'The whole first story is built again by hand. No two levels have the same ground or the same traps.',
+    'Rolling carts, vines, a tide, gates with levers, wind, sinking stones, a floor that falls.',
+    'The place takes part in the fight with the boss.']},
   {v:'5.3.0',t:'The Gravedigger',l:[
     'Five stars for every level with a boss. They bring gold and points, but a single star costs you a little.',
     'A new story: three levels, three bosses, three endings.',

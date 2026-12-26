@@ -146,7 +146,7 @@ function updProjectiles(){
     actor=s.by||null;s.vy+=s.g;s.x+=s.vx;s.y+=s.vy;
     if(s.upd){s.t--;s.upd(s);if(s.t<=0)s.dead=1;continue} // moves and strikes by its own rules
     if(--s.t<=0||s.x<cam-20||s.x>cam+W+20||s.y<-30||s.y>H+20){s.dead=1;continue}
-    if(s.y>GY&&groundAt(s.x)){s.dead=1;burst(s.x,GY,3,['#a98','#dcb'],1.5);continue}
+    if(L.terrain?inGround(s.x,s.y):s.y>GY&&groundAt(s.x)){s.dead=1;burst(s.x,s.y,3,['#a98','#dcb'],1.5);continue}
     if(s.k==='fire'&&tick%2===0)parts.push({x:s.x,y:s.y,vx:0,vy:-.3,g:0,t:12,m:12,r:3,c:'#ff7a2a'});
     for(const e of ens)if(!s.dead&&!s.hits.has(e)&&boxHit(e,s.x,s.y,4,4)){
       if(s.volley&&!s.volley.hit){s.volley.hit=true;addStat('ahits')}s.hits.add(e);const blocked=damage(e,s.d,s.k,s.vx,s.vy);if(!blocked)rareArrow(s);
@@ -166,8 +166,8 @@ function updProjectiles(){
     b.vy+=b.g;b.x+=b.vx;b.y+=b.vy;
     if(--b.t<=0||b.x<cam-30||b.x>cam+W+30||b.y>H+30||b.y<-80){b.dead=1;continue}
     if(b.kind==='bell'&&b.y>GY-14){b.dead=1;shake=10;sfx.bell();burst(b.x,GY,16,['#e6c15a','#8a6a2a','#fff'],4);for(const s of[-1,1])eshot(b.x+s*16,GY-7,s*2.7,0,'shock',0,8);continue}
-    if(b.kind==='shock'){if(!groundAt(b.x)){b.dead=1;continue}if(tick%3===0)parts.push({x:b.x,y:GY-2,vx:0,vy:-1,g:.05,t:14,m:14,r:2.5,c:'#b9a88c'})}
-    else if(b.kind!=='wave'&&b.vy>0&&b.y>GY-2&&groundAt(b.x)){b.dead=1;burst(b.x,GY,b.kind==='rock'?9:4,b.kind==='fire'?['#ff9a3d','#ffd36b']:b.kind==='ice'?['#bff0ff','#fff']:['#998','#665'],2.4);continue}
+    if(b.kind==='shock'){if(!groundAt(b.x)){b.dead=1;continue}if(L.terrain){const y=surfaceAt(b.x)-7;if(y<b.y-14){b.dead=1;continue}b.y=y}if(tick%3===0)parts.push({x:b.x,y:b.y+5,vx:0,vy:-1,g:.05,t:14,m:14,r:2.5,c:'#b9a88c'})}
+    else if(b.kind!=='wave'&&(L.terrain?inGround(b.x,b.y):b.vy>0&&b.y>GY-2&&groundAt(b.x))){b.dead=1;burst(b.x,L.terrain?b.y:GY,b.kind==='rock'?9:4,b.kind==='fire'?['#ff9a3d','#ffd36b']:b.kind==='ice'?['#bff0ff','#fff']:['#998','#665'],2.4);continue}
     for(const p of alive()){const q=pbox(p),r=b.r*.7;if(b.x+r>q.x0&&b.x-r<q.x1&&b.y+r>q.y0&&b.y-r<q.y1&&p.inv<=0){hurtPlayer(p,false,b);if(!UNBLOCKABLE.has(b.kind))b.dead=1}}
   }
 }

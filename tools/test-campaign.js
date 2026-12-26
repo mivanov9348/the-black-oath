@@ -4,6 +4,42 @@ muted=true;window.requestAnimationFrame=()=>0;
 const log=[],press=k=>{hit[k]=1;K[k]=1},t0=performance.now();
 let f=0,stuck=0,mc=0,st=null,frames=0,deaths=0,retries=0,bossAt=0,shopStep=0,lastState='';
 const note=()=>{if(st)log.push(`${st.id}: ${(frames/60)|0}s, boss at ${(bossAt/60)|0}s, deaths ${deaths}, retries ${retries}, gold ${G.ps[0].gold}, sword ${G.ps[0].mel}+${G.ps[0].sharp}, hearts ${G.ps[0].maxH}, letters ${G.letters.length}, armour ${SLOTS.map(s=>G.ps[0][s]).join('')}, rooms ${G.stats.total.doors}, level ${ME.lv}, blades ${ME.blades.length}, freed ${ME.saved}, fallen ${ME.wall.length}, relics ${G.ps[0].relics}`)};
+// The levels built by hand: walls, levers, vines, gates, water, things that sink (js/terrain.js, js/hazards.js)
+function terrainBot(p,mv,e){
+  const c=wild.chase&&wild.chase.on<3,q=k=>wild.ps.filter(o=>o.k===k&&Math.abs((o.X??o.x)-p.x)<260);
+  if(p.vine){const t=vineTip(p.vine);if(t.a>.3&&t.x>p.x-1&&Math.cos(tick*.034+p.vine.x)>0||t.a>.55)press('ArrowUp');K.ArrowRight=1;return null}
+  // a lever that still has work to do comes before the way ahead
+  const l=q('lever').find(o=>!o.on&&o.x>p.x-260&&o.x<p.x+130&&(o.x>cam+8));
+  if(l&&!boss&&(!e||Math.abs(e.x-p.x)>60)){const d=l.x-p.x;mv=Math.abs(d)>22?Math.sign(d):0;
+    if(p.y>l.b+30){if(Math.abs(d)<150&&p.on&&l.x>p.x){const s=plats.find(o=>!o.gr&&!o.solid&&o.y<p.y-20&&o.y>p.y-80&&Math.abs(o.x+o.w/2-p.x)<120);if(s){const m=s.x+s.w/2-p.x;mv=Math.abs(m)>14?Math.sign(m):0;if(!mv||Math.abs(m)<40)press('ArrowUp')}else press('ArrowUp')}else if(!p.on&&p.vy>-1&&p.dj)press('ArrowUp');if(!p.on)mv=Math.sign(d)}
+    else if(Math.abs(d)<30&&f%14===0){if(d&&p.face!==Math.sign(d))mv=Math.sign(d);press('KeyQ')}}
+  const w=q('watcher').find(o=>o.on<3&&Math.abs(o.X-p.x)<44&&Math.abs(o.y-p.y)<30);if(w&&!boss){mv=0;if((w.X>p.x)!==(p.face>0))mv=Math.sign(w.X-p.x);if(f%10===0)press('KeyQ')}
+  const b=q('biter').find(o=>o.on<3&&o.x>p.x-8&&o.x<p.x+48&&Math.abs(o.y-p.y)<40);if(b&&!c){if(f%8===0)press('KeyQ');if(b.x-p.x<34)mv=b.on===2?-1:0}else if(b&&p.on)press('ArrowUp');
+  const k=q('cart').find(o=>o.on===1&&o.v<0&&o.X>p.x-10&&o.X<p.x+58);if(k&&p.on)press('ArrowUp');
+  // gates and oil have a rhythm
+  if(!boss&&mv>0&&p.on){
+    if(q('portc').some(o=>o.x-p.x>8&&o.x-p.x<46&&portT(o)>78&&portT(o)<200))mv=0;
+    if(q('oil').some(o=>o.x-p.x>10&&o.x-p.x<48&&(o.p||0)>126&&o.p<207))mv=0;
+    if(!c&&q('geyser').some(o=>o.x-p.x>8&&o.x-p.x<60&&geyT(o)>78&&geyT(o)<152)&&!(p.plat&&p.plat.move&&wild.ps.some(s=>s.plat===p.plat&&s.s>50)))mv=0;
+    const j=q('gate').find(o=>o.plat&&o.x-p.x>0&&o.x-p.x<30);if(j)mv=0;
+  }
+  if(p.on&&q('oil').some(o=>Math.abs(o.x-p.x)<15&&o.p>134&&o.p<206))press('Space');
+  for(const o of[...q('icicle'),...q('rubble'),...q('beam')])if(o.on===1&&p.on&&Math.abs(o.x-p.x)<(o.k==='beam'?36:16)){press('Space');mv=mv||1}
+  if(q('beam').some(o=>o.on===2&&o.t>30&&o.x-p.x>0&&o.x-p.x<44)&&p.on)press('ArrowUp');
+  for(const o of q('flyby'))if(o.on===1&&o.t>50&&o.t<215&&p.x>o.x+20&&p.x<o.x+60+o.b){const s=plats.filter(z=>!firm(z)&&!z.move&&z.y<p.y-20&&z.x+z.w>o.x&&z.x<o.x+o.b+60).sort((a,z)=>Math.abs(a.x+a.w/2-p.x)-Math.abs(z.x+z.w/2-p.x))[0];const up=p.on&&p.plat&&!firm(p.plat);if(up)mv=0;else if(s){const m=s.x+s.w/2-p.x;mv=Math.abs(m)>12?Math.sign(m):0;if(p.on&&Math.abs(m)<50)press('ArrowUp');if(!p.on&&p.vy>-1&&p.dj)press('ArrowUp')}}
+  // water: be on a roof when it is high
+  if(L.tide&&!boss){const y=waterY();if(p.wet>10){if(f%22===0)press('ArrowUp')}
+    const roof=plats.filter(o=>o.look==='roof'&&o.x+o.w>p.x-20&&o.x<p.x+150&&o.y<p.y-10).sort((a,o)=>a.x-o.x)[0];if(roof&&p.on&&wild.wt%960>250&&wild.wt%960<800&&roof.x-p.x<26&&roof.x+roof.w>p.x)press('ArrowUp');if(!p.on&&roof&&p.vy>-1.5&&p.dj&&p.y>roof.y)press('ArrowUp')}
+  // walls and holes
+  if(p.wall&&mv===p.wall&&p.on)press('ArrowUp');if(p.wall&&!p.on&&p.vy>-1.5&&p.dj)press('ArrowUp');
+  if(mv){const stands=x=>plats.some(o=>x>o.x&&x<o.x+o.w&&(firm(o)?topAt(o,x)>p.y-60&&topAt(o,x)<p.y+90:o.y>=p.y-3)),nx=p.x+mv*(12+Math.abs(p.vx)*2);
+    if(p.on&&!stands(nx)){const v=q('vine').find(o=>o.x>p.x&&o.x-p.x<190);const ch=q('chand').find(o=>o.x>p.x&&o.x-p.x<190);
+      if(v){const t=vineTip(v);if(!(t.a<-.34&&!v.rest)){mv=0}else{press('ArrowUp')}}
+      else if(ch&&ch.plat.x-p.x>70)mv=0;
+      else if(L.wind&&wild.gust<-.2)mv=0;else press('ArrowUp')}
+    if(!p.on&&p.vy>1.5&&p.dj&&!plats.some(o=>p.x+mv*22>o.x&&p.x+mv*22<o.x+o.w&&topAt(o,p.x)>=p.y-2))press('ArrowUp')}
+  return mv;
+}
 function play(){
   const p=G.ps[0];if(p.dead===79)deaths++;if(p.dead)return;
   if(boss&&EN[boss.t].endless&&boss.age>240){K.ArrowDown=1;return}
@@ -44,9 +80,10 @@ function play(){
     if(wild.ps.some(q=>q.k==='spear'&&spearAt(q)&&(mv>0?q.x-p.x<24&&q.b>p.x+4&&p.x<q.x+4:p.x-q.b<24&&q.x<p.x-4&&p.x>q.b-4)))mv=0;
     if(wild.ps.some(q=>q.k==='spear'&&spearAt(q)===1&&p.x>q.x&&p.x<q.b||q.k==='drop'&&q.on===1&&Math.abs(q.x-p.x)<20))press('Space');
   }
+  if(L.terrain&&!L.room){mv=terrainBot(p,mv,e);if(mv===null)return}
   if(mv>0)K.ArrowRight=1;if(mv<0)K.ArrowLeft=1;
   const nx=p.x+mv*(L.ice?22:16);
-  if(p.on&&mv&&!plats.some(q=>nx>q.x&&nx<q.x+q.w&&q.y>=p.y-1))press('ArrowUp');
+  if(!L.terrain&&p.on&&mv&&!plats.some(q=>nx>q.x&&nx<q.x+q.w&&q.y>=p.y-1))press('ArrowUp');
   if(!p.on&&p.y>GY-8&&p.vy>0&&!groundAt(p.x)&&p.dj)press('ArrowUp');
   if(p.on&&bad.some(b=>(b.kind==='shock'||b.kind==='wave')&&Math.abs(b.x-p.x)<48&&(b.x-p.x)*b.vx<0))press('ArrowUp');
   if(bad.some(b=>Math.abs(b.x-p.x)<40&&Math.abs(b.y-p.y+20)<24)&&!p.atk)press('KeyQ');

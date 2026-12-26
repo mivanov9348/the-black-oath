@@ -28,7 +28,7 @@ const SWING=.026,THORN_H=14,BLAST=64;
 const swingAt=q=>{const a=Math.sin(tick*SWING+q.x)*.62;return{a,x:q.x+Math.sin(a)*q.b,y:60+Math.cos(a)*q.b}};
 const thornsAt=x=>!!wild&&wild.ps.some(q=>(q.k==='thorns'||q.k==='spear')&&x>q.x-16&&x<q.b+16);
 function makeWild(){
-  const w={hold:null,ps:L.props.map(a=>({k:a[0],x:a[1],b:a[2],c:a[3],on:0,t:0})),birds:[],chase:null};
+  const w={hold:null,ps:L.props.map(a=>mkProp(...a)),birds:[],chase:null};
   for(const q of w.ps)if(q.k==='crumble')plats.push(q.plat={x:q.x,y:q.b,w:q.c,crumble:q});
   for(const x of L.birds||[])for(let i=0;i<5;i++)w.birds.push({x:x+i*9+hash(x+i)*6,y:GY-2,vx:0,vy:0,s:hash(x*3+i),up:0});
   return w;
@@ -41,6 +41,7 @@ UNBLOCKABLE.add('trap');const TRAP={kind:'trap'};
 // ── The hero's sword against the things around
 function strikeProps(p,a,cx,cy,rx,ry){
   const near=(x,y,w,h)=>Math.abs(x-cx)<rx+w&&Math.abs(y-cy)<ry+h;
+  if(L.terrain)strikeHazards(p,a,near);
   for(const q of wild.ps){
     if(a.hits.has(q))continue;let hop=false;
     if(q.k==='rope'&&!q.on&&near(q.x,GY-24,6,22)){a.hits.add(q);cutRope(q)}
@@ -66,12 +67,14 @@ function blow(q){
 }
 // ── One frame
 function wildStep(p){
+  if(L.terrain)hazardStep(p);
   if(L.hold)holdStep(p);
   for(const q of wild.ps){
     if(q.k==='crumble'){crumbleStep(q);continue}
-    if((q.k==='thorns'||q.k==='spear'?q.b:q.k==='rope'?q.c:q.x)<cam-260||q.x>cam+W+260)continue;
+    if((q.k==='thorns'||q.k==='spear'?q.b:q.k==='rope'?q.c:q.x)<cam-(WIDE.has(q.k)?900:260)||q.x>cam+W+(WIDE.has(q.k)?500:260))continue;
     PROP[q.k]&&PROP[q.k](q,p);
   }
+  if(L.terrain)for(const s of shots)if(!s.dead&&s.by)shotHazards(s);
   for(const s of shots)if(!s.dead&&s.by)for(const q of wild.ps){
     if(q.on)continue;
     if(q.k==='rope'&&Math.abs(s.x-q.x)<7&&s.y>GY-48){cutRope(q);s.dead=1}
@@ -175,7 +178,7 @@ function chaseStep(p){
   spawnT=Math.max(spawnT,120);if(p.dead||p.out){c.rest=60;return}if(c.rest>0){c.rest--;return} // he waits for a hero who has just come back
   if(c.on===1){c.t--;if(c.t%16===0){shake=7;tone(60,.2,'sine',.4,34);burst(cam+rnd(0,40),rnd(120,280),8,['#4f7a37','#6b4526'],3)}
     if(c.t<=0){c.on=2;c.x=Math.max(cam-50,p.x-330);text(p.x,p.y-64,'RUN!','#ff4a3a');sfx.roar();shake=14;burst(cam+30,200,50,['#4f7a37','#6b4526','#a8764a'],7)}return}
-  const v=1.86+.2*clamp((c.x-C.from)/(C.to-C.from),0,1);c.x=Math.max(c.x+v,cam+16);c.ph+=.2;c.t++;
+  const v=(C.v||1.86)+.2*clamp((c.x-C.from)/(C.to-C.from),0,1);c.x=Math.max(c.x+v,cam+16);c.ph+=.2;c.t++;
   if(c.t%19===0){shake=Math.max(shake,5);tone(58,.16,'sine',.35,34);burst(c.x+20,GY,6,['#987','#654'],2.4)}
   if(wall){if(c.t%5===0)burst(c.x+rnd(0,26),rnd(140,GY),2,WALLS[C.who],2.4);if(c.t%130===90&&C.who!=='flood'&&!low)eshot(p.x+p.vx*52+rnd(-10,30),-8,0,1.2,C.who==='snow'?'ice':C.who==='shadow'?'orb':'fire',.09,7)}
   else if(c.t%150===90&&p.x-c.x>150){const T=46;eshot(c.x+34,GY-90,(p.x+p.vx*T*.8-c.x-34)/T,-2.6,'rock',.15,9);sfx.axe()}
@@ -235,9 +238,9 @@ function drawDark(){
 // ── Pictures
 const METAL=()=>['castle','cave','fire'].includes(styleOf(L.theme)),STONE=()=>TH[L.theme].base;
 const spikes=(x0,x1,y,h,c)=>{for(let x=x0;x<x1;x+=8)poly(c,x,y,x+4,y-h-hash(x)*5,x+8,y)};
-const PIC={
+const PIC={ // the older things are drawn for ground at 300, drawProps moves them
   sign(q){rect(q.x-1.5,GY-26,3,26,'#4a3020');poly('#8a5f38',q.x-15,GY-40,q.x+15,GY-41,q.x+16,GY-25,q.x-14,GY-24);line('#4a3020',1,q.x-10,GY-35,q.x+10,GY-35.5);line('#4a3020',1,q.x-10,GY-30,q.x+6,GY-30.4);
-    const p=G.ps[0],n=1-clamp((Math.abs(p.x-q.x)-95)/40,0,1);if(n>0&&state==='play'){g.globalAlpha=n;const l=q.b.split('|');l.forEach((s,i)=>txt(s,clamp(q.x,cam+130,cam+W-130),GY-52-(l.length-1-i)*15,12.5,i?'#f3eee2':'#ffe9a8'));g.globalAlpha=1}},
+    const p=G.ps[0],n=1-clamp((Math.abs(p.x-q.x)-95)/40,0,1);if(n>0&&state==='play'){g.globalAlpha=n;const l=q.b.split('|'),m=Math.max(130,...l.map(s=>s.length*3.5+8));l.forEach((s,i)=>txt(s,clamp(q.x,cam+m,cam+W-m),GY-52-(l.length-1-i)*15,12.5,i?'#f3eee2':'#ffe9a8'));g.globalAlpha=1}},
   rope(q){const y=q.on===2?GY-9:q.on?trunkY(q):66;
     if(!q.on){line('#c9b48a',1.6,q.x,GY-34,q.x+3,0);line('#c9b48a',1.6,q.b+16,y,q.b+16,0);line('#c9b48a',1.6,q.c-16,y,q.c-16,0)}
     rect(q.x-4,GY-30,8,30,'#5a3c24');rect(q.x-5,GY-31,10,3,'#8a5f38');if(!q.on){line('#e6d6a8',3,q.x-5,GY-22,q.x+5,GY-20);line('#e6d6a8',3,q.x-5,GY-17,q.x+5,GY-15);if((tick>>4)%3===0)circ(q.x+6,GY-24,1.4,'#fff')}
@@ -265,8 +268,9 @@ const PIC={
     poly('#2c2018',-9,4,-6,-122,6,-122,10,4);poly('#4a3626',-9,4,-6,-122,-2,-122,-2,4);for(const [y,w] of[[-72,34],[-92,30],[-112,24]])poly('#1f3a22',-w*(1-f*.6),y,0,y-34,w*(1-f*.45),y);g.restore()},
   crumble(q){if(q.on===2)return;const s=q.on===1?Math.sin(tick*1.5)*1.6:0;for(let x=0;x<q.c;x+=20){rect(q.x+x+s,q.b+(x%40?1:0),18,8,x%40?'#7a5636':'#6b4a2c');line('#3a2618',1,q.x+x+5+s,q.b+1,q.x+x+9+s,q.b+7)}}
 };
+const OLD_PIC=new Set(['sign','bush','grave','fire']);
 function drawProps(){
-  for(const q of wild.ps)if(q.x<cam+W+180&&(q.k==='thorns'?q.b:q.k==='rope'||q.k==='crumble'?q.x+260:q.x)>cam-180)PIC[q.k](q);
+  for(const q of wild.ps)if(WIDE.has(q.k)?q.x<cam+W+700&&q.x>cam-900:q.x<cam+W+180&&(q.k==='thorns'?q.b:q.k==='rope'||q.k==='crumble'?q.x+260:q.x)>cam-180){const m=OLD_PIC.has(q.k)&&q.y!==GY;if(m){g.save();g.translate(0,q.y-GY)}PIC[q.k](q);if(m)g.restore()}
   for(const b of wild.birds)if(b.x>cam-20&&b.x<cam+W+20&&b.y>-20){const f=b.up?Math.sin(tick*.6+b.s*9)*4:0,d=b.vx<0?-1:1;if(b.up)poly('#141a24',b.x-6,b.y-3-f,b.x,b.y,b.x+6,b.y-3-f,b.x,b.y+2.4);else{circ(b.x,b.y-2,2.4,'#141a24');circ(b.x+2*d,b.y-5+(Math.sin(tick*.1+b.s*20)>.7?2:0),1.6,'#141a24')}}
 }
 // Fog behind the road
@@ -274,7 +278,7 @@ function drawMist(){if(METAL())return;for(let i=0;i<3;i++){const y=222+i*26,o=(c
 // Closer than the hero: grass that bends, leaves, and sometimes a dark tree
 function drawNear(){
   drawHoldFront();const T=TH[L.theme],st=styleOf(L.theme),B=STONE();
-  if(st==='wood'||st==='farm'||st==='water')  for(let x=Math.ceil(cam/13)*13;x<cam+W;x+=13){if(!groundAt(x)||hash(x)<.35)continue;let b=Math.sin(tick*.04+x)*1.6;for(const p of G.ps){const d=x-p.x;if(Math.abs(d)<26&&p.y>GY-14)b+=(Math.sign(d)||1)*(26-Math.abs(d))*.32}poly(hash(x+1)>.5?'#3d6130':T.top,x-1.6,GY+4,x+b,GY-7-hash(x+2)*6,x+1.8,GY+4)}
+  if(st==='wood'||st==='farm'||st==='water')  for(let x=Math.ceil(cam/13)*13;x<cam+W;x+=13){if(!groundAt(x)||hash(x)<.35)continue;let b=Math.sin(tick*.04+x)*1.6;for(const p of G.ps){const d=x-p.x;if(Math.abs(d)<26&&p.y>(L.terrain?surfaceAt(x):GY)-14)b+=(Math.sign(d)||1)*(26-Math.abs(d))*.32}const y=L.terrain?surfaceAt(x):GY;poly(hash(x+1)>.5?'#3d6130':T.top,x-1.6,y+4,x+b,y-7-hash(x+2)*6,x+1.8,y+4)}
   g.save();g.translate(cam,0);
   if(st==='wood')for(let i=0;i<16;i++){const y=(tick*(.35+hash(i)*.4)+hash(i+9)*H)%H,x=((hash(i+40)*W*2-cam*1.15-tick*.5+Math.sin(tick*.03+i)*14)%W+W)%W;poly(i%3?'#8a6a34':'#5f7f3a',x-3,y,x,y-1.6,x+3,y,x,y+1.6)}
   const o=cam*1.45;g.globalAlpha=.8;

@@ -68,8 +68,9 @@ function drawWorld(){
   const th=L.theme,T=TH[th];
   if(T.liquid){const c=T.liquid;rect(cam,336,W,30,c[1]);for(let x=Math.floor(cam/16)*16;x<cam+W;x+=16)rect(x,334+Math.sin(tick*.06+x)*2,16,3,c[0])}
   else for(let x=Math.floor(cam/14)*14;x<cam+W;x+=14)poly(th==='ice'?'#bfe6f5':'#8b8f9b',x,H,x+7,336,x+14,H);
+  if(L.terrain&&!L.room)drawTerrain();
   for(const p of plats){
-    if(p.x>cam+W||p.x+p.w<cam)continue;
+    if(p.x>cam+W||p.x+p.w<cam)continue;if(L.terrain&&!L.room){if(firm(p)||p.look==='none')continue;if(p.look==='roof'){drawRoof(p);continue}}
     const a=Math.max(p.x,cam-20),b=Math.min(p.x+p.w,cam+W+20);
     if(p.plank){drawPlank(p);continue}
     if(p.gr){

@@ -42,7 +42,7 @@ const GEAR=['cls','mel','bow','ar','rage','gold','potions','maxH','sharp','lives
 const gearOf=p=>({...Object.fromEntries(GEAR.map(k=>[k,Array.isArray(p[k])?p[k].slice():p[k]])),maxH:p.maxH-(p.vit||0)}); // p.vit: hearts that come from the level of the hero
 const rel=(p,id)=>p.relics.reduce((n,k)=>n+(k===id),0); // how many of a relic the hero has
 function mkPlayer(){return{x:60,y:GY-60,vx:0,vy:0,face:1,ax:1,ay:0,on:false,plat:null,crouch:false,inv:120,hearts:HP,cd:0,ph:0,drop:0,dead:0,out:false,recoil:0,coy:0,
-  atk:null,buf:null,bt:0,rcd:0,dj:1,flip:0,roll:0,rest:0,pogo:0,stuck:0,
+  atk:null,buf:null,bt:0,rcd:0,dj:1,flip:0,roll:0,rest:0,pogo:0,stuck:0,vine:null,fling:0,wet:0,safe:0,wall:0,
   cls:'boy',head:0,body:0,hands:0,feet:0,relics:[],arm:0,souls:0,combo:0,
   vit:0,mel:0,bow:null,ar:0,rage:0,gold:0,potions:0,maxH:HP,sharp:0,lives:5,parry:0,calm:99}}
 
@@ -78,7 +78,7 @@ function continueGame(key='save'){
 }
 function loadStage(i){
   G.lv=i;L=stagesOf()[i];enliven(L);stash=null;stains=[];
-  plats=L.ground.map(a=>({x:a[0],y:GY,w:a[1]-a[0],gr:true})).concat((L.plats||[]).concat(L.high||[]).map(a=>({x:a[0],y:a[1],w:a[2]})));
+  plats=L.ground.map(groundPlat).concat((L.blocks||[]).map(blockPlat),(L.plats||[]).concat(L.high||[]).map(a=>({x:a[0],y:a[1],w:a[2],look:a[3]})));
   ens=[];shots=[];bad=[];parts=[];texts=[];bodies=[];slowT=0;streak=0;boss=null;cam=0;shake=0;spawnT=300;bossIntro=0;clearT=0;mt=0;freeze=0;
   G.bi=0;G.bowT=0;G.lt=0;G.at={...(G.stats?levelStat(G.stats):{})};G.talked={};
   queue=(L.en||[]).concat(L.extra||[]).map(e=>({t:e[0],x:e[1],y:e[2]||GY,o:e[3]})).sort((a,b)=>a.x-b.x);
@@ -89,7 +89,7 @@ function loadStage(i){
   const p=G.ps[0];let keep=G.real||gearOf(p);G.real=null;
   if(L.as){G.real=keep;keep={...keep,...L.as}} // a dream about somebody else: the hero gets everything back afterwards
   Object.assign(p,mkPlayer(),keep,{lives:G.camp==='run'||L.arena?keep.lives:Math.max(keep.lives,5),hearts:keep.maxH,arm:keep.body});
-  if(!L.arena)asHero(p);bfx=[];later=[];G.xp=0;
+  if(L.terrain)p.y=surfaceAt(p.x);if(!L.arena)asHero(p);bfx=[];later=[];G.xp=0;
   G.start={score:G.score,kills:G.kills,gear:G.real||gearOf(p),flags:{...G.flags},hero:ME?JSON.stringify(ME):''};
   placeMates(p);placeNames(p);placeGraves();starCount();
   if(G.camp==='run'){meta.floor=Math.max(meta.floor,L.floor);checkUnlocks();checkBlades()}

@@ -4,7 +4,7 @@ const out=[],ok=(c,m)=>out.push((c?'ok    ':'FAIL  ')+m),run=(n,k={})=>{for(let 
 const at=(id,seen=true)=>{if(seen)for(const t in TALK)G.seen[t]=1;loadStage(STAGES.findIndex(s=>s.id===id));setState('play')};
 newGame();let p=G.ps[0];
 // letters
-for(const s of STAGES)for(const [k,x,y,id] of s.items||[])if(k==='letter'){
+for(const s of STAGES)for(const [k,x,y,id] of s.items||[])if(k==='letter'&&!s.terrain){ // the others: test-terrain.js
   at(s.id);const t=L.plats.find(q=>x>=q[0]&&x<=q[0]+q[2]&&q[1]>y&&q[1]-y<45),low=L.plats.filter(q=>q[0]+q[2]<=t[0]&&q[1]>t[1]).sort((a,b)=>b[0]-a[0])[0];let got=false;
   for(let tries=0;tries<12&&!got;tries++){queue=[];ens=[];bad=[];spawnT=1e9;p.dead=0;p.hearts=5;p.x=low[0]+20;p.atk=null;p.y=low[1];p.vx=p.vy=0;cam=Math.max(0,p.x-250);
     for(let i=0;i<140&&state==='play';i++){const edge=low[0]+low[2]-14+tries;if(p.on&&p.x>edge&&p.x<low[0]+low[2]+6)hit.ArrowUp=1;if(!p.on&&p.vy>-1&&p.dj)hit.ArrowUp=1;run(1,{ArrowRight:p.x<x-3?1:0,ArrowUp:p.vy<0?1:0})}got=state==='letter'}

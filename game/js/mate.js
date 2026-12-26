@@ -11,12 +11,17 @@ function placeMates(p){
   if(withMate()){const k=ME.mate.k,hp=mateHp(k);mate={k,n:ME.mate.n,hp,max:hp,x:p.x-34,y:p.y,vx:0,vy:0,face:1,on:false,ph:0,cd:40,inv:60,at:0,heal:0,w:7,h:34,dead:0}}
   if(!ME||L.town||L.arena||L.as||L.calm||L.id==='home'||!['main','prince','black','rebel','last','graves'].includes(G.camp)||ME.got['cap:'+L.id]&&!G.replay||G.replay&&ME.free.length>2)return;
   const busy=x=>(L.props||[]).some(q=>Math.abs(q[1]-x)<95||q[2]>=x-60&&q[1]<x&&q[2]<5000&&q[2]>q[1])||(L.npcs||[]).some(q=>Math.abs(q[1]-x)<90)||(L.doors||[]).some(q=>Math.abs(q[0]-x)<70)||L.chase&&x>L.chase.from-160&&x<L.chase.to+80||L.hold&&x>L.hold.x-80&&x<L.hold.x+W+40||(L.items||[]).some(q=>q[0]==='thing'&&Math.abs(q[1]-x)<40);
+  if(L.cap){at_(...L.cap);return}
   const fits=x=>x>700&&x<L.len-W-160&&L.ground.some(q=>x-75>q[0]&&x+75<q[1])&&!busy(x);let at=0;
   for(let d=0;d<L.len&&!at;d+=20)for(const s of[1,-1])if(!at&&fits(L.len*.45+d*s))at=L.len*.45+d*s;
-  if(!at)return;let n=0;for(const c of L.id)n+=c.charCodeAt(0);
-  captive={x:at,y:GY,k:CAPTIVE_KIND[n%4],n:MATE_NAMES[(n+(G.replay?tick:0))%MATE_NAMES.length],on:0};
+  if(!at)return;
+  at_(at);
+}
+function at_(at,h){
+  let n=0;for(const c of L.id)n+=c.charCodeAt(0);const y=h||(L.terrain?surfaceAt(at):GY);
+  captive={x:at,y,k:CAPTIVE_KIND[n%4],n:MATE_NAMES[(n+(G.replay?tick:0))%MATE_NAMES.length],on:0};
   const foot=(L.en||[]).map(e=>e[0]).filter(t=>['skel','knight'].includes(EN[t].like||t)||['militia','rebel','drowned'].includes(t)),t=i=>foot.length?foot[(n+i)%foot.length]:'skel';
-  queue.push({t:t(0),x:at-48,y:GY,o:'wait'},{t:t(1),x:at+46,y:GY,o:'wait'});queue.sort((a,b)=>a.x-b.x);
+  queue.push({t:t(0),x:at-48,y,o:'wait'},{t:t(1),x:at+46,y,o:'wait'});queue.sort((a,b)=>a.x-b.x);
 }
 const guarded=()=>captive&&(queue.some(q=>q.o==='wait'&&Math.abs(q.x-captive.x)<60)||ens.some(e=>!e.gone&&!e.hidden&&Math.abs(e.x-captive.x)<150&&Math.abs(e.y-captive.y)<60));
 const nearCaptive=()=>{const p=G.ps[0];return captive&&!captive.on&&p.on&&!p.dead&&Math.abs(p.x-captive.x)<28&&Math.abs(p.y-captive.y)<20};
@@ -41,7 +46,7 @@ function mateStep(p){
   }
   if(m.k==='heal'&&!p.dead&&!L.town&&p.hearts<p.maxH&&++m.heal>(hard>1?620:840)){m.heal=0;m.at=30;p.hearts++;text(p.x,p.y-46,'+1 heart from '+m.n,'#9dff8a');burst(p.x,p.y-20,12,['#9dff8a','#fff'],2.4);sfx.coin()}
   // over holes, up to the hero, and back to him when the way is too hard
-  if(m.on&&m.vx&&!plats.some(q=>m.x+m.face*20>q.x&&m.x+m.face*20<q.x+q.w&&q.y>=m.y-2)||m.on&&p.y<m.y-46&&Math.abs(p.x-m.x)<70&&tick%40===0)m.vy=-7.9;
+  if(m.on&&m.vx&&!plats.some(q=>m.x+m.face*20>q.x&&m.x+m.face*20<q.x+q.w&&q.y>=m.y-2)||m.on&&m.wall&&m.vx!==undefined&&Math.abs(d)>near||m.on&&p.y<m.y-46&&Math.abs(p.x-m.x)<70&&tick%40===0)m.vy=-7.9;
   phys(m,p.y>m.y+20);if(m.y>H+20||Math.abs(m.x-p.x)>440){m.x=clamp(p.x-p.face*24,cam+14,cam+W-14);m.y=p.y-2;m.vy=0;m.inv=60;burst(m.x,m.y-20,8,['#fff','#c9d4e2'],2)}
   // what hurts
   if(L.town||clearT)return;

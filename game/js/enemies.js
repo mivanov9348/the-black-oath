@@ -9,7 +9,7 @@ function boxHit(e,x,y,rx,ry){
 }
 function spawn(t,x,y){
   const d=EN[t],k=d.like||t,hp=d.hp*(L.hpx||1)*foeScale(),e={t,k,x,y,vx:0,vy:0,face:-1,hp,max:hp,w:d.w,h:d.h,s:d.s,on:false,ph:rnd(0,6),cd:rnd(40,90)|0,at:0,fl:0,kb:0,stun:0,pal:d.pal,crown:d.crown,shield:k==='knight',by:y,st:'idle',tm:0,age:0};
-  if(d.calm)e.calm=1;ens.push(e);return e;
+  if(d.calm)e.calm=1;if(L.terrain&&!L.room&&y>=GY&&!d.fly&&x<L.len-W)e.y=e.by=surfaceAt(x);ens.push(e);return e;
 }
 function damage(e,d,kind,dx,dy){
   if(e.gone)return true;
@@ -71,7 +71,7 @@ function updEnemy(e){
       const wolf=e.k==='wolf',sp=(wolf?2.5:1.1)*v;
       if(e.turn>0)e.turn--;else if(e.on&&e.age%40===1)e.face=dir;
       e.vx=e.face*(wolf&&!e.on?2.6:sp);e.ph+=sp*.12;
-      if(e.on&&!plats.some(q=>e.x+e.face*14>q.x&&e.x+e.face*14<q.x+q.w&&Math.abs(q.y-e.y)<2)&&e.y>=GY-1){if(wolf)e.vy=-6.8;else{e.vx=0;e.face*=-1;e.turn=rnd(90,220)|0}}
+      if(e.on&&!footing(e,e.x+e.face*14)&&(L.terrain||e.y>=GY-1)){if(wolf)e.vy=-6.8;else{e.vx=0;e.face*=-1;e.turn=rnd(90,220)|0}}
       if(wolf&&e.on&&ad<85&&ad>30&&Math.random()<.06)e.vy=-5;
       phys(e);break}
     case'knight':{
@@ -81,7 +81,7 @@ function updEnemy(e){
         if(e.at===0)e.cd=60/v|0;
       }else{
         if(e.turn>0)e.turn--;else if(e.age%30===1)e.face=dir;
-        const nx=e.x+e.face*16,ok=plats.some(q=>nx>q.x&&nx<q.x+q.w&&Math.abs(q.y-e.y)<2);
+        const nx=e.x+e.face*16,ok=levelWith(e,nx);
         if(!ok&&e.on&&!e.turn){e.face*=-1;e.turn=rnd(90,200)|0}e.vx=ok&&(ad>24||e.turn>0)?e.face*.8*v:0;if(e.vx)e.ph+=.13*v;
         if(e.cd>0)e.cd--;else if(ad<40&&Math.abs(p.y-e.y)<40){e.face=dir;e.turn=0;e.at=12+(22/v|0)}
       }
@@ -110,7 +110,7 @@ function updEnemy(e){
           for(const s of[-1,1])eshot(x,e.y-7,s*3*v,0,'shock',0,8)}
         if(e.at===0)e.cd=70/v|0;
       }else{
-        e.face=dir;const nx=e.x+dir*24;e.vx=groundAt(nx)&&ad>30?dir*.7*v:0;e.ph+=.08*v;
+        e.face=dir;const nx=e.x+dir*24;e.vx=(L.terrain?levelWith(e,nx):groundAt(nx))&&ad>30?dir*.7*v:0;e.ph+=.08*v;
         if(e.cd>0)e.cd--;else if(ad<150)e.at=18+(26/v|0);
       }
       phys(e);break}
