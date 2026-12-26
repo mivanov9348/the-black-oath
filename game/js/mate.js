@@ -9,7 +9,7 @@ const CAPTIVE_KIND=['bow','heal','shield','sword'];
 function placeMates(p){
   mate=captive=null;
   if(withMate()){const k=ME.mate.k,hp=mateHp(k);mate={k,n:ME.mate.n,hp,max:hp,x:p.x-34,y:p.y,vx:0,vy:0,face:1,on:false,ph:0,cd:40,inv:60,at:0,heal:0,w:7,h:34,dead:0}}
-  if(!ME||L.town||L.arena||L.as||L.calm||L.id==='home'||!['main','prince','black','rebel','last'].includes(G.camp)||ME.got['cap:'+L.id]&&!G.replay||G.replay&&ME.free.length>2)return;
+  if(!ME||L.town||L.arena||L.as||L.calm||L.id==='home'||!['main','prince','black','rebel','last','graves'].includes(G.camp)||ME.got['cap:'+L.id]&&!G.replay||G.replay&&ME.free.length>2)return;
   const busy=x=>(L.props||[]).some(q=>Math.abs(q[1]-x)<95||q[2]>=x-60&&q[1]<x&&q[2]<5000&&q[2]>q[1])||(L.npcs||[]).some(q=>Math.abs(q[1]-x)<90)||(L.doors||[]).some(q=>Math.abs(q[0]-x)<70)||L.chase&&x>L.chase.from-160&&x<L.chase.to+80||L.hold&&x>L.hold.x-80&&x<L.hold.x+W+40||(L.items||[]).some(q=>q[0]==='thing'&&Math.abs(q[1]-x)<40);
   const fits=x=>x>700&&x<L.len-W-160&&L.ground.some(q=>x-75>q[0]&&x+75<q[1])&&!busy(x);let at=0;
   for(let d=0;d<L.len&&!at;d+=20)for(const s of[1,-1])if(!at&&fits(L.len*.45+d*s))at=L.len*.45+d*s;
@@ -22,7 +22,7 @@ const guarded=()=>captive&&(queue.some(q=>q.o==='wait'&&Math.abs(q.x-captive.x)<
 const nearCaptive=()=>{const p=G.ps[0];return captive&&!captive.on&&p.on&&!p.dead&&Math.abs(p.x-captive.x)<28&&Math.abs(p.y-captive.y)<20};
 function freeCaptive(){
   const c=captive;if(guarded()){if(!(c.told>tick)){c.told=tick+90;text(c.x,c.y-56,'The guards first!','#ff9a8a')}return}
-  c.on=1;c.t=0;ME.saved++;ME.got['cap:'+L.id]=1;const first=!ME.kinds[c.k];ME.kinds[c.k]=1;ME.free.push({k:c.k,n:c.n});if(ME.free.length>4)ME.free.shift();
+  if(G.tally)G.tally.capOn=1;c.on=1;c.t=0;ME.saved++;ME.got['cap:'+L.id]=1;const first=!ME.kinds[c.k];ME.kinds[c.k]=1;ME.free.push({k:c.k,n:c.n});if(ME.free.length>4)ME.free.shift();
   sfx.pick();burst(c.x,c.y-20,16,['#ffe9a8','#fff'],3);text(c.x,c.y-62,c.n+' is free!','#9dff8a');text(c.x,c.y-48,'I will wait for you in the town.','#f3eee2');gainXp(40+ME.lv*14);if(first&&MATES[c.k].need)news.push('Companion for hire: '+MATES[c.k].n);checkBlades();
 }
 function mateStep(p){

@@ -16,6 +16,9 @@ TH.bridge={...TH.home,liquid:['#4a7a9a','#2a4f6a'],top:'#a8764a',soil:'#6b4526',
 TH.under={...TH.cave,fx:null,liquid:['#2f6a88','#123248'],sky:['#050a12','#0e2230','#1f4456'],far:'#0f2430',mid:'#0b1a24',near:'#071119',top:'#4a6a72',soil:'#22323a',soil2:'#172329',plat:'#3f5a62'}; // the road under the wall
 TH.mirror={...TH.castle,sky:['#10141f','#2a3348','#4a5a78'],moon:0,far:'#1c2434',mid:'#1a2130',near:'#131926',top:'#a8b4c4',soil:'#3a4252',soil2:'#2a3140',plat:'#8a94a8'};
 TH.hall={...TH.castle,sky:['#140d12','#3a2420','#7a4a2c'],moon:0,far:'#2a1a18',mid:'#241614',near:'#1a0f10',top:'#a8763f',soil:'#4a3426',soil2:'#38271d',plat:'#7a5836'};
+TH.graves={...TH.village,fx:null,sky:['#0b0f1c','#232a3c','#4d5560'],far:'#1b2230',mid:'#141a24',near:'#0c1016',top:'#4f5a40',soil:'#3a2e22',soil2:'#2b2219',plat:'#5a4a38'}; // the field of the Gravedigger
+TH.measured={...TH.graves,sky:['#1a1420','#4a3040','#a0684a'],far:'#33242e',mid:'#281b24',near:'#1a1118',top:'#6a5a44'};
+TH.lastrow={...TH.graves,sky:['#12080c','#3a1820','#8a3a30'],far:'#2a141a',mid:'#200e14',near:'#14080c',top:'#5a4a3a'};
 TH.fire={...TH.village,fx:'embers',liquid:['#ff7a1f','#b8330e'],sky:['#1a0a0c','#5a1a14','#d8602a'],far:'#3a1416',mid:'#2a0f12',near:'#1a090c',top:'#6a4a3a',soil:'#3a2620',soil2:'#2a1a16'}; // a village in flames
 function drawBG(th,cx){
   const T=TH[th],B=T.base,gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,T.sky[0]);gr.addColorStop(.6,T.sky[1]);gr.addColorStop(1,T.sky[2]);

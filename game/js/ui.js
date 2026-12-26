@@ -66,6 +66,7 @@ const LIVES=()=>[
   ['Life of the Rebel',()=>startStory('rebel'),meta.endings.eternal?'The Black King never left his throne. A child, Robin, takes a sword from the wall.':'Locked. Keep the crown at the end of the Black King’s life.',!!store.get('save'),!meta.endings.eternal],
   ['The Thousand and First',()=>startStory('last'),lastOpen()?'Every life ends at the same table. One chair is still empty.':'Locked. Finish the life of the Prince and the life of the Black King.',!!store.get('save'),!lastOpen()],
   ['The Names on the Wall',()=>startStory('names'),namesOpen()?'Somebody is knocking on the wall with the names. From the inside.':'Locked. Finish any story first.',!!store.get('save'),!namesOpen()],
+  ['The Gravedigger',()=>startStory('graves'),namesOpen()?'Ten thousand people died in one night. Somebody is still digging.':'Locked. Finish any story first.',!!store.get('save'),!namesOpen()],
   ['Back',openCamp,'']];
 SCREENS.newgame={
   step(){tick++;const l=LIVES(),i=ui.pick.i;if(ESC()){openCamp();return}
@@ -133,15 +134,15 @@ SCREENS.chronicle={
     txt('Left / Right: page     Esc: back',W/2,334,10.5,'#ffd96b')}
 };
 // ── After a level
-function openClear(done){ui.clear={done,n:L.name,xp:G.xp||0,news:news.splice(0),rec:G.record,t:G.lt,at:G.at,c:{...levelStat(G.stats)},b:career.levels[L.id].best};setState('clear')}
+function openClear(done){ui.clear={done,n:L.name,xp:G.xp||0,news:news.splice(0),rec:G.record,t:G.lt,st:G.won,at:G.at,c:{...levelStat(G.stats)},b:career.levels[L.id].best};setState('clear')}
 SCREENS.clear={
-  step(){tick++;if(stateT>20&&OK())ui.clear.done()},
-  draw(){const c=ui.clear,d=k=>c.c[k]-(c.at[k]||0),x={swings:d('swings'),arrows:d('arrows'),landed:d('landed'),ahits:d('ahits')};drawPlay(true);overlay(.72);panel(150,40,W-300,280);
+  step(){tick++;starSound();if(stateT>20&&OK())ui.clear.done()},
+  draw(){const c=ui.clear,d=k=>c.c[k]-(c.at[k]||0),x={swings:d('swings'),arrows:d('arrows'),landed:d('landed'),ahits:d('ahits')};drawPlay(true);overlay(.72);if(c.st){panel(40,40,W-80,280);rect(320,112,1,170,'#5a4a30');drawClearStars(c.st,456)}else panel(150,40,W-300,280);const X=c.st?62:186,R=c.st?300:454;
     txt(c.n,W/2,76,c.n.length>25?16.5:19,'#f0d48a');txt('Completed',W/2,95,11.5,'#d8d2c4','center',false);
-    [['Time',fmtTime(c.t)],['Best time',fmtTime(c.b)+(c.rec?'  NEW!':'')],['Enemies defeated',d('kills')],['Hits taken',d('taken')],['Times fallen',d('deaths')],['Accuracy',accuracy(x)],['Gold earned',Math.round(d('gold'))]].forEach((q,i)=>{const y=122+i*20;txt(q[0],186,y,12.5,'#d9cfae','left',false);txt(q[1]+'',454,y,13,q[0]==='Best time'&&c.rec?'#9dff8a':'#fff','right')});
-    if(ME){txt('Level '+ME.lv,186,262,12.5,'#9dff8a','left');xpBar(247,254,76,5);txt('+'+c.xp+' experience',454,262,12,'#9dff8a','right')}
-    c.news.slice(0,2).forEach((q,i)=>txt('Unlocked! '+q,W/2,279+i*14,11.5,'#9dff8a'));
-    if((stateT>>5)%2)txt('Press Enter',W/2,308,12,'#ffd96b')}
+    [['Time',fmtTime(c.t)],['Best time',fmtTime(c.b)+(c.rec?'  NEW!':'')],['Enemies defeated',d('kills')],['Hits taken',d('taken')],['Times fallen',d('deaths')],['Accuracy',accuracy(x)],['Gold earned',Math.round(d('gold'))]].forEach((q,i)=>{const y=122+i*20;txt(q[0],X,y,12.5,'#d9cfae','left',false);txt(q[1]+'',R,y,13,q[0]==='Best time'&&c.rec?'#9dff8a':'#fff','right')});
+    if(ME){txt('Level '+ME.lv,X,262,12.5,'#9dff8a','left');xpBar(X+61,254,c.st?60:76,5);txt('+'+c.xp+(c.st?' exp.':' experience'),R,262,12,'#9dff8a','right')}
+    c.news.slice(0,2).forEach((q,i)=>txt('Unlocked! '+q,W/2,(c.st?287:279)+i*(c.st?12:14),c.st?10.5:11.5,'#9dff8a'));
+    if((stateT>>5)%2)txt('Press Enter',W/2,c.st?313:308,12,'#ffd96b')}
 };
 // ── Trials: hero, reward after every boss, the end
 SCREENS.trialhero={
@@ -380,7 +381,7 @@ function finishStory(k){
   const oathsWere=Object.keys(OATHS).filter(knows),namesWere=namesOpen(),was=[lastOpen(),...BOARD_TABS.map(q=>heroOpen(q[0]))];
   if(k==='eternal'){const p=G.ps[0];meta.king={n:heroName(),maxH:p.maxH,sharp:p.sharp,head:p.head,body:p.body,hands:p.hands,feet:p.feet,bow:p.bow||'',look:p.look}} // waits for the Rebel
   const e=ENDINGS[k];ui.ending=e;meta.endings[k]=1;if(ME)ME.fin[e.camp]=1;if(e.done)e.done();meta.chron.push({n:heroName(),page:e.page,t:G.stats?G.stats.total.t:0,k:G.kills,d:new Date().toISOString().slice(0,10)});if(meta.chron.length>60)meta.chron.shift();
-  checkUnlocks();checkBlades();for(const k in OATHS)if(!oathsWere.includes(k)&&knows(k))news.unshift('An oath: '+OATHS[k].n+' (Y)');{const was=openNow;openFighters();for(const k in openNow)if(!was[k])news.push('In the Arena: '+FIGHTERS[k].n)}if(!namesWere&&namesOpen())news.unshift('A new story: The Names on the Wall');if(ME&&inPower())ME.gear={...gearOf(G.ps[0]),cls:'boy',relics:[]};saveHero();if(!was[0]&&lastOpen())news.unshift('A new story: The Thousand and First');BOARD_TABS.forEach((q,i)=>{if(!was[i+1]&&heroOpen(q[0]))news.unshift('The Notice Board: missions for '+q[1].replace('The','the'))});
+  checkUnlocks();checkBlades();for(const k in OATHS)if(!oathsWere.includes(k)&&knows(k))news.unshift('An oath: '+OATHS[k].n+' (Y)');{const was=openNow;openFighters();for(const k in openNow)if(!was[k])news.push('In the Arena: '+FIGHTERS[k].n)}if(!namesWere&&namesOpen())news.unshift('New stories: The Names on the Wall, The Gravedigger');if(ME&&inPower())ME.gear={...gearOf(G.ps[0]),cls:'boy',relics:[]};saveHero();if(!was[0]&&lastOpen())news.unshift('A new story: The Thousand and First');BOARD_TABS.forEach((q,i)=>{if(!was[i+1]&&heroOpen(q[0]))news.unshift('The Notice Board: missions for '+q[1].replace('The','the'))});
   ui.news=news.splice(0);saveBest();dressMock();
   if(e.next){ // the save moves on to the next life, so it can also be continued later from the menu
     const p=G.ps[0],o=LIFE_GEAR[e.next],s=store.get('save')||{};store.set('save',{...s,v:3,camp:e.next,name:o.other||G.name,run:null,id:CAMPS[e.next][0].id,score:G.score,kills:G.kills,gear:gearFor(e.next,p),letters:G.letters,flags:G.flags,seen:G.seen,stats:G.stats,ng:G.ng});
@@ -392,12 +393,12 @@ SCREENS.choice={
   step(){tick++;const c=ui.choice,n=c.k.length;if(LEFT()||RIGHT()){c.i=(c.i+(LEFT()?n-1:1))%n;sfx.menu()}
     if(OK()&&stateT>30)playEnding(c.k[c.i])},
   draw(){drawPlay(true);overlay(.7);txt(CHOICE_TITLE[G.camp]||CHOICE_TITLE.main,W/2,92,24,'#f0d48a');
-    g.save();g.translate(W/2,150);if(G.camp==='names')g.globalAlpha=0;g.scale(2.4,2.4);const [a,b]=G.camp==='prince'?['#e6c15a','#8a6a2a']:['#5a5560','#ff3a4a'];poly(a,-14,8,-16,-10,-7,0,0,-14,7,0,16,-10,14,8);line(b,1,-3,8,0,0,-2,-5);g.restore();
+    g.save();g.translate(W/2,150);if(G.camp==='names'||G.camp==='graves')g.globalAlpha=0;g.scale(2.4,2.4);const [a,b]=G.camp==='prince'?['#e6c15a','#8a6a2a']:['#5a5560','#ff3a4a'];poly(a,-14,8,-16,-10,-7,0,0,-14,7,0,16,-10,14,8);line(b,1,-3,8,0,0,-2,-5);g.restore();
     ui.choice.k.forEach((k,i)=>{const e=ENDINGS[k],on=ui.choice.i===i,n=ui.choice.k.length,x=W/2+(i-(n-1)/2)*(n>2?206:260),w=n>2?100:120;panel(x-w,202,w*2,66,on?'#ffd96b':'#4a4452');txt(e.label,x,231,16,on?'#ffd96b':'#bdb6a8');txt(e.hint,x,252,11,on?'#f3eee2':'#7d7886','center',false)});
     txt('Left / Right: choose     Enter: decide',W/2,304,11,'#bdb6a8')}
 };
 function scene(k){
-  if(k==='feast'){sceneFeast();return}if(k.startsWith('wall_')){sceneWall(k);return}
+  if(k==='feast'){sceneFeast();return}if(k.startsWith('wall_')){sceneWall(k);return}if(k.startsWith('graves_')){sceneGraves(k);return}
   if(k==='crown'){drawBG('throne',200+tick*.1);rect(0,300,W,60,'#15080b');poly('#2a1216',250,300,262,120,320,84,378,120,390,300);rect(270,236,100,64,'#1d0c10');
     g.save();g.translate(320,300);g.scale(2.3,2.3);drawKnight({ph:0,vx:0,at:0,st:'idle',pal:['#4a4652','#25212c','#7c1426'],crown:true},true);g.restore();return}
   const snow=k==='snow',q=g.createLinearGradient(0,0,0,H);(snow?['#8fa8c0','#c9d8e4','#f0f4f8']:['#5a7fb0','#f0b27a','#ffe3a8']).forEach((c,i)=>q.addColorStop(i/2,c));g.fillStyle=q;g.fillRect(0,0,W,H);
@@ -427,12 +428,12 @@ SCREENS.play={step(){if(hit.KeyP||hit.Escape)pauseGame();else if(NET.role)lanPla
 function drawPlay(noHud){
   drawBG(L.theme,cam);if(L.stands)drawStands();if(L.props)drawMist();
   g.save();g.translate(-cam+(shake?rnd(-shake,shake)*.5:0),shake?rnd(-shake,shake)*.5:0);
-  if(L.hold&&wild)drawHoldBack();drawNamesBack();drawWorld();if(L.props)drawProps();if(L.arena)drawPlaceBack();for(const n of npcs)if(n.x>cam-80&&n.x<cam+W+80)drawNpc(n);
+  if(L.hold&&wild)drawHoldBack();drawNamesBack();drawGravesBack();drawWorld();if(L.props)drawProps();if(L.arena)drawPlaceBack();for(const n of npcs)if(n.x>cam-80&&n.x<cam+W+80)drawNpc(n);
   for(const q of stains)if(q.x>cam-10&&q.x<cam+W+10){g.globalAlpha=.8;g.fillStyle=q.c;g.beginPath();g.ellipse(q.x,q.y+1.2,q.w,1.5,0,0,TAU);g.fill()}g.globalAlpha=1;
   for(const d of doors)drawDoor(d);
   if(L.town||L.bosses&&!L.bosses.length&&!L.arena)drawSign(L.len-52);
   for(const i of items)if(i.x>cam-30&&i.x<cam+W+30)drawItem(i);
-  drawBodies();for(const e of ens){drawEnemy(e);if(e.ice>0){g.save();g.translate(0,0);drawStatus(e);g.restore()}}if(L.props)drawHunter();drawMates();drawNames();
+  drawBodies();for(const e of ens){drawEnemy(e);if(e.ice>0){g.save();g.translate(0,0);drawStatus(e);g.restore()}}if(L.props)drawHunter();drawMates();drawNames();drawGraves();
   for(const p of G.ps)drawHero(p);if(L.arena&&G.ps.length>1)drawTags();
   if((G.camp==='black'||G.camp==='last'||G.camp==='main'&&G.seen.village_start&&!L.as)&&!L.room)drawWisp();
   for(const a of allies)drawAlly(a);

@@ -33,7 +33,7 @@ function finishBoss(){
   const next=()=>{
     G.bi++;clearT=0;boss=null;
     if(G.bi<L.bosses.length)setState('play');
-    else if(L.ending&&!G.replay){levelDone();openChoice()}
+    else if(L.ending&&!G.replay){levelDone();openClear(openChoice)}
     else nextStage();
   };
   say(b.after,()=>b.choice&&!G.flags[b.choice.flag]?decide(b.choice,next):b.more?say(b.more(),next):next());
@@ -43,7 +43,7 @@ function nearDoor(){const p=G.ps[0];if(!p||!p.on||p.dead||boss||clearT)return nu
 function nearRelic(){const p=G.ps[0];if(!p||!p.on||p.dead)return null;return items.find(i=>i.k==='relic'&&!i.got&&Math.abs(i.x-p.x)<26)||null}
 // ── Secret rooms. The level waits outside while the hero is in the room.
 function enterRoom(d){
-  d.used=true;const p=G.ps[0];if(ME&&!ME.rooms[L.id]){ME.rooms[L.id]=1;gainXp(50+ME.lv*10);checkBlades()}
+  if(!d.used&&G.tally)G.tally.doorsOn++;d.used=true;const p=G.ps[0];if(ME&&!ME.rooms[L.id]){ME.rooms[L.id]=1;gainXp(50+ME.lv*10);checkBlades()}
   stash={L,plats,ens,shots:[],bad:[],items,npcs,boss,cam,queue,spawnT,doors,stains,x:d.x,y:d.y};
   L={id:L.id,name:L.name,theme:L.theme==='home'?'castle':L.theme,town:true,room:d.kind,len:W};plats=[{x:0,y:GY,w:W+100,gr:true}];
   ens=[];shots=[];bad=[];parts=[];texts=[];items=[];npcs=[];doors=[];stains=[];boss=null;cam=0;p.x=60;p.y=GY;p.vx=p.vy=0;
@@ -88,7 +88,7 @@ function updPlay(){
     actor=q;updPlayer(q);if(hasFalcon(q)&&!q.dead&&!q.out&&!L.town)updFalcon(q);
     for(const s of shots)if(!s.by)s.by=q; // whose arrow it is
   }
-  updAllies(p);mateStep(p);namesStep(p);actor=null;
+  updAllies(p);mateStep(p);namesStep(p);if(!L.arena)gravesStep(p);actor=null;
   if(!p.dead&&!p.out){let t=clamp(p.x-W*.42,0,L.len-W);
     if(L.find)for(const i of items)if(i.k==='thing'){t=Math.min(t,i.x-70);if(p.x>cam+W-40&&tick%110===0&&i.x<cam+W)text(i.x,i.y-26,'Do not forget this!','#ffe9a8')} // nothing is left behind
     if(L.town)cam+=(t-cam)*.12;else if(t>cam)cam+=Math.min((t-cam)*.12,4)}
@@ -97,17 +97,17 @@ function updPlay(){
   if(L.arena)updArena(p);
   else if(L.town){if(p.x>L.len-46){L.room?leaveRoom():nextStage();return}}
   else{
-    for(const t of L.talks||[])if(p.x>t[0]&&p.on&&!G.seen[t[1]]){const c=t[2];say(t[1],()=>c&&!G.flags[c.flag]?decide(c,()=>{if(c.flag==='song'&&G.flags.song==='yes'){for(const d of doors)if(d.kind==='samodiva')d.used=true;setState('play');enterRoom({x:G.ps[0].x,y:G.ps[0].y,kind:'samodiva'})}else setState('play')}):setState('play'));return}
+    for(const t of L.talks||[])if(p.x>t[0]&&p.on&&!G.seen[t[1]]){const c=t[2];say(t[1],()=>c&&!G.flags[c.flag]?decide(c,()=>{if(c.flag==='song'&&G.flags.song==='yes'){for(const d of doors)if(d.kind==='samodiva'){d.used=true;if(G.tally)G.tally.doorsOn++}setState('play');enterRoom({x:G.ps[0].x,y:G.ps[0].y,kind:'samodiva',used:true})}else setState('play')}):setState('play'));return}
     if(!L.bosses.length&&p.x>L.len-50){nextStage();return}
     if(cam>L.len-W-1&&!boss&&!clearT&&L.bosses.length){
-      const B=L.bosses[G.bi],t=B.t;cam=L.len-W;boss=spawn(t,L.len-90,EN[t].fly?60:80);boss.boss=true;if(B.hp)boss.hp=boss.max=B.hp*foeScale();boss.name=B.name;boss.tm=60;bossIntro=110;G.bowT=300;sfx.roar();queue=[];
+      const B=L.bosses[G.bi],t=B.t;cam=L.len-W;boss=spawn(t,L.len-90,EN[t].fly?60:80);boss.boss=true;if(B.hp)boss.hp=boss.max=B.hp*foeScale();boss.name=B.name;boss.tm=60;bossIntro=110;G.bowT=300;sfx.roar();if(G.tally)G.tally.foes-=queue.filter(q=>q.star).length;queue=[];
     }
     if(bossIntro>0){
       bossIntro--;if(EN[boss.t].fly)boss.y+=((BOSS_Y[boss.t]||150)-boss.y)*.04;
       const b=L.bosses[G.bi];if(bossIntro===30&&b.before&&!G.seen[b.before]){say(b.before,()=>b.offer&&!G.flags[b.offer.flag]?decide(b.offer,()=>setState('play')):setState('play'));return}
       if(bossIntro===30&&b.offer&&!G.flags[b.offer.flag]){decide(b.offer,()=>setState('play'));return}
     }
-    while(queue.length&&queue[0].x<cam+W+30){const q=queue.shift(),e=spawn(q.t,q.x,q.y);if(q.o)e[q.o]=1}
+    while(queue.length&&queue[0].x<cam+W+30){const q=queue.shift(),e=spawn(q.t,q.x,q.y);if(q.o)e[q.o]=1;if(q.star)e.star=1}
     if(!boss&&--spawnT<=0){spawnT=rnd(230,340)/pace()|0;const r=L.roam||['skel','skel','wolf'];if(r.length&&ens.length<4&&groundAt(cam+W+20))spawn(r[Math.random()*r.length|0],cam+W+20,GY)}
     // a new bow drops now and then during boss fights
     if(boss&&!clearT&&!bossIntro&&++G.bowT>720){G.bowT=0;if(!p.ar&&!items.some(i=>BOWS[i.k]))items.push({k:L.bow||'bow',x:rnd(cam+120,cam+W-120),y:GY-26})}

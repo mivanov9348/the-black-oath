@@ -180,7 +180,7 @@ function strike(p,a,A){
     if(!bl){bladeHit(p,e);rareHit(p,e)}if(a.down){(p.dived=p.dived||new Set()).add(e);bounce(p);if(!bl)bladeDive(p);if(!bl){e.shield=false;e.stun=Math.max(e.stun,30);shake=Math.max(shake,5);noise(.12,.3,900);bleed(e.x,e.y-e.h,0,12,(EN[e.t]||{}).blood)}}
     if(bl){if(!a.down)p.vx=-dir*2.5}
     else{freeze=a.down?G.ps.length>1?4:7:a.k==='q'?2:4;if(a.k!=='y')p.rage=Math.min(100,p.rage+(a.k==='w'?11:7)*(1+rel(p,'drum')+(perk(p,'rage')?.5:0)));
-      if(!e.boss&&e.k!=='ogre'){e.kb=a.down||e.ice>0?0:dir*(a.k==='w'?5:a.k==='y'?7:2.8);e.stun=Math.max(e.ice||0,(a.k==='q'?14:22)*(S.chill?1.8:1)|0);if(S.chill)burst(e.x,e.y-20,4,['#bff0ff','#fff'],2)}}
+      if(!e.boss&&e.k!=='ogre'){const held=Math.max(0,(e.held||0)-tick);e.kb=a.down||e.ice>0||held?0:dir*(a.k==='w'?5:a.k==='y'?7:2.8);e.stun=Math.max(e.ice||0,held,a.k==='y'?e.stun:0,(a.k==='q'?14:22)*(S.chill?1.8:1)|0);if(S.chill)burst(e.x,e.y-20,4,['#bff0ff','#fff'],2)}}
   }
   for(const d of doors)if(!d.open&&Math.abs(d.x-cx)<rx+14&&Math.abs(d.y-20-cy)<ry+22){d.open=true;shake=8;sfx.boom();addStat('doors');burst(d.x,d.y-20,30,['#8d8480','#5d5650','#ffe9a8'],4);text(d.x,d.y-56,'A hidden room!','#9dff8a')}
   for(const s of shots)if(s.by&&s.by!==p&&!s.dead&&/arrow|fire/.test(s.k)&&Math.abs(s.x-cx)<rx+6&&Math.abs(s.y-cy)<ry+6){s.dead=1;sfx.clang();burst(s.x,s.y,6,['#fff','#ffd36b'])}

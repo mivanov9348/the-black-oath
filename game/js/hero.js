@@ -3,12 +3,12 @@
 // ME: the hero who is played now, or null. Kept in blackoath_h0_hero, h1 and h2. The story, the Trials and what is unlocked are kept beside it, see OWN in state.js
 const HEROES=3,MAX_LV=30,MAX_POINT=12;
 let ME=null;
-const newHero=(name,look)=>({n:name,look:cleanLook(look),lv:1,xp:0,pts:0,st:{str:0,vit:0,agi:0},perks:[],blades:[],blade:'',rares:[],wear:[],clean:0,gear:null,beat:{},rooms:{},fin:{},been:{},cleared:{},got:{},saved:0,free:[],kinds:{},mate:null,wall:[],oath:'fires',back:null,tree:0,samo:0,at:Date.now()});
+const newHero=(name,look)=>({n:name,look:cleanLook(look),lv:1,xp:0,pts:0,st:{str:0,vit:0,agi:0},perks:[],blades:[],blade:'',rares:[],wear:[],clean:0,gear:null,beat:{},rooms:{},fin:{},been:{},cleared:{},got:{},saved:0,free:[],kinds:{},mate:null,wall:[],oath:'fires',back:null,tree:0,samo:0,stars:{},dug:{},at:Date.now()});
 const beat=t=>ME.beat[t]||0;
 const heroAt=i=>{const o=store.at(i,'hero');return o&&typeof o.n==='string'?o:null};
 function saveHero(){if(ME)store.set('hero',ME)}
 // Fills what an older hero does not have yet, so new things can be added later without losing anybody
-function readHero(){const o=heroAt(who);ME=o?Object.assign(newHero(o.n,o.look),o,{look:cleanLook(o.look),wear:cleanWear(o.wear,o.rares||[]),oath:cleanOath(o.oath),st:{str:0,vit:0,agi:0,...o.st}}):null;return ME}
+function readHero(){const o=heroAt(who);ME=o?Object.assign(newHero(o.n,o.look),o,{look:cleanLook(o.look),wear:cleanWear(o.wear,o.rares||[]),oath:cleanOath(o.oath),stars:{...o.stars},dug:{...o.dug},st:{str:0,vit:0,agi:0,...o.st}}):null;return ME}
 function useHero(i){
   who=i;store.set('who',i);readHero();readMeta();ui.menuHero=null;ui.main={};if(ME){checkUnlocks();news=[];checkBlades();store.set('name',ME.n)}
 }
@@ -18,7 +18,7 @@ function dropHero(i){forget(i);if(i===who)useHero(i)}
 const needHero=name=>{if(!ME){ME=newHero(name||'Rowan',null);saveHero()}}; // a story always belongs to somebody
 
 // ── Is it my hero who is playing now? The Rebel is somebody else, and so is Cedric in the dream
-const isMe=()=>!!ME&&!G.real&&!L.arena&&(G.replay||['main','prince','black','last','names','run'].includes(G.camp)||G.camp==='mission'&&!G.robin);
+const isMe=()=>!!ME&&!G.real&&!L.arena&&(G.replay||['main','prince','black','last','names','graves','run'].includes(G.camp)||G.camp==='mission'&&!G.robin);
 const inPower=()=>isMe()&&G.camp!=='run'; // in the Trials everybody starts from nothing
 const perk=(p,id)=>!!p.perks&&p.perks.includes(id);
 function asHero(p){
@@ -68,7 +68,7 @@ function restartLevel(){
 }
 // Which levels can be played again: everything the hero has reached. When a new level is added between old ones, it opens by itself
 function levelList(){
-  const r=[];for(const c of['main','prince','black','rebel','last','names'])CAMPS[c].forEach((s,i)=>{
+  const r=[];for(const c of['main','prince','black','rebel','last','names','graves'])CAMPS[c].forEach((s,i)=>{
     if(!s.as&&(ME.fin[c]||(s.town?ME.been:ME.cleared)[s.id]||CAMPS[c].some((q,k)=>k>i&&ME.cleared[q.id])))r.push({camp:c,i,s,fresh:!s.town&&!ME.cleared[s.id]})});return r;
 }
 // ── New blades and new rare gear

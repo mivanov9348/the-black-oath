@@ -1,5 +1,5 @@
 // A bot plays the whole campaign with ordinary key presses, from New Game to the ending.
-// Argument: 'break' or 'crown' for the first story, 'king', 'free', 'mercy' or 'eternal' for the second life, 'home', 'rest' or 'hammer' for the Names on the Wall, 'open' or 'guard' for the Rebel, 'door' (third ending of the Black King), 'table' (the last feast), a mission such as 'm_goose', 'run' for the Trials
+// Argument: 'break' or 'crown' for the first story, 'king', 'free', 'mercy' or 'eternal' for the second life, 'home', 'rest' or 'hammer' for the Names on the Wall, 'finish', 'bury' or 'shovel' for the Gravedigger, 'open' or 'guard' for the Rebel, 'door' (third ending of the Black King), 'table' (the last feast), a mission such as 'm_goose', 'run' for the Trials
 muted=true;window.requestAnimationFrame=()=>0;
 const log=[],press=k=>{hit[k]=1;K[k]=1},t0=performance.now();
 let f=0,stuck=0,mc=0,st=null,frames=0,deaths=0,retries=0,bossAt=0,shopStep=0,lastState='';
@@ -58,7 +58,7 @@ needHero('Tester');
 // replay-main, replay-prince...: a grown hero plays every level of that story again from the camp
 const again=want.startsWith('replay')&&want.split('-')[1],todo=again?CAMPS[again].map((q,i)=>i).filter(i=>!CAMPS[again][i].as&&!CAMPS[again][i].town):[];
 if(again){ME.lv=22;ME.pts=21;ME.perks=['dive','iron','thirst','rage'];ME.blades=['ember'];ME.blade='ember';ME.gear={...gearOf(mkPlayer()),mel:7,sharp:3,hands:3,body:3,head:3,feet:3,maxH:8,potions:3,gold:300};ME.fin[again]=1;wearNext();replayStage(again,todo.shift())}
-else if(trial){for(const k in UNLOCKS)meta.un[k]=1;newTrial(want.split('-')[1]||'boy')}else if(quest)startMission(MISSIONS.find(m=>m.stage.id===want));else if(ENDINGS[want].camp==='main')newGame('Tester');else{if(ENDINGS[want].camp==='names'){ME.lv=22;ME.pts=21;ME.perks=['dive','iron','thirst','rage'];ME.blades=['ember'];ME.blade='ember';ME.fin.main=1;ME.wall=[{n:'Tom',k:'sword',l:'x'},{n:'Bess',k:'bow',l:'x'},{n:'Hugh',k:'shield',l:'x'}];ME.oath=want==='home'?'names':want==='rest'?'shadow':'earth'}newLife(ENDINGS[want].camp,'Tester')}
+else if(trial){for(const k in UNLOCKS)meta.un[k]=1;newTrial(want.split('-')[1]||'boy')}else if(quest)startMission(MISSIONS.find(m=>m.stage.id===want));else if(ENDINGS[want].camp==='main')newGame('Tester');else{if(['names','graves'].includes(ENDINGS[want].camp)){ME.lv=22;ME.pts=21;ME.perks=['dive','iron','thirst','rage'];ME.blades=['ember'];ME.blade='ember';ME.fin.main=1;ME.wall=[{n:'Tom',k:'sword',l:'x'},{n:'Bess',k:'bow',l:'x'},{n:'Hugh',k:'shield',l:'x'}];ME.oath=want==='home'?'names':want==='rest'?'shadow':'earth'}newLife(ENDINGS[want].camp,'Tester')}
 while(f<60*60*40&&performance.now()-t0<100000){
   for(const k in K)K[k]=0;
   if(!L.room&&(!st||st.id!==L.id)){note();st={id:L.id,met:{}};frames=deaths=retries=bossAt=stuck=mc=0}
@@ -71,9 +71,10 @@ while(f<60*60*40&&performance.now()-t0<100000){
   else if(state==='cups'){const s=ui.cups;if(f%8===0){if(s.phase==='bet')press(shopStep++<2?'Enter':'Escape');else if(s.phase==='pick')press(s.sel===s.pos[s.pea]?'Enter':s.sel<s.pos[s.pea]?'ArrowRight':'ArrowLeft')}}
   else if(state==='hire'){if(f%8===0)press(!ME.mate&&(hireList()[0].free||G.ps[0].gold>=matePrice('sword'))?'Enter':'Escape')}
   else if(state==='choice'){if(stateT>40)press(ui.choice.k[ui.choice.i]===want?'Enter':'ArrowRight')}
-  else if(state==='decide'){if(stateT>30){const i=want==='door'||want==='free'?1:want==='eternal'||want==='king'||want==='hammer'?0:ui.decide.pick??=Math.random()*2|0;press(ui.decide.i===i?'Enter':'ArrowRight')}}
+  else if(state==='decide'){if(stateT>30){const i=want==='door'||want==='free'?1:want==='eternal'||want==='king'||want==='hammer'||want==='finish'?0:want==='bury'?1:ui.decide.pick??=Math.random()*2|0;press(ui.decide.i===i?'Enter':'ArrowRight')}}
   else if(state==='over'){if(stateT>40){retries++;press('Enter')}}
   else if(state==='camp'&&again){log.push('   times stronger '+foeWas.toFixed(1));if(!todo.length)break;wearNext();replayStage(again,todo.shift())}
+  else if(state==='clear'&&ui.clear.st&&!ui.clear.told){const s=ui.clear.st;ui.clear.told=1;log.push('   '+L.id+' stars '+pop(s.now)+' (now '+pop(s.bits)+'), enemies '+s.t.done+' of '+s.t.foes+', missing '+(s.miss.join()||'nothing')+', fallen '+s.fell+', gold '+s.gold+', points '+s.score);if(s.t.done>s.t.foes||!Number.isFinite(s.gold+s.score)||G.ps[0].gold<0)log.push('BAD STARS')}
   else if(state==='win'||state==='trialend'||state==='board')break;
   else if(f%8===0)press('Enter');
   if(ME.pts){const k=['str','vit','agi'][ME.lv%3];ME.st[ME.st[k]<MAX_POINT?k:'str']++;ME.pts--}

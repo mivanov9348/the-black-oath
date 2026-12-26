@@ -18,6 +18,8 @@ const BLADES={
   star:{n:'Fallen Star',leg:1,c:'#ffd0f0',c2:'#b04a9a',shape:'crystal',d:'A dive calls a star down from the sky.',how:'Finish all five missions of one hero on the Notice Board',ok:()=>['prince','black','rebel'].some(h=>meta.missions&&meta.missions['end_'+h]),story:'Somebody wished for a hero. This came down.'},
   hunger:{n:'The Thousandth Night',leg:1,c:'#8a7aa8',c2:'#2a2038',shape:'saw',d:'Every kill makes you 3% stronger, up to 60%. One hit ends it.',how:'Win the Trials of the Oath',ok:()=>career.trialWins>0,story:'It has seen every dream of the king.'},
   nobody:{n:'Nobody’s Name',leg:1,c:'#eef4ff',c2:'#8a9ac0',shape:'thin',d:'While nobody walks beside you, you strike 45% harder.',how:'Let them all rest at the end of “The Names on the Wall”',ok:()=>!!ME.tree,story:'There is room for a name on it. Leave it empty.'},
+  flail:{n:'The Late Guest',c:'#b8bcc8',c2:'#6a5a4a',shape:'flail',d:'Shields do not help against it. It goes around them.',how:'Win 50 stars',ok:()=>starSum()>=50,story:'It always arrives a moment after the hand.'},
+  spade:{n:'The Last Shovel',leg:1,c:'#a8aeb8',c2:'#8a6a40',shape:'spade',d:'Whoever falls leaves a small grave, and it bursts.',how:'Take the shovel at the end of “The Gravedigger”, or beat him twice',ok:()=>!!ME.dug.shovel||beat('digger')>1,story:'The handle is worn where his hand was. Yours fits.'},
   tooth:{n:'Azhdrak’s Tooth',leg:1,c:'#ffb45a',c2:'#6a2a1a',shape:'fang',d:'A thrust (E) breathes fire.',how:'Defeat the dragon a second time',ok:()=>beat('dragon')>1,story:'He has more. He was almost proud of you.'}
 };
 // What the hero can become. A point for every level, a skill at level 5, 10, 15, 20, 25 and 30

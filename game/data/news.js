@@ -2,6 +2,11 @@
 // ───────── What is new in every version, newest first. The player sees it once after an update (js/news.js) ─────────
 // Add a page for every version before it is published: the tests stop a version without one.
 const NEWS=[
+  {v:'5.3.0',t:'The Gravedigger',l:[
+    'Five stars for every level with a boss. They bring gold and points, but a single star costs you a little.',
+    'A new story: three levels, three bosses, three endings.',
+    'Three new fighters wait in it: the Gravedigger, the Headless Horseman and Spartacus.',
+    'A new oath, a flail and a very special shovel.']},
   {v:'5.2.0',t:'The Names on the Wall',l:[
     'Choose your oath: eight powers for the Y key of your own hero. Change it in the camp.',
     'A new story in three levels, with three bosses and three endings. It opens after your first ending.',

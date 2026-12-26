@@ -91,13 +91,14 @@ function loadStage(i){
   Object.assign(p,mkPlayer(),keep,{lives:G.camp==='run'||L.arena?keep.lives:Math.max(keep.lives,5),hearts:keep.maxH,arm:keep.body});
   if(!L.arena)asHero(p);bfx=[];later=[];G.xp=0;
   G.start={score:G.score,kills:G.kills,gear:G.real||gearOf(p),flags:{...G.flags},hero:ME?JSON.stringify(ME):''};
-  placeMates(p);placeNames(p);
+  placeMates(p);placeNames(p);placeGraves();starCount();
   if(G.camp==='run'){meta.floor=Math.max(meta.floor,L.floor);checkUnlocks();checkBlades()}
   saveGame();if(G.stats)saveStats();setState('card');
 }
 const npcAt=a=>({id:a[0],x:a[1],y:a[2]||GY,d:NPCS[a[0]]});
 // Closes the books of a level: best time and unlocks
 function levelDone(){
+  G.won=giveStars();
   for(const s of G.stats?[G.stats,career]:[]){const l=levelStat(s);l.clears++;if(!l.best||G.lt<l.best){if(s===career)G.record=l.best>0;l.best=G.lt}else if(s===career)G.record=false}
   if(ME){if(inPower()&&(L.bosses||[]).length&&(levelStat(G.stats).taken||0)===(G.at.taken||0))ME.clean++;if(!['run','mission'].includes(G.camp))ME.cleared[L.id]=1;gainXp((60+L.len/40)*(G.replay?1.3:1))}
   checkUnlocks();checkBlades();if(G.stats)saveStats();

@@ -21,7 +21,7 @@ function damage(e,d,kind,dx,dy){
   if(e.boss&&e.st==='guard'&&kind!=='fire'){ // two crossed swords or a raised shield: whoever strikes first pays for it
     sfx.clang();burst(e.x+e.face*14,e.y-28,10,['#fff','#ffe9a8'],3);if(!e.gd){e.gd=1;text(e.x,e.y-e.h-12,'PATIENCE!','#8fdcff');e.tm=Math.min(e.tm,3);e.hot=1}return true}
   if(EN[e.t].endless){sfx.clang();e.fl=5;burst(e.x,e.y-30,8,['#5a1030','#e6c15a'],3);if(e.age-(e.said||-999)>200){e.said=e.age;text(e.x,e.y-e.h-12,'It does not end.','#c86a7a')}return true}
-  if(e.shield&&e.at<=0&&kind!=='fire'&&dx*e.face<0&&Math.abs(dy)<=Math.abs(dx)*.6){
+  if(e.shield&&e.at<=0&&kind!=='fire'&&dx*e.face<0&&!(actor&&actor.blade==='flail')&&Math.abs(dy)<=Math.abs(dx)*.6){
     if(kind==='w'||kind==='y'||kind==='slash'){e.shield=false;sfx.clang();noise(.2,.3,2500);burst(e.x+e.face*12,e.y-22,18,['#8a2a34','#d6ad4a','#fff'],4);text(e.x,e.y-46,'Shield broken!')}
     else{sfx.clang();burst(e.x+e.face*13,e.y-20,4,['#fff','#ffd36b'],2);
       if(!G.tip||tick-G.tip>400){G.tip=tick;text(e.x,e.y-52,'Blocked! Break the shield with a heavy strike (W)')}
@@ -34,13 +34,13 @@ function damage(e,d,kind,dx,dy){
   return false;
 }
 function kill(e){
-  e.gone=true;const pts=L.arena?arenaKill(e):e.s;G.score+=pts;text(e.x,e.y-e.h-4,'+'+pts);
+  starFoe(e);e.gone=true;const pts=L.arena?arenaKill(e):e.s;G.score+=pts;text(e.x,e.y-e.h-4,'+'+pts);
   const c=EN[e.t].cols||['#ff9a3d','#ffe08a','#c33'];dropGold(e.x,e.y-10,(EN[e.t].gold||0)*(actor&&actor.blade==='gold'?2:1)*(G.replay?1.5:1)|0);
   burst(e.x,e.y-e.h/2,e.boss?60:8,c,e.boss?7:3.5);flyAway(e);bleed(e.x,e.y-e.h/2,0,e.boss?90:26,EN[e.t].blood);sfx.die();
   G.kills++;addStat('kills');addFoe(e.t);reapSoul(e);bladeKill(e);rareKill();if(!L.arena)gainXp((e.boss?e.s/30:e.s/12)*(G.replay?1.3:1));if(e.boss&&ME&&!L.arena){ME.beat[e.t]=beat(e.t)+1;checkBlades()}
   if(e.k==='ogre'){shake=8;sfx.boom();items.push({k:'heart',x:e.x,y:e.y-22})}
   if(e.boss&&L.arena)arenaBossDown(e);
-  else if(e.boss){shake=26;sfx.boom();sfx.roar();clearT=1;addStat('bosses');bad.length=0;for(const o of ens)if(o!==e&&!o.gone){o.gone=true;burst(o.x,o.y-15,14,['#ccc','#888'])}}
+  else if(e.boss){shake=26;sfx.boom();sfx.roar();clearT=1;addStat('bosses');bad.length=0;for(const o of ens)if(o!==e&&!o.gone){if(o.calm)starFoe(o);o.gone=true;burst(o.x,o.y-15,14,['#ccc','#888'])}}
 }
 // The Black Knight and the Vampire Tooth drink from the fallen
 function reapSoul(e){
@@ -61,7 +61,7 @@ function updEnemy(e){
   const p=nearest(e)||{x:e.x-100,y:GY,vx:0,vy:0,face:1,on:true}; // nobody is standing: every field a boss asks for must be here
   const dx=p.x-e.x,ad=Math.abs(dx),dir=dx<0?-1:1;
   if(e.boss)return updBoss(e,p,dx,ad,dir);
-  if(e.x<cam-60||e.y>H+60){e.gone=true;return}
+  if(e.x<cam-60||e.y>H+60){if(e.y>H+60||e.calm)starFoe(e);e.gone=true;return}
   if(L.props&&wildEnemy(e,p,dx,ad,dir,v))return;
   if(e.kb){e.x+=e.kb;e.kb*=.8;if(Math.abs(e.kb)<.2)e.kb=0}
   if(e.stun>0){e.stun--;if(e.k!=='garg'&&e.k!=='wizard'){e.vx=0;phys(e)}return}

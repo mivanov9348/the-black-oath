@@ -4,7 +4,7 @@ const who=t=>{for(const [w,s] of TALK[t]||[])need(w==='narrator'||CAST[w]||NPCS[
 const talk=(t,w)=>{if(t)need(TALK[t],`${w}: missing dialogue ${t}`)};
 for(const t in TALK)who(t);
 const ids=new Set(),letters=[];
-const ALL=[...STAGES,...PRINCE,...BLACK,...REBEL,...LAST,...NAMES,...MISSIONS.map(m=>m.stage)];
+const ALL=[...STAGES,...PRINCE,...BLACK,...REBEL,...LAST,...NAMES,...GRAVES,...MISSIONS.map(m=>m.stage)];
 for(let i=0;i<60;i++)ALL.push(...buildRun().map(s=>({...s,id:s.id+'#'+i}))); // many random trials
 const lively={};for(const s of ALL)enliven(s);
 const item=k=>k==='thing'||BOWS[k]||PICTURE[k]||k==='heart'||isArmor(k)||(/^m\d$/.test(k)&&SW[+k[1]]);

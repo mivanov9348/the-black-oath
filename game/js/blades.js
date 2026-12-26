@@ -43,6 +43,7 @@ function bladeParry(p){
 }
 function bladeKill(e){const p=actor||G.ps[0];if(!p||!p.blade||p.dead)return;
   if(p.blade==='blood'&&++p.bn>=8){p.bn=0;if(p.hearts<p.maxH){p.hearts++;text(p.x,p.y-46,'+1 heart','#ff5a6a')}}
+  if(p.blade==='spade')graveKill(p,e);
   if(p.blade==='hunger'){p.hung=Math.min(20,p.hung+1);if(p.hung%5===0)text(p.x,p.y-46,'+'+p.hung*3+'% strength','#b8a8d8')}
 }
 const bladeBoost=p=>p.blade==='nobody'?(mate||allies.length||pals.length?1:1.45):p.blade==='dawn'&&p.hearts<=2?1.6:p.blade==='hunger'?1+.03*(p.hung||0):1;
@@ -57,7 +58,7 @@ function bladeStep(){
 }
 function drawStatus(e){if(!(e.ice>0)||e.hidden)return;g.globalAlpha=.62;const w=e.w+7,h=e.h+7;poly('#a8e4ff',e.x-w,e.y,e.x-w-3,e.y-h*.6,e.x-w*.5,e.y-h,e.x+w*.4,e.y-h-4,e.x+w+3,e.y-h*.5,e.x+w,e.y);g.globalAlpha=.8;line('#fff',1.4,e.x-w*.6,e.y-h*.3,e.x-w*.2,e.y-h*.8);line('#fff',1.2,e.x+w*.3,e.y-h*.2,e.x+w*.5,e.y-h*.6);g.globalAlpha=1}
 function drawBladeFx(){
-  for(const f of fxList()){const q=f.t/f.m;drawRareFx(f,q);drawOathFx(f,q);
+  for(const f of fxList()){const q=f.t/f.m;drawRareFx(f,q);drawOathFx(f,q);drawGraveFx(f,q);
     if(f.k==='zap'){const n=7,l=[f.x,f.y];for(let i=1;i<n;i++)l.push(f.x+(f.x2-f.x)*i/n+Math.sin(tick*3+i*5)*8,f.y+(f.y2-f.y)*i/n+Math.cos(tick*2+i*7)*8);l.push(f.x2,f.y2);g.globalAlpha=q;line('rgba(150,120,255,.6)',6,...l);line('#f4f0ff',2,...l);g.globalAlpha=1}
     else if(f.k==='ring'){g.globalAlpha=q;g.strokeStyle='#ffe08a';g.lineWidth=5*q+1;g.beginPath();g.arc(f.x,f.y,20+(1-q)*125,0,TAU);g.stroke();g.globalAlpha=1}
     else if(f.k==='whirl'){g.globalAlpha=q*.8;for(let i=0;i<7;i++){const r=(16+i*9)*(1.25-q*.4),a=tick*.5+i;g.strokeStyle=i%2?'#e8fff4':'#8fd8bc';g.lineWidth=2.4;g.beginPath();g.ellipse(f.x+Math.sin(a)*5,f.y-4-i*13,r,r*.24,0,a,a+4.4);g.stroke()}g.globalAlpha=1}
@@ -70,7 +71,9 @@ function drawBlade(id,r){
   const b=BLADES[id],c=b.c,d=b.c2;r+=6;
   g.globalAlpha=b.leg?.36+Math.sin(tick*.12)*.1:.2;poly(c,4,-5.5,r-5,-6-Math.sin(tick*.3)*1.4,r+6,0,r-5,6+Math.cos(tick*.27)*1.4,4,5.5);g.globalAlpha=1;
   rect(-5,-1.5,8,3,'#3a2618');circ(-5.4,0,2,d);rect(2,-5,2.8,10,d);circ(3.4,0,1.5,c);
-  if(b.shape==='broad'){poly(c,4.6,-3.4,r-8,-2.8,r,0,r-8,2.8,4.6,3.4);line(d,1,7,0,r-10,0)}
+  if(b.shape==='flail'){rect(-4,-1.8,20,3.6,'#5a4030');const n=r-4,w=Math.sin(tick*.25)*2;for(let i=0;i<4;i++)circ(17+i*(n-20)/4,w*i*.4,1.5,d);circ(n,w*1.6,5.4,c);for(let i=0;i<6;i++){const a=i*TAU/6+tick*.05;poly(c,n+Math.cos(a-.3)*5,w*1.6+Math.sin(a-.3)*5,n+Math.cos(a)*9,w*1.6+Math.sin(a)*9,n+Math.cos(a+.3)*5,w*1.6+Math.sin(a+.3)*5)}circ(n-1.6,w*1.6-1.6,1.6,'#fff')}
+  else if(b.shape==='spade')drawShovel(r-10);
+  else if(b.shape==='broad'){poly(c,4.6,-3.4,r-8,-2.8,r,0,r-8,2.8,4.6,3.4);line(d,1,7,0,r-10,0)}
   else if(b.shape==='crystal'){poly(c,4.6,-2.2,12,-4.6,16,-2.6,24,-4.8,28,-2,r,0,27,2.4,20,4.4,14,2.4,9,4,4.6,2);poly('rgba(255,255,255,.6)',7,-1,24,-3,r-3,0,12,.4)}
   else if(b.shape==='wave'){const l=[];for(let i=0;i<=8;i++)l.push(4.6+(r-6)*i/8,-2.8*(1-i/9)+Math.sin(i*1.7)*1.3);for(let i=8;i>=0;i--)l.push(4.6+(r-6)*i/8,2.8*(1-i/9)+Math.sin(i*1.7)*1.3);poly(c,...l);line(d,.9,7,0,r-8,0)}
   else if(b.shape==='curve'){poly(c,4.6,-2,18,-4.4,r-4,-9,r,-10,r-6,-4,20,1.6,4.6,2.2);line(d,.9,7,.6,20,-1,r-6,-6)}

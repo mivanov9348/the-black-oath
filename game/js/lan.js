@@ -171,7 +171,7 @@ SCREENS.lanpick={
     const mine=NET.role==='guest'?1:0,q=NET.pick[mine],o=NET.pick[1-mine],F=FIGHTERS[fighterId(q.i)],duel=NET.set.mode==='duel';menuBack(.66);
     txt(duel?'DUEL':'TOGETHER',W/2,40,28,'#f0d48a');txt('Choose your fighter. '+livesName(LIVES_CHOICE[NET.set.l])+(NET.set.l?' lives':' life')+' each',W/2,58,11.5,'#d8d2c4','center',false);
     fighterGrid(i=>i===q.i?'#ffd96b':i===o.i?'#7ab8ff':'');
-    [[q,'You','#ffd96b',-1],[o,NET.name,'#7ab8ff',1]].forEach(([a,n,c,s])=>{const [x,y0]=cell(a.i),y=y0+(s<0?13:24);txt((a.r?'✔ ':'')+n,x+s*27,y,9.5,c,s<0?'left':'right')});
+    [[q,'You','#ffd96b',-1],[o,NET.name,'#7ab8ff',1]].forEach(([a,n,c,s])=>{const [x,y0]=cell(a.i),y=y0+(s<0?13:24);txt((a.r?'✔ ':'')+n,x+s*22,y,8.6,c,s<0?'left':'right')});
     txt(canPick(q.i)?F.n+'. '+F.d:whyNot(q.i),W/2,294,12,canPick(q.i)?'#f3eee2':'#9dff8a');
     txt(!duel?'Y: '+F.y+'.':q.w&&o.w?'No rules! Own heroes bring the strength of their levels.':q.w?'You want no rules. '+NET.name+' has not agreed yet.':o.w?NET.name+' wants to fight without rules. R: agree':'A fair duel: own heroes are equally strong. R: fight without rules',W/2,311,11.5,q.w||o.w?'#ff8a5a':'#ffb04a','center',false);
     if(o.i===HERO_AT&&o.h)txt(NET.name+' brings '+o.h.n+', level '+o.h.lv,W/2,326,10.5,FRIEND,'center',false);

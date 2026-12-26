@@ -81,7 +81,9 @@
 
 **Героят в арената:** `game/js/champion.js`. Картата, която идва от приятеля, винаги минава през `cleanCard`.
 
-Проверка: `tools\node_modules\electron\dist\electron.exe tools\run-in-game.js tools\test-hero.js`, а за клетвите, новата история и старите записи `test-names.js`.
+Проверка: `tools\node_modules\electron\dist\electron.exe tools\run-in-game.js tools\test-hero.js`, а за клетвите, новата история и старите записи `test-names.js`. За звездите, гробаря и новите оръжия `test-stars.js`.
+
+**Звезди:** всяко ниво с бос има пет и нищо не трябва да се описва. Враговете, пленникът, скритата стая и писмата се броят сами (`game/js/stars.js`). Градове и сънища (`as`) нямат. Наградите са в `STAR_PAY`.
 
 ## Живи нива (капани, засади, голям момент)
 
@@ -135,11 +137,11 @@ powershell -ExecutionPolicy Bypass -File tools\build.ps1
 След като промените са качени с commit, качи и етикет с нов номер. GitHub сам сглобява `.exe` и го публикува в Releases.
 
 ```powershell
-git tag v5.2.0
+git tag v5.3.0
 ```
 
 ```powershell
-git push origin v5.2.0
+git push origin v5.3.0
 ```
 
 Играта проверява Releases при всяко пускане и пита играча дали да се обнови (`game/update.js`).

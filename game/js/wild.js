@@ -207,7 +207,7 @@ function holdStep(p){
   if(!q){if(cam<h.x||p.dead||p.out||p.x<h.x+90||boss)return;if(cam>h.x+60){wild.hold={on:3,run:0,y:0};return}
     q=wild.hold={on:1,n:0,t:50,foes:[],age:0,run:0,y:0};shake=9;sfx.boom();text(p.x,p.y-60,h.lift?'THE LIFT MOVES':'IT IS A TRAP','#ff6a4a');
     if(h.lift){q.kept=plats.filter(o=>o.x<h.x+W&&o.x+o.w>h.x&&!o.gr&&!o.crumble);plats=plats.filter(o=>!q.kept.includes(o));plats.unshift(q.floor={x:h.x-24,y:GY,w:W+48,gr:true,lift:1})}
-    for(const e of ens)if(!e.gone&&e.x<h.x+20)e.gone=true}
+    for(const e of ens)if(!e.gone&&e.x<h.x+20){starFoe(e);e.gone=true}}
   if(q.on!==1){if(q.run>0)q.run=Math.max(0,q.run-.02);q.y+=q.run*3;return}
   cam=h.x;spawnT=Math.max(spawnT,90);q.age++;if(h.lift){q.run=Math.min(1,q.run+.015);q.y+=q.run*3;if(tick%40===0)noise(.06,.07,260)}
   if(p.dead||p.out)return;

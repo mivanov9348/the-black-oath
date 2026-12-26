@@ -216,9 +216,9 @@ function topTable(l,x,y,gap,mark){
 }
 function drawFighter(id,x,y,s){g.save();g.translate(x,y);g.scale(s,s);drawHero(Object.assign(armed(id),{x:0,y:0,on:true,inv:0}));g.restore()}
 // colour(i): colour of the frame around a fighter, or nothing
-const COLS=10,cell=i=>{const n=N_FIGHTERS,r=i/COLS|0,k=Math.min(COLS,n-r*COLS);return[W/2+(i%COLS-(k-1)/2)*62.5,68+r*104]};
+const COLS=12,cell=i=>{const n=N_FIGHTERS,r=i/COLS|0,k=Math.min(COLS,n-r*COLS);return[W/2+(i%COLS-(k-1)/2)*52.6,68+r*104]};
 const rowMove=(i,n)=>i<COLS?Math.min(i+COLS,n-1):i-COLS;
-function fighterGrid(colour){[...Object.keys(FIGHTERS),'h0'].forEach((k,i)=>{const [x,y]=cell(i),c=colour(i);panel(x-30,y,60,98,c||(k==='h0'?'#3f7a4a':'#4a4452'));if(!canPick(i)){txt('?',x,y+58,40,'#5d5962');txt(k==='h0'?'Your hero':'Locked',x,y+90,10,'#6d6872');return}g.save();g.beginPath();g.rect(x-28,y+4,56,74);g.clip();drawFighter(k,x-6,y+76,1.35);g.restore();txt(FIGHTERS[k].s||FIGHTERS[k].n,x,y+90,(FIGHTERS[k].s||FIGHTERS[k].n).length>9?8.6:10,c||'#bdb6a8')})}
+function fighterGrid(colour){[...Object.keys(FIGHTERS),'h0'].forEach((k,i)=>{const [x,y]=cell(i),c=colour(i);panel(x-25,y,50,98,c||(k==='h0'?allStars()?GOLD_STAR:'#3f7a4a':'#4a4452'));if(!canPick(i)){txt('?',x,y+58,40,'#5d5962');txt(k==='h0'?'Your hero':'Locked',x,y+90,10,'#6d6872');return}g.save();g.beginPath();g.rect(x-23,y+4,46,74);g.clip();drawFighter(k,x-6,y+76,1.35);g.restore();txt(FIGHTERS[k].s||FIGHTERS[k].n,x,y+90,(FIGHTERS[k].s||FIGHTERS[k].n).length>10?6.9:(FIGHTERS[k].s||FIGHTERS[k].n).length>9?7.4:(FIGHTERS[k].s||FIGHTERS[k].n).length>7?8.1:10,c||'#bdb6a8')})}
 SCREENS.arena={
   step(){
     tick++;const u=ui.arena,n=N_FIGHTERS;
